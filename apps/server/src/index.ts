@@ -2,9 +2,12 @@
 import { Elysia } from 'elysia';
 import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
+import { configRoutes } from './routes/config';
 import { meRoutes } from './routes/me';
+import { otaRoutes } from './routes/ota';
 import { profileCodeRoutes } from './routes/profileCodes';
 import { refuelRoutes } from './routes/refuels';
+import { publicApkRoutes, uploadRoutes } from './routes/uploads';
 import { vehicleRoutes } from './routes/vehicles';
 
 export const app = new Elysia({ serve: { maxRequestBodySize: 10 * 1024 * 1024 } })
@@ -34,6 +37,10 @@ export const app = new Elysia({ serve: { maxRequestBodySize: 10 * 1024 * 1024 } 
   .use(refuelRoutes)
   .use(profileCodeRoutes)
   .use(vehicleRoutes)
+  .use(configRoutes)
+  .use(uploadRoutes)
+  .use(publicApkRoutes)
+  .use(otaRoutes)
   .use(adminRoutes);
 
 if (import.meta.main) {
