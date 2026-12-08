@@ -1,0 +1,498 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Input Pengisian BBM — Catat BBM</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-brand': '#059669',
+        'navy-header': '#0F172A',
+        'on-navy-header': '#F8FAFC',
+        'navy-badge': '#1E293B',
+        'on-navy-badge': '#E2E8F0',
+        'locked-surface': '#E2E8F0',
+        'on-locked-surface': '#334155',
+        'emerald-tint': '#ECFDF5',
+        'on-emerald-tint': '#065F46',
+        'emerald-border': '#A7F3D0',
+        'amber-tint': '#FEF3C7',
+        'on-amber-tint': '#92400E',
+        'amber-border': '#FCD34D',
+        'light-primary': '#047857',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#ECFDF5',
+        'light-on-primary-container': '#065F46',
+        'light-secondary': '#0F172A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E2E8F0',
+        'light-on-secondary-container': '#1E293B',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F8FAFC',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F9',
+        'light-surface-container': '#E2E8F0',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#CBD5E1',
+        'dark-primary': '#34D399',
+        'dark-on-primary': '#022C22',
+        'dark-primary-container': '#064E3B',
+        'dark-on-primary-container': '#A7F3D0',
+        'dark-secondary': '#94A3B8',
+        'dark-on-secondary': '#0F172A',
+        'dark-secondary-container': '#1E293B',
+        'dark-on-secondary-container': '#E2E8F0',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-background': '#0F172A',
+        'dark-on-background': '#F8FAFC',
+        'dark-surface': '#0F172A',
+        'dark-surface-container-lowest': '#1E293B',
+        'dark-surface-container-low': '#1E293B',
+        'dark-surface-container': '#334155',
+        'dark-on-surface': '#F8FAFC',
+        'dark-on-surface-variant': '#CBD5E1',
+        'dark-outline': '#94A3B8',
+        'dark-outline-variant': '#334155',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'headline': ['"Source Sans 3"', 'sans-serif'],
+        'title': ['"Source Sans 3"', 'sans-serif'],
+        'body': ['"Source Sans 3"', 'sans-serif'],
+        'label': ['"Source Sans 3"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500;600&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-light-background flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-30 bg-navy-header text-on-navy-header px-page-margin py-gutter-md shadow-sm">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <div class="min-w-0">
+          <h1 data-design-text-token="title-md" class="font-headline text-title-md text-on-navy-header truncate">
+            Input Pengisian BBM
+          </h1>
+        </div>
+        <!-- COMPONENT: badge-status -->
+        <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1 rounded-full bg-navy-badge px-2.5 py-1 text-on-navy-badge border border-light-outline/30 shrink-0">
+          <span class="material-symbols-outlined text-sm text-emerald-brand" aria-hidden="true">local_shipping</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm whitespace-nowrap">DA 8192 PB • Mitsubishi L300</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Form Content -->
+    <main class="flex-1 px-page-margin pt-gutter-lg pb-40 flex flex-col gap-gutter-lg">
+
+      <!-- 1. Odometer Section -->
+      <!-- COMPONENT: card-elevated -->
+      <section aria-labelledby="section-odometer-title" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-lg text-navy-header" aria-hidden="true">speed</span>
+            <h2 id="section-odometer-title" data-design-text-token="title-md" class="font-title text-title-md text-navy-header">
+              Data Odometer
+            </h2>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Wajib diisi</span>
+        </header>
+
+        <div class="grid grid-cols-2 gap-gutter-md items-start">
+          <!-- Left Input: Read-only / Locked -->
+          <div class="flex flex-col gap-1.5">
+            <!-- COMPONENT: input-field-icon -->
+            <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-navy-header">
+                KM Awal (Otomatis)
+              </span>
+              <div class="flex items-center gap-1.5 rounded border border-light-outline-variant bg-locked-surface px-gutter-md py-gutter-sm">
+                <span class="material-symbols-outlined text-base text-on-locked-surface shrink-0" aria-hidden="true">lock</span>
+                <input id="km-awal" type="text" value="45.580 km" readonly aria-describedby="km-awal-hint" class="w-full min-w-0 border-0 bg-transparent p-0 font-mono text-mono-md text-on-locked-surface focus:ring-0 cursor-not-allowed tabular-nums">
+              </div>
+            </label>
+            <span id="km-awal-hint" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+              Dari KM akhir pengisian sebelumnya
+            </span>
+          </div>
+
+          <!-- Right Input: Active editable numeric field -->
+          <!-- COMPONENT: input-field-text -->
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1.5">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-navy-header">
+              KM Akhir Saat Ini
+            </span>
+            <div class="flex items-center rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm focus-within:border-emerald-brand focus-within:ring-2 focus-within:ring-emerald-brand/20">
+              <input id="km-akhir" type="text" inputmode="numeric" placeholder="Contoh: 45.950" class="w-full min-w-0 border-0 bg-transparent p-0 font-mono text-mono-md text-light-on-surface placeholder:text-light-outline focus:ring-0 tabular-nums">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant pl-1.5 shrink-0">km</span>
+            </div>
+          </label>
+        </div>
+
+        <!-- Live Calculation Pill -->
+        <div id="live-calc-pill" role="status" class="flex items-center justify-center gap-gutter-sm rounded-full bg-emerald-tint border border-emerald-border px-gutter-md py-gutter-sm text-on-emerald-tint">
+          <span class="material-symbols-outlined text-base shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">analytics</span>
+          <span id="live-calc-text" data-design-text-token="label-md" class="font-label text-label-md tabular-nums text-center">
+            Jarak Tempuh: 370 km • Estimasi: 11,5 km/L
+          </span>
+        </div>
+      </section>
+
+      <!-- 2. Fuel & Cost Section -->
+      <!-- COMPONENT: card-elevated -->
+      <section aria-labelledby="section-fuel-title" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+        <header class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-lg text-navy-header" aria-hidden="true">local_gas_station</span>
+          <h2 id="section-fuel-title" data-design-text-token="title-md" class="font-title text-title-md text-navy-header">
+            Volume &amp; Biaya BBM
+          </h2>
+        </header>
+
+        <div class="grid grid-cols-2 gap-gutter-md items-start">
+          <!-- Left Input: Jumlah Liter -->
+          <!-- COMPONENT: input-field-text -->
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1.5">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-navy-header">
+              Jumlah Liter
+            </span>
+            <div class="flex items-center rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm focus-within:border-emerald-brand focus-within:ring-2 focus-within:ring-emerald-brand/20">
+              <input id="jumlah-liter" type="text" inputmode="decimal" value="32,15" placeholder="32,15" class="w-full min-w-0 border-0 bg-transparent p-0 font-mono text-mono-md text-light-on-surface placeholder:text-light-outline focus:ring-0 tabular-nums">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant pl-1.5 shrink-0">Liter</span>
+            </div>
+          </label>
+
+          <!-- Right Input: Total Biaya (Rp) -->
+          <!-- COMPONENT: input-field-text -->
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1.5">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-navy-header">
+              Total Biaya (Rp)
+            </span>
+            <div class="flex items-center rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm focus-within:border-emerald-brand focus-within:ring-2 focus-within:ring-emerald-brand/20">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant pr-1.5 shrink-0">Rp</span>
+              <input id="total-biaya" type="text" inputmode="numeric" value="321.500" placeholder="321.500" class="w-full min-w-0 border-0 bg-transparent p-0 font-mono text-mono-md text-light-on-surface placeholder:text-light-outline focus:ring-0 tabular-nums">
+            </div>
+          </label>
+        </div>
+      </section>
+
+      <!-- 3. Photo Evidence Upload Section -->
+      <section aria-labelledby="section-photo-title" class="flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between gap-gutter-sm px-1">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-lg text-navy-header" aria-hidden="true">photo_library</span>
+            <h2 id="section-photo-title" data-design-text-token="title-md" class="font-title text-title-md text-navy-header">
+              Bukti Foto Lapangan
+            </h2>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">3 Foto Terlampir</span>
+        </header>
+
+        <!-- Card 1: Foto Kilometer Awal -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md shadow-sm flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-navy-header">
+              Foto Kilometer Awal
+            </h3>
+            <!-- COMPONENT: badge-success -->
+            <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1 rounded-full bg-emerald-tint border border-emerald-border px-2.5 py-0.5 text-on-emerald-tint shrink-0">
+              <span class="material-symbols-outlined text-sm" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Terunggah</span>
+            </span>
+          </header>
+
+          <!-- Dashed Dropzone with Thumbnail Preview -->
+          <div class="rounded border border-dashed border-emerald-brand bg-light-surface-container-low p-gutter-sm flex items-center gap-gutter-md">
+            <div class="relative w-16 h-16 rounded-sm overflow-hidden shrink-0 border border-light-outline-variant">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDVRFN1IZbq4jQMt3uFgsokXll5AJsyzPOFvqZC02MIWZvLbF-Y-uIcc9A-WbIUshr6-FsWoDzq4F5JdyJk-oMdkaOWkDQfA2nMtkw10sIlX8D-SU7UVDawXL3XNDYnc_iZwnyLKBJTWBrcv-IFcHm_RVoihqgf0VECC0m1JhVzKjELLAIoMDTsIfxbH_JR3XUAKoCIwbkiG5L0dvAX7EhQ9Dg8ZkRx5p8h-gfQX1SPhgnoK2kjizKsNw" alt="Pratinjau foto kilometer awal 45.210 km" class="w-full h-full object-cover">
+              <!-- COMPONENT: button-icon -->
+              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Perbesar foto kilometer awal" onclick="openPreview(&#39;../../images/odo_awal_thumb.jpg&#39;, &#39;Foto Kilometer Awal&#39;)" class="absolute bottom-1 right-1 inline-flex items-center justify-center w-6 h-6 rounded-full bg-navy-header/85 text-on-navy-header hover:bg-navy-header focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-brand">
+                <span class="material-symbols-outlined text-sm" aria-hidden="true">zoom_in</span>
+              </button>
+            </div>
+            <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-navy-header truncate">
+                odo_awal_45210.jpg
+              </span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+                Ketuk ikon kaca pembesar untuk pratinjau
+              </span>
+            </div>
+          </div>
+
+          <!-- Side-by-side Action Buttons -->
+          <footer class="grid grid-cols-2 gap-gutter-sm">
+            <!-- COMPONENT: button-with-icon -->
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-1.5 rounded bg-light-primary text-light-on-primary px-gutter-md py-gutter-sm font-label transition-colors duration-state-change ease-state-change hover:bg-on-emerald-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-brand">
+              <span class="material-symbols-outlined text-lg" aria-hidden="true">photo_camera</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Kamera</span>
+            </button>
+            <!-- COMPONENT: button-secondary -->
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface px-gutter-md py-gutter-sm font-label transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-brand">
+              <span class="material-symbols-outlined text-lg text-light-on-surface-variant" aria-hidden="true">folder_open</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Pilih File</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Card 2: Foto Kilometer Akhir -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md shadow-sm flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-navy-header">
+              Foto Kilometer Akhir
+            </h3>
+            <!-- COMPONENT: badge-success -->
+            <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1 rounded-full bg-emerald-tint border border-emerald-border px-2.5 py-0.5 text-on-emerald-tint shrink-0">
+              <span class="material-symbols-outlined text-sm" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Terunggah</span>
+            </span>
+          </header>
+
+          <div class="rounded border border-dashed border-emerald-brand bg-light-surface-container-low p-gutter-sm flex items-center gap-gutter-md">
+            <div class="relative w-16 h-16 rounded-sm overflow-hidden shrink-0 border border-light-outline-variant">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBBX9XWG63TMFLUqKgJWTxCpquCx4qF3TDrw6BPtc7SYFBSjdt0RegCx4rs45FT2MEm3gQ957xGPSeyFUgsjYkom-09VGm8Yxfc9-d5NHHrSVrPdbAjL2Sz3LZjTDGRY0pE-6a2TCgZah2HyLGIBvvhHm_GrgqC8h5n3mlpNOk3HaOr0MKGhfIbWfzHMZf2Fab7Dr12pk4LP141Rkn9ZcUaQyzduUcVT0CXDBU1_WLf90Z9MnsipA08RgA" alt="Pratinjau foto kilometer akhir 45.580 km" class="w-full h-full object-cover">
+              <!-- COMPONENT: button-icon -->
+              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Perbesar foto kilometer akhir" onclick="openPreview(&#39;../../images/odo_akhir_thumb.jpg&#39;, &#39;Foto Kilometer Akhir&#39;)" class="absolute bottom-1 right-1 inline-flex items-center justify-center w-6 h-6 rounded-full bg-navy-header/85 text-on-navy-header hover:bg-navy-header focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-brand">
+                <span class="material-symbols-outlined text-sm" aria-hidden="true">zoom_in</span>
+              </button>
+            </div>
+            <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-navy-header truncate">
+                odo_akhir_45580.jpg
+              </span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+                Ketuk ikon kaca pembesar untuk pratinjau
+              </span>
+            </div>
+          </div>
+
+          <footer class="grid grid-cols-2 gap-gutter-sm">
+            <!-- COMPONENT: button-with-icon -->
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-1.5 rounded bg-light-primary text-light-on-primary px-gutter-md py-gutter-sm font-label transition-colors duration-state-change ease-state-change hover:bg-on-emerald-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-brand">
+              <span class="material-symbols-outlined text-lg" aria-hidden="true">photo_camera</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Kamera</span>
+            </button>
+            <!-- COMPONENT: button-secondary -->
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface px-gutter-md py-gutter-sm font-label transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-brand">
+              <span class="material-symbols-outlined text-lg text-light-on-surface-variant" aria-hidden="true">folder_open</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Pilih File</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Card 3: Foto Struk Pengisian BBM -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md shadow-sm flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-navy-header">
+              Foto Struk Pengisian BBM
+            </h3>
+            <!-- COMPONENT: badge-success -->
+            <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1 rounded-full bg-emerald-tint border border-emerald-border px-2.5 py-0.5 text-on-emerald-tint shrink-0">
+              <span class="material-symbols-outlined text-sm" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Terunggah</span>
+            </span>
+          </header>
+
+          <div class="rounded border border-dashed border-emerald-brand bg-light-surface-container-low p-gutter-sm flex items-center gap-gutter-md">
+            <div class="relative w-16 h-16 rounded-sm overflow-hidden shrink-0 border border-light-outline-variant">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrABTDWsAy3OrGH0y3qTsaOuWnFyNVcao4oXgt4uuz8srhmX-svD4vKJym6N_XhOfglANSnCm6gM0GVtSe5Hm2rRKud_QEjQ0EkbiRF1QRcwJTX5kGFCEC84JR2rDIWcAefx-fil6qpWgVEkKjJLevOrhUGXfFn2tJKvhNG8JlqUXkLlUtc9YfynRNCr5ktu76P5uAi-01YZHX4kvR5rNBm00q4vwzJySxjq0ETc0aXWTft1uJ9MxCd0QF4" alt="Pratinjau foto struk pengisian BBM SPBU" class="w-full h-full object-cover">
+              <!-- COMPONENT: button-icon -->
+              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Perbesar foto struk pengisian BBM" onclick="openPreview(&#39;../../images/struk_bbm_thumb.jpg&#39;, &#39;Foto Struk Pengisian BBM&#39;)" class="absolute bottom-1 right-1 inline-flex items-center justify-center w-6 h-6 rounded-full bg-navy-header/85 text-on-navy-header hover:bg-navy-header focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-brand">
+                <span class="material-symbols-outlined text-sm" aria-hidden="true">zoom_in</span>
+              </button>
+            </div>
+            <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-navy-header truncate">
+                struk_spbu_14201.jpg
+              </span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+                Ketuk ikon kaca pembesar untuk pratinjau
+              </span>
+            </div>
+          </div>
+
+          <footer class="grid grid-cols-2 gap-gutter-sm">
+            <!-- COMPONENT: button-with-icon -->
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-1.5 rounded bg-light-primary text-light-on-primary px-gutter-md py-gutter-sm font-label transition-colors duration-state-change ease-state-change hover:bg-on-emerald-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-brand">
+              <span class="material-symbols-outlined text-lg" aria-hidden="true">photo_camera</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Kamera</span>
+            </button>
+            <!-- COMPONENT: button-secondary -->
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface px-gutter-md py-gutter-sm font-label transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-brand">
+              <span class="material-symbols-outlined text-lg text-light-on-surface-variant" aria-hidden="true">folder_open</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Pilih File</span>
+            </button>
+          </footer>
+        </article>
+      </section>
+
+    </main>
+
+    <!-- Sticky Bottom Action + Bottom Navigation Bar -->
+    <div class="fixed bottom-0 inset-x-0 z-30 max-w-md mx-auto bg-light-surface-container-lowest border-t border-light-outline-variant shadow-sm">
+      <!-- Sticky Primary CTA -->
+      <div class="px-page-margin pt-gutter-md pb-gutter-sm">
+        <!-- COMPONENT: button-primary -->
+        <button id="btn-submit-bbm" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="handleSave()" class="w-full inline-flex items-center justify-center gap-2 rounded bg-light-primary text-light-on-primary px-gutter-lg py-gutter-md font-label shadow-sm transition-colors duration-state-change ease-state-change hover:bg-on-emerald-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-brand focus-visible:ring-offset-2 active:opacity-90">
+          <span class="material-symbols-outlined text-lg" aria-hidden="true">save</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Simpan Data Pengisian</span>
+        </button>
+      </div>
+
+      <!-- Bottom Navigation Bar (3 Tabs) -->
+      <nav aria-label="Navigasi Utama" class="grid grid-cols-3 border-t border-light-outline-variant bg-light-surface-container-lowest">
+        <a href="../beranda/Beranda.html" class="flex flex-col items-center justify-center gap-0.5 py-gutter-sm text-light-on-surface-variant hover:text-navy-header transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-xl" aria-hidden="true">home</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Beranda</span>
+        </a>
+        <a href="InputPengisianBBM.html" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 py-gutter-sm text-light-primary">
+          <span class="material-symbols-outlined text-xl" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">local_gas_station</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Input BBM</span>
+        </a>
+        <a href="../profil-mobil/ProfilMobil.html" class="flex flex-col items-center justify-center gap-0.5 py-gutter-sm text-light-on-surface-variant hover:text-navy-header transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-xl" aria-hidden="true">local_shipping</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Profil Mobil</span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- Photo Preview Modal -->
+    <div id="preview-modal" class="hidden fixed inset-0 z-50 bg-navy-header/80 flex items-center justify-center p-page-margin" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title">
+      <div class="w-full max-w-sm rounded-md bg-light-surface-container-lowest overflow-hidden shadow-lg border border-light-outline-variant">
+        <header class="flex items-center justify-between px-gutter-lg py-gutter-md bg-navy-header text-on-navy-header">
+          <h3 id="preview-modal-title" data-design-text-token="title-sm" class="font-title text-title-sm">Pratinjau Foto</h3>
+          <button type="button" onclick="closePreview()" aria-label="Tutup pratinjau" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-navy-header hover:bg-navy-badge">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">close</span>
+          </button>
+        </header>
+        <div class="p-gutter-md bg-light-surface-container-low">
+          <img id="preview-modal-img" src alt="Pratinjau ukuran penuh" class="w-full h-64 object-contain rounded">
+        </div>
+      </div>
+    </div>
+
+    <!-- Save Confirmation Toast -->
+    <div id="save-toast" role="status" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 rounded-full bg-navy-header text-on-navy-header px-gutter-lg py-gutter-sm shadow-md flex items-center gap-gutter-sm">
+      <span class="material-symbols-outlined text-base text-emerald-brand" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+      <span data-design-text-token="label-md" class="font-label text-label-md whitespace-nowrap">Data pengisian BBM tersimpan</span>
+    </div>
+
+  </div>
+
+  <script>
+    const kmAwalVal = 45580;
+    const kmAkhirInput = document.getElementById('km-akhir');
+    const literInput = document.getElementById('jumlah-liter');
+    const calcText = document.getElementById('live-calc-text');
+
+    function parseIndonesianNumber(str) {
+      if (!str) return NaN;
+      const cleaned = str.replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '');
+      return parseFloat(cleaned);
+    }
+
+    function updateCalculation() {
+      const kmAkhir = parseIndonesianNumber(kmAkhirInput.value);
+      const liter = parseIndonesianNumber(literInput.value);
+      if (!isNaN(kmAkhir) && kmAkhir > kmAwalVal) {
+        const jarak = Math.round(kmAkhir - kmAwalVal);
+        const eff = (!isNaN(liter) && liter > 0) ? (jarak / liter).toFixed(1).replace('.', ',') : '0,0';
+        calcText.textContent = `Jarak Tempuh: ${jarak.toLocaleString('id-ID')} km • Estimasi: ${eff} km/L`;
+      } else {
+        calcText.textContent = 'Jarak Tempuh: 370 km • Estimasi: 11,5 km/L';
+      }
+    }
+
+    kmAkhirInput.addEventListener('input', updateCalculation);
+    literInput.addEventListener('input', updateCalculation);
+
+    function openPreview(src, title) {
+      document.getElementById('preview-modal-img').src = src;
+      document.getElementById('preview-modal-title').textContent = title;
+      document.getElementById('preview-modal').classList.remove('hidden');
+    }
+
+    function closePreview() {
+      document.getElementById('preview-modal').classList.add('hidden');
+    }
+
+    function handleSave() {
+      const toast = document.getElementById('save-toast');
+      toast.classList.remove('hidden');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2500);
+    }
+  </script>
+
+
+</body></html>

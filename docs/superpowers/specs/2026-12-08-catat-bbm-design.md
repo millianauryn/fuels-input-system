@@ -20,6 +20,7 @@ Aplikasi pencatatan konsumsi BBM armada. Driver mencatat pengisian lewat aplikas
 - Tidak ada integrasi pembayaran/SPBU, GPS tracking, notifikasi push, atau ekspor akuntansi pada versi pertama.
 - Tidak ada multi-perusahaan/tenant. Satu instalasi = satu armada.
 - Tidak ada aplikasi iOS khusus — Expo target Android dulu (iOS menyusul karena sama-sama Expo, tanpa perubahan kode).
+- Flag "Perlu Cek" hanya manual: super admin menandai transaksi lewat web. Deteksi anomali otomatis (rules engine) tidak ada di versi pertama.
 
 ## Anti-goals
 
@@ -36,6 +37,7 @@ Aplikasi pencatatan konsumsi BBM armada. Driver mencatat pengisian lewat aplikas
 - Kodebase harus ringan dan minim perawatan: sedikit dependensi, sedikit abstraksi, satu monorepo Bun workspaces.
 - Bahasa UI: Indonesia. Format angka Indonesia (`45.210 km`, `32,15`, `Rp 321.500`).
 - Desain UI mengikuti design system Stitch yang sudah ada (mobile: `Catat BBM`, web: `FleetFuel Monitor`) — warna, tipografi, dan komponen dipakai dari sana.
+- Sumber desain ada di repo: `docs/design/mobile/` (5 layar + design system) dan `docs/design/web/` (6 layar + design system). Semua token Tailwind diambil dari dua file design system ini; HTML per layar adalah referensi tata letak.
 
 ## Approaches (dipilih)
 
@@ -72,13 +74,15 @@ catat-bbm/
 - Login: phone + password. Driver: no email, no reset flow versi pertama (super admin reset password lewat web).
 
 **vehicles**
-- id (uuid), plate_number (unique), brand, year, chassis_number, vehicle_type, transmission (`manual` | `matic`), notes, driver_id (FK users, nullable — kendaraan bisa belum punya driver), active (bool), created_at, updated_at
+- id (uuid), plate_number (unique), brand, year, chassis_number, vehicle_type, transmission (`manual` | `matic`), notes, initial_km (km odometer saat kendaraan didaftarkan — diisi super admin, menjadi KM awal pengisian pertama), driver_id (FK users, nullable — kendaraan bisa belum punya driver), active (bool), created_at, updated_at
 - Relasi driver↔mobil: satu mobil satu driver yang ditugaskan. Driver hanya mencatat pengisian untuk mobil yang ditugaskan kepadanya. (Panggilan desain — lihat Pertanyaan Terbuka #1.)
 
 **refuels**
-- id (uuid, dibuat di client untuk idempoten sinkronisasi), vehicle_id (FK), driver_id (FK), km_start, km_end, liters (decimal 10,2), cost (decimal 12,0), photo_start, photo_end, photo_receipt (path file di server, nullable saat sinkronisasi berlangsung), refuel_at (timestamp, diambil dari jam client saat input), status (`normal` | `perlu_cek`), created_at
+- id (uuid, dibuat di client untuk idempoten sinkronisasi), vehicle_id (FK), driver_id (FK), km_start, km_end, liters (decimal 10,2), cost (decimal 12,0), photo_start, photo_end, photo_receipt (path file di server; nullable — record tiba lebih dulu, foto menyusul), refuel_at (timestamp, diambil dari jam client saat input), status (`normal` | `perlu_cek`), created_at
 - Jarak tempuh & efisiensi dihitung, tidak disimpan: `km_end - km_start`, `(km_end - km_start) / liters`.
 - Validasi server: km_end > km_start, liters > 0, cost >= 0.
+- Pengisian pertama sebuah kendaraan: km_start = `vehicles.initial_km`. Setelah itu km_start pengisian berikutnya = km_end pengisian sebelumnya.
+- Semua 3 foto wajib sebelum driver bisa submit di aplikasi. Tapi record dan foto dikirim terpisah saat sinkronisasi (lihat bagian Sinkronisasi Offline), jadi foto yang gagal diunggah tidak menghalangi data pengisian tersimpan. Web menampilkan badge "foto belum lengkap" untuk record yang fotonya belum lengkap.
 
 **profile_edit_codes**
 - id, vehicle_id (FK), code (6 digit), issued_by (FK users), expires_at (default 15 menit), used_at (nullable)
@@ -103,7 +107,8 @@ catat-bbm/
 
 - SQLite (`expo-sqlite`) adalah sumber utama untuk data pengisian di mobile. Driver input → tersimpan lokal dengan status `pending` → sinkron saat online.
 - Struktur lokal: tabel `refuels` (kolom sama + kolom sync_status: `pending` | `synced` | `failed`), tabel `outbox_photos` (local_uri per foto, diproses FIFO), tabel `vehicles` dan `last_sync_at` (cache untuk tampilan).
-- Sinkronisasi: saat app aktif dan jaringan ada, background loop mengirim `pending` berurutan per kendaraan (foto dulu, baru record). Client-generated uuid membuat pengiriman ulang aman (idempoten).
+- Sinkronisasi: saat app aktif dan jaringan ada, background loop memproses antrian per kendaraan. Record dikirim dulu (JSON kecil, idempoten via uuid — data pengisian aman lebih dulu), lalu setiap foto dikirim satu per satu ke endpoint foto dengan retry sendiri. Foto yang gagal tidak mengulang record; record yang sukses tidak diulang.
+- Client-generated uuid membuat pengiriman ulang aman (idempoten).
 - Konflik tidak terjadi secara desain: hanya driver yang menulis pengisian untuk mobilnya, dan KM awal selalu diambil dari data lokal terakhir yang synced. Jika ada pengisian `pending` lebih dari satu, KM awal diambil dari km_end pengisian `pending` terakhir (bukan hanya yang synced) supaya driver tetap bisa mencatat berurutan saat offline.
 - UI: badge status sinkron di beranda ("3 pengisian menunggu sinkron"), foto struk dsb tetap tersimpan lokal sampai berhasil.
 
@@ -132,7 +137,8 @@ Grafik dashboard: versi pertama hanya KPI + tabel (tanpa library chart). Library
 POST   /auth/login                    {phone, password} -> {token, user}
 GET    /me                            -> user + kendaraan yang ditugaskan
 GET    /vehicles/:id/last-refuel     -> {km_end} (untuk KM awal saat fresh install)
-POST   /refuels                      (multipart: record JSON + 3 foto; idempoten by id)
+POST   /refuels                      (JSON record; idempoten by id)
+POST   /refuels/:id/photos/:slot     (multipart satu foto; slot: start|end|receipt)
 GET    /refuels?vehicle_id=&from=&to= -> list (mobile: miliknya; web: semua)
 POST   /profile-codes/validate       {code, vehicle_id} -> {ok} (tandai used_at saat update disimpan)
 PATCH  /vehicles/:id                 (driver: wajib kode valid; superadmin: langsung)

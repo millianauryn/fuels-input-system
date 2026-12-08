@@ -1,0 +1,704 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Master Kendaraan — FleetFuel Monitor</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'sidebar-navy': '#0F172A',
+        'on-sidebar-navy': '#F8FAFC',
+        'sidebar-active': '#1E293B',
+        'sidebar-muted': '#94A3B8',
+        'workspace-slate': '#F8FAFC',
+        'emerald': '#059669',
+        'on-emerald': '#1C1C1C',
+        'emerald-container': '#D1FAE5',
+        'on-emerald-container': '#065F46',
+        'amber': '#B45309',
+        'on-amber': '#FFFFFF',
+        'amber-container': '#FEF3C7',
+        'on-amber-container': '#92400E',
+        'light-primary': '#0F172A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1E293B',
+        'light-on-primary-container': '#F8FAFC',
+        'light-secondary': '#0284C7',
+        'light-on-secondary': '#131313',
+        'light-secondary-container': '#E0F2FE',
+        'light-on-secondary-container': '#0369A1',
+        'light-tertiary': '#059669',
+        'light-on-tertiary': '#1C1C1C',
+        'light-tertiary-container': '#D1FAE5',
+        'light-on-tertiary-container': '#065F46',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#991B1B',
+        'light-surface': '#F8FAFC',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F9',
+        'light-surface-container': '#E2E8F0',
+        'light-surface-container-high': '#CBD5E1',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Source Sans 3"', 'sans-serif'],
+        'title': ['"Source Sans 3"', 'sans-serif'],
+        'body': ['"Source Sans 3"', 'sans-serif'],
+        'label': ['"Source Sans 3"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobile-backdrop" class="fixed inset-0 bg-sidebar-navy/60 z-30 hidden lg:hidden" aria-hidden="true"></div>
+
+    <!-- Left Collapsible Dark Navy Sidebar (Shell Parity) -->
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 w-60 min-h-[1024px] bg-sidebar-navy text-on-sidebar-navy flex flex-col justify-between shrink-0 transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-surface-enter ease-surface-enter" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <!-- Header: Logo FleetFuel Monitor + collapse toggle -->
+        <div class="flex items-center justify-between gap-gutter-sm px-4 py-5 border-b border-sidebar-active">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-9 h-9 rounded bg-emerald flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-on-emerald text-headline-sm" aria-hidden="true">speed</span>
+            </div>
+            <div class="sidebar-label min-w-0">
+              <p data-design-text-token="title-md" class="font-title text-title-md text-on-sidebar-navy leading-tight truncate">FleetFuel Monitor</p>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-sidebar-muted truncate">Master Armada</p>
+            </div>
+          </div>
+          <button id="sidebar-collapse-btn" type="button" aria-label="Ciutkan atau perluas sidebar" class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded text-sidebar-muted hover:bg-sidebar-active hover:text-on-sidebar-navy transition-colors duration-state-change shrink-0">
+            <span id="sidebar-collapse-icon" class="material-symbols-outlined text-headline-sm" aria-hidden="true">chevron_left</span>
+          </button>
+          <button id="mobile-close-btn" type="button" aria-label="Tutup menu navigasi" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded text-sidebar-muted hover:bg-sidebar-active hover:text-on-sidebar-navy">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Menu Links -->
+        <nav aria-label="Navigasi Utama" class="p-3 flex flex-col gap-gutter-xs">
+          <a href="../ringkasan-armada/RingkasanArmada.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-sidebar-muted hover:bg-sidebar-active hover:text-on-sidebar-navy transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-headline-sm shrink-0" aria-hidden="true">monitoring</span>
+            <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg truncate">Ringkasan Armada</span>
+          </a>
+          <a href="../riwayat-audit-bbm/RiwayatAuditBbm.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-sidebar-muted hover:bg-sidebar-active hover:text-on-sidebar-navy transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-headline-sm shrink-0" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg truncate">Riwayat &amp; Audit BBM</span>
+          </a>
+          <a href="#kendaraan" aria-current="page" class="relative flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-sidebar-active text-on-sidebar-navy border-l-2 border-emerald transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-emerald text-headline-sm shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">local_shipping</span>
+            <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg truncate">Data Master Kendaraan</span>
+          </a>
+          <a href="#driver" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-sidebar-muted hover:bg-sidebar-active hover:text-on-sidebar-navy transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-headline-sm shrink-0" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg truncate">Manajemen Driver</span>
+          </a>
+          <a href="#log-audit" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-sidebar-muted hover:bg-sidebar-active hover:text-on-sidebar-navy transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-headline-sm shrink-0" aria-hidden="true">verified_user</span>
+            <span data-design-text-token="label-lg" class="sidebar-label font-label text-label-lg truncate">Log Audit &amp; Otorisasi</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Bottom User Profile Pill (Shell Parity) -->
+      <div class="p-3 border-t border-sidebar-active">
+        <div class="flex items-center justify-between gap-gutter-xs px-3 py-2.5 rounded bg-sidebar-active">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-8 h-8 rounded-full bg-emerald flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-on-emerald text-body-md" aria-hidden="true">person</span>
+            </div>
+            <div class="sidebar-label min-w-0">
+              <p data-design-text-token="label-md" class="font-label text-label-md text-on-sidebar-navy truncate">Super Admin</p>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-sidebar-muted truncate">Operasional</p>
+            </div>
+          </div>
+          <a href="../auth-login-v2/MasukKeDashboardWeb.html" title="Keluar" aria-label="Keluar dari dashboard" class="sidebar-label inline-flex items-center justify-center w-8 h-8 rounded text-sidebar-muted hover:text-on-sidebar-navy shrink-0">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">logout</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Light Slate Workspace + Right Side Drawer -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Page Header & Action Bar -->
+      <header class="bg-light-surface-container-lowest border-b border-light-outline-variant px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <button id="mobile-menu-btn" type="button" aria-label="Buka menu navigasi" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low shrink-0">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">menu</span>
+          </button>
+          <div class="min-w-0">
+            <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface truncate">Data Master Kendaraan</h1>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">Seluruh data spesifikasi ini tersinkronisasi langsung dengan tab Profil Mobil di aplikasi driver.</p>
+          </div>
+        </div>
+
+        <!-- Right Actions -->
+        <div class="flex flex-wrap items-center gap-gutter-sm w-full sm:w-auto">
+          <div class="relative flex-1 sm:w-72">
+            <span class="material-symbols-outlined text-light-outline text-headline-sm absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input id="vehicle-search-input" type="search" placeholder="Cari No. Polisi, Merk, Driver, atau No. Rangka..." aria-label="Cari No. Polisi, Merk, Driver, atau No. Rangka" class="w-full pl-10 pr-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-sm placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-light-secondary">
+          </div>
+          <!-- COMPONENT: button-with-icon -->
+          <button id="add-vehicle-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-emerald text-on-emerald hover:bg-emerald-container hover:text-on-emerald-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary transition-colors duration-state-change shrink-0">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg whitespace-nowrap">+ Tambah Kendaraan Baru</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Body + Open Right-Side Drawer -->
+      <div class="flex-1 flex flex-col xl:flex-row min-w-0">
+        <!-- Main Table Area -->
+        <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+              Menampilkan <span id="vehicle-count" class="font-semibold text-light-on-surface tabular-nums">5</span> unit kendaraan tersinkronisasi
+            </p>
+            <button id="reopen-drawer-btn" type="button" class="hidden items-center gap-gutter-xs px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-body-md text-amber" aria-hidden="true">key</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Buka Kode Otorisasi</span>
+            </button>
+          </div>
+
+          <!-- Comprehensive Vehicle Master Table (8 Columns) -->
+          <!-- COMPONENT: table-standard -->
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden shadow-sm">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                  <tr>
+                    <th scope="col" class="px-4 py-3 text-light-on-surface-variant whitespace-nowrap">
+                      <span data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-wider">No. Polisi &amp; Merk/Model</span>
+                    </th>
+                    <th scope="col" class="px-4 py-3 text-light-on-surface-variant whitespace-nowrap">
+                      <span data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-wider">Tahun</span>
+                    </th>
+                    <th scope="col" class="px-4 py-3 text-light-on-surface-variant whitespace-nowrap">
+                      <span data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-wider">Driver Aktif</span>
+                    </th>
+                    <th scope="col" class="px-4 py-3 text-light-on-surface-variant whitespace-nowrap">
+                      <span data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-wider">Nomor Rangka</span>
+                    </th>
+                    <th scope="col" class="px-4 py-3 text-light-on-surface-variant whitespace-nowrap">
+                      <span data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-wider">Jenis &amp; Transmisi</span>
+                    </th>
+                    <th scope="col" class="px-4 py-3 text-light-on-surface-variant whitespace-nowrap">
+                      <span data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-wider">KM Terakhir &amp; Standar</span>
+                    </th>
+                    <th scope="col" class="px-4 py-3 text-light-on-surface-variant whitespace-nowrap">
+                      <span data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-wider">Keterangan Mobil</span>
+                    </th>
+                    <th scope="col" class="px-4 py-3 text-light-on-surface-variant text-right whitespace-nowrap">
+                      <span data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-wider">Aksi</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody id="vehicle-table-body" class="divide-y divide-light-outline-variant">
+                  <!-- Row 1 -->
+                  <tr data-search="DA 8192 PB Mitsubishi L300 Pick Up Budi Santoso MHML300P2023884910" class="bg-light-secondary-container/25 hover:bg-light-surface-container-low transition-colors duration-state-change">
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <div class="flex flex-col gap-gutter-xs">
+                        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-light-surface-container-low text-light-on-surface border border-light-outline-variant w-fit">DA 8192 PB</span>
+                        <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Mitsubishi L300 Pick Up</span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">2023</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Budi Santoso</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">MHML300P2023884910</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Pick Up Bak Terbuka • Manual</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <div class="flex flex-col gap-gutter-xs">
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface tabular-nums">45.580 km</span>
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">Target: 8-12 km/L</span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3.5 max-w-xs">
+                      <p title="Unit operasional distribusi dalam kota dan pengiriman gudang Banjarmasin" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant truncate">Unit operasional distribusi dalam kota...</p>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <div class="flex items-center justify-end gap-gutter-xs">
+                        <button type="button" onclick="openEditModal(0)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Edit Profil</span>
+                        </button>
+                        <button type="button" onclick="selectVehicle(&#39;DA 8192 PB • Mitsubishi L300 (Driver: Budi Santoso)&#39;, &#39;849 - 210&#39;)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-amber-container text-on-amber-container hover:bg-amber hover:text-on-amber transition-colors duration-state-change">
+                          <span class="material-symbols-outlined text-body-md" aria-hidden="true">key</span>
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Kode Akses</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Row 2 -->
+                  <tr data-search="B 9412 KXA Isuzu Traga Box Ahmad Hidayat MHCTRAGA2023004129" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <div class="flex flex-col gap-gutter-xs">
+                        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-light-surface-container-low text-light-on-surface border border-light-outline-variant w-fit">B 9412 KXA</span>
+                        <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Isuzu Traga Box</span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">2023</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Ahmad Hidayat</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">MHCTRAGA2023004129</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Truk Box Aluminium • Manual</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <div class="flex flex-col gap-gutter-xs">
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface tabular-nums">142.845 km</span>
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">Target: 10-13 km/L</span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3.5 max-w-xs">
+                      <p title="Armada box rute Jabodetabek Barat dengan kapasitas 2.5 ton" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant truncate">Armada box rute Jabodetabek Barat...</p>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <div class="flex items-center justify-end gap-gutter-xs">
+                        <button type="button" onclick="openEditModal(1)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Edit Profil</span>
+                        </button>
+                        <button type="button" onclick="selectVehicle(&#39;B 9412 KXA • Isuzu Traga (Driver: Ahmad Hidayat)&#39;, &#39;512 - 904&#39;)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-amber-container text-on-amber-container hover:bg-amber hover:text-on-amber transition-colors duration-state-change">
+                          <span class="material-symbols-outlined text-body-md" aria-hidden="true">key</span>
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Kode Akses</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Row 3 -->
+                  <tr data-search="D 8341 FBC Mitsubishi Colt Diesel Hendra Wijaya MHMFE74P2021183412" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <div class="flex flex-col gap-gutter-xs">
+                        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-light-surface-container-low text-light-on-surface border border-light-outline-variant w-fit">D 8341 FBC</span>
+                        <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Mitsubishi Colt Diesel</span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">2021</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Hendra Wijaya</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">MHMFE74P2021183412</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Truk Engkel • Manual</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <div class="flex flex-col gap-gutter-xs">
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface tabular-nums">216.012 km</span>
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">Target: 7-10 km/L</span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3.5 max-w-xs">
+                      <p title="Pengiriman muatan berat antar kota Bandung - Jakarta" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant truncate">Pengiriman muatan berat antar kota...</p>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <div class="flex items-center justify-end gap-gutter-xs">
+                        <button type="button" onclick="openEditModal(2)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Edit Profil</span>
+                        </button>
+                        <button type="button" onclick="selectVehicle(&#39;D 8341 FBC • Colt Diesel (Driver: Hendra Wijaya)&#39;, &#39;734 - 618&#39;)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-amber-container text-on-amber-container hover:bg-amber hover:text-on-amber transition-colors duration-state-change">
+                          <span class="material-symbols-outlined text-body-md" aria-hidden="true">key</span>
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Kode Akses</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Row 4 -->
+                  <tr data-search="B 9108 UXT Daihatsu Gran Max Rizky Pratama MHKP3BA12024091088" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <div class="flex flex-col gap-gutter-xs">
+                        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-light-surface-container-low text-light-on-surface border border-light-outline-variant w-fit">B 9108 UXT</span>
+                        <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Daihatsu Gran Max</span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">2024</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Rizky Pratama</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">MHKP3BA12024091088</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Blind Van • Matic</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <div class="flex flex-col gap-gutter-xs">
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface tabular-nums">64.618 km</span>
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">Target: 11-15 km/L</span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3.5 max-w-xs">
+                      <p title="Kurir paket ekspres area Jakarta Selatan &amp; Depok" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant truncate">Kurir paket ekspres area Jakarta...</p>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <div class="flex items-center justify-end gap-gutter-xs">
+                        <button type="button" onclick="openEditModal(3)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Edit Profil</span>
+                        </button>
+                        <button type="button" onclick="selectVehicle(&#39;B 9108 UXT • Gran Max (Driver: Rizky Pratama)&#39;, &#39;291 - 405&#39;)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-amber-container text-on-amber-container hover:bg-amber hover:text-on-amber transition-colors duration-state-change">
+                          <span class="material-symbols-outlined text-body-md" aria-hidden="true">key</span>
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Kode Akses</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Row 5 -->
+                  <tr data-search="L 8820 VZM Hino Dutro 130 HD Dedi Kurniawan MJEC1JG42022088201" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <div class="flex flex-col gap-gutter-xs">
+                        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-light-surface-container-low text-light-on-surface border border-light-outline-variant w-fit">L 8820 VZM</span>
+                        <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Hino Dutro 130 HD</span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">2022</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Dedi Kurniawan</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">MJEC1JG42022088201</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Truk Box • Manual</span>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <div class="flex flex-col gap-gutter-xs">
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface tabular-nums">198.610 km</span>
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">Target: 7-9 km/L</span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3.5 max-w-xs">
+                      <p title="Armada kargo berat wilayah Surabaya - Malang" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant truncate">Armada kargo berat wilayah Surabaya...</p>
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                      <div class="flex items-center justify-end gap-gutter-xs">
+                        <button type="button" onclick="openEditModal(4)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Edit Profil</span>
+                        </button>
+                        <button type="button" onclick="selectVehicle(&#39;L 8820 VZM • Hino Dutro (Driver: Dedi Kurniawan)&#39;, &#39;604 - 837&#39;)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-amber-container text-on-amber-container hover:bg-amber hover:text-on-amber transition-colors duration-state-change">
+                          <span class="material-symbols-outlined text-body-md" aria-hidden="true">key</span>
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Kode Akses</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </main>
+
+        <!-- Right Side Drawer Overlay: Kode Otorisasi Edit Profil Mobile -->
+        <aside id="auth-code-drawer" aria-label="Generate Kode Edit Mobile" class="w-full xl:w-96 shrink-0 bg-light-surface-container-lowest border-t xl:border-t-0 xl:border-l border-light-outline-variant p-6 flex flex-col justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-lg">
+            <!-- Drawer Header -->
+            <div class="flex items-start justify-between gap-gutter-sm pb-4 border-b border-light-outline-variant">
+              <div class="flex items-center gap-gutter-sm">
+                <div class="w-9 h-9 rounded bg-amber-container flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-on-amber-container text-headline-sm" aria-hidden="true">key</span>
+                </div>
+                <div>
+                  <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface whitespace-nowrap">Kode Otorisasi Edit Profil Mobile</h2>
+                  <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Generate Kode Edit Mobile</p>
+                </div>
+              </div>
+              <button id="close-drawer-btn" type="button" aria-label="Tutup panel kode otorisasi" class="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface">
+                <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">close</span>
+              </button>
+            </div>
+
+            <!-- Selected Unit Info Box -->
+            <div class="p-3.5 rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Unit Terpilih</span>
+              <p id="drawer-selected-unit" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">DA 8192 PB • Mitsubishi L300 (Driver: Budi Santoso)</p>
+            </div>
+
+            <!-- Large 6-Digit One-Time Code Display -->
+            <div class="p-5 rounded-md bg-light-surface border border-light-outline-variant flex flex-col items-center text-center gap-gutter-md">
+              <span data-design-text-token="label-md" class="font-label text-label-md px-2.5 py-1 rounded-full bg-amber-container text-on-amber-container tabular-nums">Berlaku 14:52 menit • 1x Pakai</span>
+
+              <p id="drawer-auth-code" data-design-text-token="headline-lg" class="font-mono text-headline-lg font-bold tracking-wider text-light-primary tabular-nums">849 - 210</p>
+
+              <button id="copy-code-btn" type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">content_copy</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Salin Kode</span>
+              </button>
+            </div>
+
+            <!-- Instruction Note -->
+            <div class="p-3.5 rounded bg-light-secondary-container/40 border border-light-outline-variant flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-light-on-secondary-container text-headline-sm shrink-0" aria-hidden="true">info</span>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+                Berikan kode 6 digit ini kepada driver untuk membuka kunci tombol Edit Profil di aplikasi mobile. Kode otomatis hangus setelah disimpan.
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Profil Modal -->
+  <!-- COMPONENT: modal-standard -->
+  <dialog id="edit-profile-modal" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="edit-modal-title" class="rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant shadow-xl max-w-lg w-full p-0 backdrop:bg-sidebar-navy/70">
+    <header class="flex items-start justify-between gap-gutter-md px-6 py-4 border-b border-light-outline-variant">
+      <div>
+        <h2 id="edit-modal-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Edit Profil Kendaraan</h2>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant mt-0.5">Perubahan otomatis tersinkronisasi ke aplikasi mobile driver.</p>
+      </div>
+      <button id="edit-modal-close-x" type="button" aria-label="Tutup modal" class="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    <form id="edit-vehicle-form" class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <label for="edit-plate" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">No. Polisi</label>
+        <input id="edit-plate" type="text" class="px-3 py-2 rounded border border-light-outline-variant bg-light-surface font-mono text-mono-sm text-light-on-surface">
+      </div>
+      <div class="flex flex-col gap-gutter-xs">
+        <label for="edit-year" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Tahun</label>
+        <input id="edit-year" type="text" class="px-3 py-2 rounded border border-light-outline-variant bg-light-surface font-body text-body-sm text-light-on-surface tabular-nums">
+      </div>
+      <div class="sm:col-span-2 flex flex-col gap-gutter-xs">
+        <label for="edit-driver" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Driver Aktif</label>
+        <input id="edit-driver" type="text" class="px-3 py-2 rounded border border-light-outline-variant bg-light-surface font-body text-body-sm text-light-on-surface">
+      </div>
+      <div class="sm:col-span-2 flex flex-col gap-gutter-xs">
+        <label for="edit-chassis" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Nomor Rangka</label>
+        <input id="edit-chassis" type="text" class="px-3 py-2 rounded border border-light-outline-variant bg-light-surface font-mono text-mono-sm text-light-on-surface">
+      </div>
+    </form>
+
+    <footer class="flex items-center justify-end gap-gutter-sm px-6 py-4 bg-light-surface-container-low border-t border-light-outline-variant">
+      <button id="edit-modal-cancel" type="button" class="px-4 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Batal</span>
+      </button>
+      <button id="edit-modal-save" type="button" class="px-4 py-2 rounded bg-emerald text-on-emerald hover:bg-emerald-container hover:text-on-emerald-container">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Simpan Perubahan</span>
+      </button>
+    </footer>
+  </dialog>
+
+  <!-- Subtle In-App Status Toast -->
+  <div id="app-toast" role="status" aria-live="polite" class="fixed bottom-6 right-6 z-50 hidden items-center gap-gutter-sm px-4 py-3 rounded-md bg-sidebar-navy text-on-sidebar-navy shadow-lg border border-sidebar-active">
+    <span class="material-symbols-outlined text-emerald text-headline-sm" aria-hidden="true">check_circle</span>
+    <span id="app-toast-msg" data-design-text-token="body-sm" class="font-body text-body-sm">Aksi berhasil diproses.</span>
+  </div>
+
+  <script>
+    (function () {
+      var vehicles = [
+        { plate: 'DA 8192 PB', year: '2023', driver: 'Budi Santoso', chassis: 'MHML300P2023884910' },
+        { plate: 'B 9412 KXA', year: '2023', driver: 'Ahmad Hidayat', chassis: 'MHCTRAGA2023004129' },
+        { plate: 'D 8341 FBC', year: '2021', driver: 'Hendra Wijaya', chassis: 'MHMFE74P2021183412' },
+        { plate: 'B 9108 UXT', year: '2024', driver: 'Rizky Pratama', chassis: 'MHKP3BA12024091088' },
+        { plate: 'L 8820 VZM', year: '2022', driver: 'Dedi Kurniawan', chassis: 'MJEC1JG42022088201' }
+      ];
+
+      var sidebar = document.getElementById('app-sidebar');
+      var collapseBtn = document.getElementById('sidebar-collapse-btn');
+      var collapseIcon = document.getElementById('sidebar-collapse-icon');
+      var isCollapsed = false;
+      if (collapseBtn) {
+        collapseBtn.addEventListener('click', function () {
+          isCollapsed = !isCollapsed;
+          sidebar.classList.toggle('w-60', !isCollapsed);
+          sidebar.classList.toggle('w-20', isCollapsed);
+          collapseIcon.textContent = isCollapsed ? 'chevron_right' : 'chevron_left';
+          sidebar.querySelectorAll('.sidebar-label').forEach(function (el) {
+            el.classList.toggle('hidden', isCollapsed);
+          });
+        });
+      }
+
+      var mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      var mobileCloseBtn = document.getElementById('mobile-close-btn');
+      var mobileBackdrop = document.getElementById('mobile-backdrop');
+      function toggleMobileMenu(open) {
+        sidebar.classList.toggle('-translate-x-full', !open);
+        mobileBackdrop.classList.toggle('hidden', !open);
+      }
+      if (mobileMenuBtn) mobileMenuBtn.addEventListener('click', function () { toggleMobileMenu(true); });
+      if (mobileCloseBtn) mobileCloseBtn.addEventListener('click', function () { toggleMobileMenu(false); });
+      if (mobileBackdrop) mobileBackdrop.addEventListener('click', function () { toggleMobileMenu(false); });
+
+      var searchInput = document.getElementById('vehicle-search-input');
+      var tbody = document.getElementById('vehicle-table-body');
+      var countEl = document.getElementById('vehicle-count');
+      searchInput.addEventListener('input', function () {
+        var q = searchInput.value.trim().toLowerCase();
+        var visible = 0;
+        tbody.querySelectorAll('tr').forEach(function (row) {
+          var match = !q || row.getAttribute('data-search').toLowerCase().indexOf(q) !== -1;
+          row.classList.toggle('hidden', !match);
+          if (match) visible++;
+        });
+        countEl.textContent = String(visible);
+      });
+
+      var toast = document.getElementById('app-toast');
+      var toastMsg = document.getElementById('app-toast-msg');
+      var toastTimer;
+      function showToast(msg) {
+        toastMsg.textContent = msg;
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 2800);
+      }
+
+      var drawer = document.getElementById('auth-code-drawer');
+      var reopenBtn = document.getElementById('reopen-drawer-btn');
+      document.getElementById('close-drawer-btn').addEventListener('click', function () {
+        drawer.classList.add('hidden');
+        reopenBtn.classList.remove('hidden');
+        reopenBtn.classList.add('inline-flex');
+      });
+      reopenBtn.addEventListener('click', function () {
+        drawer.classList.remove('hidden');
+        reopenBtn.classList.add('hidden');
+        reopenBtn.classList.remove('inline-flex');
+      });
+
+      window.selectVehicle = function (info, code) {
+        document.getElementById('drawer-selected-unit').textContent = info;
+        document.getElementById('drawer-auth-code').textContent = code;
+        drawer.classList.remove('hidden');
+        reopenBtn.classList.add('hidden');
+        reopenBtn.classList.remove('inline-flex');
+      };
+
+      document.getElementById('copy-code-btn').addEventListener('click', function () {
+        var code = document.getElementById('drawer-auth-code').textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).catch(function () {});
+        }
+        showToast('Kode ' + code + ' disalin ke clipboard.');
+      });
+
+      var editModal = document.getElementById('edit-profile-modal');
+      window.openEditModal = function (idx) {
+        var v = vehicles[idx] || vehicles[0];
+        document.getElementById('edit-plate').value = v.plate;
+        document.getElementById('edit-year').value = v.year;
+        document.getElementById('edit-driver').value = v.driver;
+        document.getElementById('edit-chassis').value = v.chassis;
+        document.getElementById('edit-modal-title').textContent = 'Edit Profil Kendaraan';
+        editModal.showModal();
+      };
+      document.getElementById('edit-modal-close-x').addEventListener('click', function () { editModal.close(); });
+      document.getElementById('edit-modal-cancel').addEventListener('click', function () { editModal.close(); });
+      document.getElementById('edit-modal-save').addEventListener('click', function () {
+        editModal.close();
+        showToast('Data master kendaraan tersinkronisasi.');
+      });
+      document.getElementById('add-vehicle-btn').addEventListener('click', function () {
+        document.getElementById('edit-plate').value = '';
+        document.getElementById('edit-year').value = '2026';
+        document.getElementById('edit-driver').value = '';
+        document.getElementById('edit-chassis').value = '';
+        document.getElementById('edit-modal-title').textContent = 'Tambah Kendaraan Baru';
+        editModal.showModal();
+      });
+    })();
+  </script>
+
+
+</body></html>
