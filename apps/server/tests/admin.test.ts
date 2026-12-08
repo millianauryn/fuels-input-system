@@ -11,13 +11,16 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { hash } from 'bcryptjs';
+import mysql from 'mysql2/promise';
 import { and, eq, gte, inArray, or } from 'drizzle-orm';
 import { db } from '../src/db';
+import { isDuplicate } from '../src/db/duplicates';
 import { appConfig, auditLogs, profileEditCodes, refuels, users, vehicles } from '../src/db/schema';
 import { app } from '../src/index';
 
 const SUPERADMIN_PHONE = process.env.SUPERADMIN_PHONE ?? '';
 const SUPERADMIN_PASSWORD = process.env.SUPERADMIN_PASSWORD ?? '';
+const DATABASE_URL = process.env.DATABASE_URL ?? '';
 const PASSWORD = 'fixture-admin-password';
 
 // Sufiks acak per run supaya dua `bun test` paralel tidak berebut fixture.
@@ -834,4 +837,97 @@ describe('unggah foto', () => {
       await rm(target, { recursive: true, force: true });
     }
   });
+});
+
+describe('unique violation asli', () => {
+  const duplicateError = async (run: () => Promise<unknown>) => {
+    try {
+      await run();
+    } catch (err) {
+      return err;
+    }
+    throw new Error('insert seharusnya gagal');
+  };
+
+  test('(aa) isDuplicate membaca cause DrizzleQueryError + diskriminasi key', async () => {
+    const phoneErr = await duplicateError(() =>
+      db.insert(users).values({
+        id: randomUUID(),
+        role: 'driver',
+        name: 'Dup',
+        phone: PHONE_A,
+        passwordHash: 'x',
+        active: true,
+      }),
+    );
+    expect(isDuplicate(phoneErr, 'phone')).toBe(true);
+    expect(isDuplicate(phoneErr, 'driver_id')).toBe(false);
+
+    const driverErr = await duplicateError(() =>
+      db.insert(vehicles).values(vehicleFixture(randomUUID(), `B 9101 ${RUN}`, DRIVER_A)),
+    );
+    expect(isDuplicate(driverErr, 'driver_id')).toBe(true);
+    expect(isDuplicate(driverErr, 'plate_number')).toBe(false);
+
+    const plateErr = await duplicateError(() =>
+      db.insert(vehicles).values(vehicleFixture(randomUUID(), PLATE_A, null)),
+    );
+    expect(isDuplicate(plateErr, 'plate_number')).toBe(true);
+    expect(isDuplicate(plateErr, 'phone')).toBe(false);
+  });
+
+  test('(ab) konflik phone asli (bukan pre-check) → 422 PHONE_TAKEN', async () => {
+    const phone = `+6287777${RUN}`;
+    const holderId = randomUUID();
+    const conn = await mysql.createConnection(DATABASE_URL);
+    try {
+      // Baris holder belum di-commit: pre-check rute tidak melihatnya, jadi
+      // INSERT rute menabrak unique index dan menunggu kunci baris ini.
+      await conn.beginTransaction();
+      await conn.execute(
+        `INSERT INTO users (id, role, name, phone, password_hash, active, created_at, updated_at)
+         VALUES (?, 'driver', 'Holder', ?, 'x', 1, NOW(), NOW())`,
+        [holderId, phone],
+      );
+
+      const pending = post('/admin/users', tokenAdmin, {
+        name: 'Race User',
+        phone,
+        password: 'race-password',
+        role: 'driver',
+      });
+
+      // Beri waktu request memproses hash password sebelum transaksi insert;
+      // tanpa jeda ini polling bisa mendahului transaksi (lihat catatan report).
+      await new Promise((resolvePromise) => setTimeout(resolvePromise, 2000));
+
+      const deadline = Date.now() + 5000;
+      let waiting = false;
+      while (!waiting && Date.now() < deadline) {
+        const [rows] = await conn.query(
+          'SELECT trx_state FROM information_schema.innodb_trx',
+        );
+        waiting = (rows as { trx_state: string }[]).some(
+          (row) => row.trx_state === 'LOCK WAIT',
+        );
+        if (!waiting) await new Promise((resolvePromise) => setTimeout(resolvePromise, 50));
+      }
+      // Commit selalu dijalankan supaya request yang menunggu tidak menggantung.
+      await conn.commit();
+      const res = await pending;
+
+      expect(waiting).toBe(true);
+      expect(res.status).toBe(422);
+      expect(await res.json()).toEqual({ code: 'PHONE_TAKEN' });
+    } finally {
+      await conn.rollback().catch(() => {});
+      await conn.end();
+      const rows = await db.select({ id: users.id }).from(users).where(eq(users.phone, phone));
+      const ids = rows.map((row) => row.id);
+      if (ids.length > 0) {
+        await db.delete(auditLogs).where(inArray(auditLogs.entityId, ids));
+        await db.delete(users).where(inArray(users.id, ids));
+      }
+    }
+  }, 15000);
 });

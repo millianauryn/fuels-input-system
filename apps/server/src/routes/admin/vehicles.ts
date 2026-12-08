@@ -6,14 +6,10 @@ import { randomUUID } from 'node:crypto';
 import { and, eq, ne } from 'drizzle-orm';
 import { VehicleProfileSchema } from '@catat/shared';
 import { db, type Vehicle } from '../../db';
+import { isDuplicate } from '../../db/duplicates';
 import { logAudit } from '../../db/audit';
 import { users, vehicles } from '../../db/schema';
 import { authPlugin, requireAdmin } from '../../plugins/auth';
-
-const isDuplicate = (err: unknown, column: string) => {
-  const e = err as { code?: string; sqlMessage?: string };
-  return e.code === 'ER_DUP_ENTRY' && (e.sqlMessage ?? '').includes(column);
-};
 
 const duplicateResponse = (err: unknown) => {
   if (isDuplicate(err, 'driver_id')) return { code: 'DRIVER_TAKEN' };

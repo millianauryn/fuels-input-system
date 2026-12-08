@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { hash } from 'bcryptjs';
 import { eq } from 'drizzle-orm';
 import { db } from '../../db';
+import { isDuplicate } from '../../db/duplicates';
 import { logAudit } from '../../db/audit';
 import { users } from '../../db/schema';
 import { authPlugin, requireAdmin } from '../../plugins/auth';
@@ -22,11 +23,6 @@ const publicUser = {
   role: users.role,
   active: users.active,
   createdAt: users.createdAt,
-};
-
-const isDuplicate = (err: unknown, column: string) => {
-  const e = err as { code?: string; sqlMessage?: string };
-  return e.code === 'ER_DUP_ENTRY' && (e.sqlMessage ?? '').includes(column);
 };
 
 export const adminUserRoutes = new Elysia({ prefix: '/users' })
