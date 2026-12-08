@@ -7,6 +7,7 @@ import { and, desc, eq, ne } from 'drizzle-orm';
 import { VehicleProfileSchema } from '@catat/shared';
 import { db, type Vehicle } from '../db';
 import { logAudit } from '../db/audit';
+import { isDuplicate } from '../db/duplicates';
 import { profileEditCodes, refuels, users, vehicles } from '../db/schema';
 import { authPlugin } from '../plugins/auth';
 
@@ -133,8 +134,8 @@ export const vehicleRoutes = new Elysia()
       return outcome.body;
     } catch (err) {
       // Balapan lolos pre-check driverId: unique constraint = DRIVER_TAKEN.
-      const dup = err as { code?: string; sqlMessage?: string };
-      if (dup.code === 'ER_DUP_ENTRY' && dup.sqlMessage?.includes('driver_id')) {
+      // Helper menelusuri err.cause (Drizzle membungkus error driver).
+      if (isDuplicate(err, 'driver_id')) {
         set.status = 422;
         return { code: 'DRIVER_TAKEN' };
       }

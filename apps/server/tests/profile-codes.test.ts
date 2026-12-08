@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { hash } from 'bcryptjs';
+import mysql from 'mysql2/promise';
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '../src/db';
 import { auditLogs, profileEditCodes, users, vehicles } from '../src/db/schema';
@@ -12,6 +13,7 @@ import { app } from '../src/index';
 
 const SUPERADMIN_PHONE = process.env.SUPERADMIN_PHONE ?? '';
 const SUPERADMIN_PASSWORD = process.env.SUPERADMIN_PASSWORD ?? '';
+const DATABASE_URL = process.env.DATABASE_URL ?? '';
 const PASSWORD = 'fixture-profile-password';
 
 // Sufiks acak per run supaya dua `bun test` paralel tidak berebut fixture.
@@ -305,4 +307,53 @@ describe('PATCH /vehicles/:id', () => {
     expect(rows.length).toBe(before + 1);
     expect((await vehicleRow()).vehicleType).toBe('SUV');
   });
+
+  test('(l) konflik driverId asli (bukan pre-check) → 422 DRIVER_TAKEN', async () => {
+    const DRIVER_C = randomUUID();
+    const conn = await mysql.createConnection(DATABASE_URL);
+    try {
+      await db.insert(users).values({
+        id: DRIVER_C,
+        role: 'driver',
+        name: 'Driver C',
+        phone: `+6287999${RUN}`,
+        passwordHash: 'x',
+        active: true,
+      });
+
+      // Baris konflik belum di-commit: pre-check rute tidak melihatnya, jadi
+      // UPDATE rute menabrak unique index dan menunggu kunci baris ini.
+      await conn.beginTransaction();
+      await conn.execute('UPDATE vehicles SET driver_id = ? WHERE id = ?', [DRIVER_C, VEHICLE_B]);
+
+      const pending = patch(tokenAdmin, { driverId: DRIVER_C });
+
+      // Beri waktu request mencapai UPDATE: polling yang terus-menerus bisa
+      // membuat event loop Bun kelaparan (catatan sama di task-6 report).
+      await new Promise((resolvePromise) => setTimeout(resolvePromise, 500));
+
+      const deadline = Date.now() + 5000;
+      let waiting = false;
+      while (!waiting && Date.now() < deadline) {
+        const [rows] = await conn.query('SELECT trx_state FROM information_schema.innodb_trx');
+        waiting = (rows as { trx_state: string }[]).some(
+          (row) => row.trx_state === 'LOCK WAIT',
+        );
+        if (!waiting) await new Promise((resolvePromise) => setTimeout(resolvePromise, 50));
+      }
+      // Commit selalu dijalankan supaya request yang menunggu tidak menggantung.
+      await conn.commit();
+      const res = await pending;
+
+      expect(waiting).toBe(true);
+      expect(res.status).toBe(422);
+      expect(await res.json()).toEqual({ code: 'DRIVER_TAKEN' });
+    } finally {
+      await conn.rollback().catch(() => {});
+      await conn.end();
+      await db.update(vehicles).set({ driverId: DRIVER_A }).where(eq(vehicles.id, VEHICLE_A));
+      await db.update(vehicles).set({ driverId: DRIVER_B }).where(eq(vehicles.id, VEHICLE_B));
+      await db.delete(users).where(eq(users.id, DRIVER_C));
+    }
+  }, 15000);
 });
