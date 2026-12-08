@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "bun --env-file=../../.env --watch src/index.ts",
+    "start": "bun --env-file=../../.env src/index.ts",
+    "test": "bun test --env-file=../../.env",
     "db:generate": "bunx --env-file=../../.env drizzle-kit generate",
     "db:push": "bunx --env-file=../../.env drizzle-kit push",
     "seed": "bun --env-file=../../.env scripts/seed.ts",
@@ -11,8 +14,10 @@
   },
   "dependencies": {
     "@catat/shared": "workspace:*",
+    "@elysiajs/jwt": "^1.4.2",
     "bcryptjs": "^3.0.3",
     "drizzle-orm": "^0.45.4",
+    "elysia": "^1.4.32",
     "mysql2": "^3.26.1"
   },
   "devDependencies": {

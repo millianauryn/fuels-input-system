@@ -1,0 +1,12 @@
+// Aplikasi Elysia: mount semua rute. Rute tugas berikutnya ditambahkan di sini.
+import { Elysia } from 'elysia';
+import { authRoutes } from './routes/auth';
+import { meRoutes } from './routes/me';
+
+export const app = new Elysia().use(authRoutes).use(meRoutes);
+
+if (import.meta.main) {
+  const port = Number(process.env.PORT ?? 3000);
+  app.listen(port);
+  console.log(`server jalan di http://localhost:${port}`);
+}
