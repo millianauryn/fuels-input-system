@@ -1,6 +1,9 @@
 // Autentikasi bearer: token JWT 7 hari, payload {id, role}.
 import { Elysia } from 'elysia';
 import { jwt } from '@elysiajs/jwt';
+import { eq } from 'drizzle-orm';
+import { db } from '../db';
+import { users } from '../db/schema';
 
 const secret = process.env.JWT_SECRET;
 if (!secret) throw new Error('JWT_SECRET belum diisi (salin .env.example ke .env).');
@@ -10,6 +13,8 @@ export const jwtPlugin = new Elysia({ name: 'jwt' }).use(
 );
 
 // Mengisi context.user = {id, role}; tanpa token / token tidak sah → 401.
+// Token sah belum cukup: user harus masih ada dan `active` — user yang
+// dinonaktifkan langsung kehilangan akses tanpa menunggu token kedaluwarsa.
 export const authPlugin = new Elysia({ name: 'auth' })
   .use(jwtPlugin)
   .derive({ as: 'scoped' }, async ({ headers, jwt, status }) => {
@@ -19,6 +24,16 @@ export const authPlugin = new Elysia({ name: 'auth' })
     const role = payload ? payload.role : undefined;
     if (!payload || typeof payload.id !== 'string' || (role !== 'driver' && role !== 'superadmin')) {
       return status(401, { code: 'UNAUTHORIZED' });
+    }
+    try {
+      const [row] = await db
+        .select({ active: users.active })
+        .from(users)
+        .where(eq(users.id, payload.id));
+      if (!row || !row.active) return status(401, { code: 'UNAUTHORIZED' });
+    } catch (err) {
+      console.error('[auth] gagal memverifikasi user', err);
+      return status(500, { code: 'DB_ERROR' });
     }
     return { user: { id: payload.id, role } };
   });

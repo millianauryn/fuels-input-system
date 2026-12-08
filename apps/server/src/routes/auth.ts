@@ -21,7 +21,8 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
     async ({ body, jwt, status }) => {
       try {
         const [row] = await db.select().from(users).where(eq(users.phone, body.phone));
-        if (!row || !(await compare(body.password, row.passwordHash))) {
+        // User nonaktif ditolak dengan kode yang sama dengan password salah.
+        if (!row || !row.active || !(await compare(body.password, row.passwordHash))) {
           return status(401, { code: 'WRONG_CREDENTIALS' });
         }
         return {

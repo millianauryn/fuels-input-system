@@ -25,6 +25,11 @@ const DRIVER_PHONE = `+6281111${RUN}`;
 const DRIVER_PASSWORD = 'fixture-driver-password';
 const VEHICLE_ID = randomUUID();
 const PLATE = `B 1111 ${RUN}`;
+const INACTIVE_ID = randomUUID();
+const INACTIVE_PHONE = `+6282222${RUN}`;
+
+const setActive = (id: string, active: boolean) =>
+  db.update(users).set({ active }).where(eq(users.id, id));
 
 const login = (phone: string, password: string) =>
   app.handle(
@@ -64,6 +69,15 @@ beforeAll(async () => {
     driverId: DRIVER_ID,
     active: true,
   });
+  // User kedua tanpa kendaraan; `active` di-toggle oleh uji (h) dan (i).
+  await db.insert(users).values({
+    id: INACTIVE_ID,
+    role: 'driver',
+    name: 'Driver Nonaktif',
+    phone: INACTIVE_PHONE,
+    passwordHash: await hash(DRIVER_PASSWORD, 10),
+    active: true,
+  });
 });
 
 afterAll(async () => {
@@ -71,6 +85,7 @@ afterAll(async () => {
   await db.delete(auditLogs).where(eq(auditLogs.actorId, DRIVER_ID));
   await db.delete(vehicles).where(eq(vehicles.id, VEHICLE_ID));
   await db.delete(users).where(eq(users.id, DRIVER_ID));
+  await db.delete(users).where(eq(users.id, INACTIVE_ID));
 });
 
 describe('POST /auth/login', () => {
@@ -90,6 +105,13 @@ describe('POST /auth/login', () => {
 
   test('(b) password salah → 401 WRONG_CREDENTIALS', async () => {
     const res = await login(SUPERADMIN_PHONE, 'password-salah');
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ code: 'WRONG_CREDENTIALS' });
+  });
+
+  test('(h) user nonaktif → 401 WRONG_CREDENTIALS', async () => {
+    await setActive(INACTIVE_ID, false);
+    const res = await login(INACTIVE_PHONE, DRIVER_PASSWORD);
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ code: 'WRONG_CREDENTIALS' });
   });
@@ -138,6 +160,18 @@ describe('GET /me', () => {
 
   test('(f) token invalid → 401', async () => {
     const res = await me('bukan-token-jwt');
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ code: 'UNAUTHORIZED' });
+  });
+
+  test('(i) token sah tapi user dinonaktifkan setelah token terbit → 401', async () => {
+    await setActive(INACTIVE_ID, true);
+    const loginRes = await login(INACTIVE_PHONE, DRIVER_PASSWORD);
+    expect(loginRes.status).toBe(200);
+    const { token } = (await loginRes.json()) as LoginBody;
+
+    await setActive(INACTIVE_ID, false);
+    const res = await me(token);
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ code: 'UNAUTHORIZED' });
   });
