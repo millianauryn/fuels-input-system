@@ -1,7 +1,7 @@
 # Catat BBM — Dokumen Desain
 
 Tanggal: 2026-12-08
-Status: menunggu persetujuan
+Status: disetujui menunggu konfirmasi akhir
 
 ## Intent dan Alasan
 
@@ -75,7 +75,7 @@ catat-bbm/
 
 **vehicles**
 - id (uuid), plate_number (unique), brand, year, chassis_number, vehicle_type, transmission (`manual` | `matic`), notes, initial_km (km odometer saat kendaraan didaftarkan — diisi super admin, menjadi KM awal pengisian pertama), driver_id (FK users, nullable — kendaraan bisa belum punya driver), active (bool), created_at, updated_at
-- Relasi driver↔mobil: satu mobil satu driver yang ditugaskan. Driver hanya mencatat pengisian untuk mobil yang ditugaskan kepadanya. (Panggilan desain — lihat Pertanyaan Terbuka #1.)
+- Relasi driver↔mobil: satu mobil satu driver yang ditugaskan (diputuskan user). Driver hanya mencatat pengisian untuk mobil yang ditugaskan kepadanya. Tidak ada pemilih mobil di aplikasi mobile.
 
 **refuels**
 - id (uuid, dibuat di client untuk idempoten sinkronisasi), vehicle_id (FK), driver_id (FK), km_start, km_end, liters (decimal 10,2), cost (decimal 12,0), photo_start, photo_end, photo_receipt (path file di server; nullable — record tiba lebih dulu, foto menyusul), refuel_at (timestamp, diambil dari jam client saat input), status (`normal` | `perlu_cek`), created_at
@@ -162,8 +162,8 @@ Super admin pertama dibuat lewat skrip seed (`bun run seed`) dengan phone+passwo
 - Implementasi komponen UI dari design system Stitch (token Tailwind dari kedua file design system).
 - Urutan pengerjaan: server + shared types → mobile (core flow input) → web dashboard → fitur audit/flag.
 
-## Pertanyaan Terbuka (jawaban mengubah yang dibangun)
+## Keputusan Final (dari user, 2026-12-08)
 
-1. **Relasi driver↔mobil:** satu mobil satu driver yang ditugaskan (panggilan saya). Atau satu driver bisa dicatat mengisi beberapa mobil berbeda dalam satu periode?
-2. **Foto odometer awal:** desain Stitch dan deskripsi Anda menyuruh upload foto kilometer awal tiap pengisian. Berarti tiap pengisian ada 3 foto baru, termasuk foto odometer "sebelum isi" yang nilainya sama dengan km akhir pengisian sebelumnya — konfirmasi ini memang dimaksud (bukan memakai ulang foto sebelumnya)?
-3. **Deployment:** satu VPS dengan Docker Compose (Bun server + MariaDB + file uploads) cukup? Atau ada server/hosting yang sudah disiapkan?
+1. **Relasi driver↔mobil:** satu mobil satu driver yang ditugaskan. Tidak ada multi-mobil per driver.
+2. **Foto odometer awal:** foto baru setiap pengisian (3 foto baru tiap kali), bukan memakai ulang foto sebelumnya.
+3. **Deployment:** satu VPS, Docker Compose (Bun server + MariaDB + volume `uploads/`). Tidak ada server/hosting yang sudah disiapkan.
