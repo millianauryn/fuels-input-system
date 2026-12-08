@@ -17,8 +17,18 @@ describe('RefuelInputSchema', () => {
     expect(RefuelInputSchema.parse(validInput)).toEqual(validInput);
   });
 
+  test('accepts kmStart 0 for the first refuel from initial_km', () => {
+    expect(RefuelInputSchema.safeParse({ ...validInput, kmStart: 0 }).success).toBe(true);
+  });
+
   test('rejects a negative kmStart', () => {
     expect(RefuelInputSchema.safeParse({ ...validInput, kmStart: -1 }).success).toBe(false);
+  });
+
+  test('accepts a WIB offset datetime', () => {
+    expect(
+      RefuelInputSchema.safeParse({ ...validInput, refuelAt: '2026-12-08T10:30:00+07:00' }).success,
+    ).toBe(true);
   });
 
   test('rejects a negative cost', () => {

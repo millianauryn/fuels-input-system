@@ -1,13 +1,14 @@
 import { z } from 'zod';
 
+// km_start >= 0 karena pengisian pertama memakai initial_km (bisa 0), km_end harus > 0.
 export const RefuelInputSchema = z.object({
   id: z.uuid(),
   vehicleId: z.uuid(),
-  kmStart: z.int().positive(),
+  kmStart: z.int().nonnegative(),
   kmEnd: z.int().positive(),
   liters: z.number().positive(),
   cost: z.int().nonnegative(),
-  refuelAt: z.iso.datetime(),
+  refuelAt: z.iso.datetime({ offset: true }),
 });
 
 export type RefuelInput = z.infer<typeof RefuelInputSchema>;
