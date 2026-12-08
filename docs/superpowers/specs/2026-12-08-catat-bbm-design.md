@@ -1,7 +1,7 @@
 # Catat BBM — Dokumen Desain
 
 Tanggal: 2026-12-08
-Status: disetujui menunggu konfirmasi akhir
+Status: disetujui (user, 2026-12-08, dengan tambahan fitur update aplikasi)
 
 ## Intent dan Alasan
 
@@ -149,7 +149,21 @@ GET    /admin/audit-logs?type=&entity=
 POST   /admin/profile-codes          {vehicle_id} -> {code}
 PATCH  /admin/refuels/:id/status     {status: normal|perlu_cek}
 GET    /uploads/:path                (bearer auth)
+GET    /config                      {min_native_version, latest_native_version, apk_url} (tanpa auth, untuk gate update)
+GET    /ota/manifest + bundle       (protokol Expo Updates, self-hosted)
+PATCH  /admin/app-config            {min_native_version, apk_url}
 ```
+
+## Update Aplikasi Mobile
+
+Dua mekanisme, keduanya tanpa install ulang dari nol:
+
+1. **Update OTA (JS/asset)** — `expo-updates` menunjuk ke server sendiri (`GET /ota/manifest` + file bundle disajikan statis oleh Elysia; protokol Expo Updates Protocol). Perubahan UI/logika JS terdeploi tanpa sentuh APK. Ada update tersedia → popup "Update tersedia" dengan tombol muat ulang; bisa juga otomatis saat idle. Shortcut: butuh build custom (APK production), tidak berfungsi di Expo Go — APK memang sudah direncanakan untuk driver.
+2. **Gate versi native (blocking)** — saat startup app memanggil `GET /config`. Jika versi build APK saat ini < `min_native_version`, popup blocking "Harus update untuk melanjutkan" dengan satu tombol: unduh APK baru dari server sendiri (`/uploads/apk/…`), install in-place. Tidak bisa dipakai sebelum update. Dipakai hanya saat native code berubah (dependency baru, permission baru) — jarang.
+
+Tabel **app_config** (satu baris, editable super admin di web): `min_native_version`, `latest_native_version`, `apk_url`, `latest_ota_channel`. Super admin menaikkan `min_native_version` saat rilis APK yang wajib.
+
+Menyertai non-goals: tidak pakai EAS Update/Expo account — OTA self-hosted di server yang sama.
 
 ## Seed
 
