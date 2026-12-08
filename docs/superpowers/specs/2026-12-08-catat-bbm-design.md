@@ -1,0 +1,163 @@
+# Catat BBM — Dokumen Desain
+
+Tanggal: 2026-12-08
+Status: menunggu persetujuan
+
+## Intent dan Alasan
+
+Aplikasi pencatatan konsumsi BBM armada. Driver mencatat pengisian lewat aplikasi mobile (termasuk saat jaringan buruk), super admin memantau dan mengelola lewat dashboard web. Tujuan bisnis: data pengisian jujur dan terlacak — KM awal tidak bisa direkayasa karena otomatis diambil dari pengisian sebelumnya, setiap pengisian ada bukti foto, dan perubahan profil mobil hanya bisa dilakukan dengan kode dari super admin.
+
+## Goals
+
+- Driver mencatat pengisian: KM awal (otomatis, read-only), KM akhir, jumlah liter, total biaya.
+- Upload 3 foto per pengisian (odometer awal, odometer saat pengisian, struk BBM) via kamera atau file.
+- Aplikasi tetap berfungsi tanpa jaringan; data tersimpan lokal (SQLite) dan sinkron saat online.
+- Profil mobil (merk, tahun, nopol, driver, no rangka, jenis kendaraan, transmisi, keterangan) hanya bisa diedit dengan kode sekali-pakai dari super admin, atau langsung oleh super admin di web.
+- Web dashboard: ringkasan armada (total pengeluaran, liter, efisiensi km/L), detail per driver/kendaraan, data master kendaraan, manajemen pengguna, log audit profil, riwayat transaksi BBM dengan flag anomali ("Perlu Cek").
+
+## Non-goals
+
+- Tidak ada integrasi pembayaran/SPBU, GPS tracking, notifikasi push, atau ekspor akuntansi pada versi pertama.
+- Tidak ada multi-perusahaan/tenant. Satu instalasi = satu armada.
+- Tidak ada aplikasi iOS khusus — Expo target Android dulu (iOS menyusul karena sama-sama Expo, tanpa perubahan kode).
+
+## Anti-goals
+
+- Driver bisa mengubah KM awal atau profil mobil tanpa kode = gagal.
+- Data pengisian hilang saat offline = gagal.
+- UI yang menyimpang dari desain Stitch (Catat BBM / FleetFuel Monitor).
+
+## Constraints
+
+- Stack sudah dipilih user, tidak dinegosiasi:
+  - Mobile: React Native Expo + NativeWind, TanStack Query, Zustand, expo-sqlite (data lokal).
+  - Backend: Bun + ElysiaJS + Drizzle ORM + MariaDB.
+  - Web: React + Vite + Tailwind CSS.
+- Kodebase harus ringan dan minim perawatan: sedikit dependensi, sedikit abstraksi, satu monorepo Bun workspaces.
+- Bahasa UI: Indonesia. Format angka Indonesia (`45.210 km`, `32,15`, `Rp 321.500`).
+- Desain UI mengikuti design system Stitch yang sudah ada (mobile: `Catat BBM`, web: `FleetFuel Monitor`) — warna, tipografi, dan komponen dipakai dari sana.
+
+## Approaches (dipilih)
+
+Stack backend yang dipertimbangkan:
+
+1. **Elysia + Bun + Drizzle + MariaDB (dipilih)** — pilihan user. Ringan, cepat, Drizzle memberi type-safety tanpa runtime berat.
+2. Supabase (dibuang) — paling cepat jadi, tapi menambah vendor lock-in dan bertentangan dengan stack yang sudah ditetapkan user.
+3. Node + Express (dibuang) — lebih banyak boilerplate dari Elysia, tidak ada keuntungan.
+
+Web framework yang dipertimbangkan:
+
+1. **React + Vite (dipilih)** — ekosistem terbesar, type bisa dishare dengan backend lewat satu monorepo. SolidJS lebih ringan tapi ekosistem kecil dan user menulis "ReactJs / SolidJS" — React diambil untuk kemudahan perawatan.
+2. SolidJS (dibuang) — performa bagus, tapi komponen/library pihak ketiga terbatas; bertabrakan dengan tujuan minim perawatan.
+
+## Struktur Repo
+
+Monorepo Bun workspaces:
+
+```
+catat-bbm/
+  apps/
+    mobile/     # Expo (React Native + NativeWind)
+    web/        # React + Vite + Tailwind
+    server/     # Elysia + Drizzle (Bun)
+  packages/
+    shared/     # tipe & konstanta bersama (zod schemas dipakai server + web + mobile)
+  uploads/      # foto (gitignored)
+```
+
+## Model Data (MariaDB, Drizzle)
+
+**users**
+- id (uuid), role (`superadmin` | `driver`), name, phone (unique), password_hash, active (bool), created_at, updated_at
+- Login: phone + password. Driver: no email, no reset flow versi pertama (super admin reset password lewat web).
+
+**vehicles**
+- id (uuid), plate_number (unique), brand, year, chassis_number, vehicle_type, transmission (`manual` | `matic`), notes, driver_id (FK users, nullable — kendaraan bisa belum punya driver), active (bool), created_at, updated_at
+- Relasi driver↔mobil: satu mobil satu driver yang ditugaskan. Driver hanya mencatat pengisian untuk mobil yang ditugaskan kepadanya. (Panggilan desain — lihat Pertanyaan Terbuka #1.)
+
+**refuels**
+- id (uuid, dibuat di client untuk idempoten sinkronisasi), vehicle_id (FK), driver_id (FK), km_start, km_end, liters (decimal 10,2), cost (decimal 12,0), photo_start, photo_end, photo_receipt (path file di server, nullable saat sinkronisasi berlangsung), refuel_at (timestamp, diambil dari jam client saat input), status (`normal` | `perlu_cek`), created_at
+- Jarak tempuh & efisiensi dihitung, tidak disimpan: `km_end - km_start`, `(km_end - km_start) / liters`.
+- Validasi server: km_end > km_start, liters > 0, cost >= 0.
+
+**profile_edit_codes**
+- id, vehicle_id (FK), code (6 digit), issued_by (FK users), expires_at (default 15 menit), used_at (nullable)
+- Sekali pakai. Super admin membuat kode di web; driver memasukkan kode di aplikasi untuk membuka form edit profil mobil; setelah disimpan, kode hangus dan perubahan masuk log audit.
+
+**audit_logs**
+- id, actor_id (FK users), actor_role, entity (`vehicle` | `user` | `refuel`), entity_id, action (`create` | `update` | `delete` | `unlock_profile` | `flag`), changes (JSON: {field: {before, after}}), created_at
+- Setiap perubahan profil mobil (via kode maupun via web) dan setiap flag anomali tercatat di sini. Ini yang dirender di dua layar log audit web.
+
+## Auth
+
+- JWT (access token, expiry 7 hari, disimpan di secure store di mobile dan localStorage di web). Tanpa refresh token di versi pertama — user login ulang seminggu sekali; ringan dan cukup.
+- Password di-hash dengan bcrypt.
+- Endpoint mobile dan web sama-sama pakai bearer token; role dicek per-endpoint.
+
+## Upload Foto
+
+- Mobile: `expo-image-picker` (kamera atau galeri). Foto dikompres di client sebelum kirim (resize sisi panjang max ~1600px, JPEG quality ~0.7) supaya upload ringan di jaringan buruk.
+- Server: endpoint multipart Elysia, file disimpan ke `uploads/` di disk, path disimpan di kolom. Disajikan statis lewat Elysia dengan auth bearer. (Panggilan desain: tanpa S3/CDN — satu server, minim perawatan. Naikkan ke object storage hanya jika armada membesar.)
+
+## Sinkronisasi Offline (mobile)
+
+- SQLite (`expo-sqlite`) adalah sumber utama untuk data pengisian di mobile. Driver input → tersimpan lokal dengan status `pending` → sinkron saat online.
+- Struktur lokal: tabel `refuels` (kolom sama + kolom sync_status: `pending` | `synced` | `failed`), tabel `outbox_photos` (local_uri per foto, diproses FIFO), tabel `vehicles` dan `last_sync_at` (cache untuk tampilan).
+- Sinkronisasi: saat app aktif dan jaringan ada, background loop mengirim `pending` berurutan per kendaraan (foto dulu, baru record). Client-generated uuid membuat pengiriman ulang aman (idempoten).
+- Konflik tidak terjadi secara desain: hanya driver yang menulis pengisian untuk mobilnya, dan KM awal selalu diambil dari data lokal terakhir yang synced. Jika ada pengisian `pending` lebih dari satu, KM awal diambil dari km_end pengisian `pending` terakhir (bukan hanya yang synced) supaya driver tetap bisa mencatat berurutan saat offline.
+- UI: badge status sinkron di beranda ("3 pengisian menunggu sinkron"), foto struk dsb tetap tersimpan lokal sampai berhasil.
+
+## Layar
+
+**Mobile (dari Stitch `Catat BBM`, 5 layar):**
+1. Masuk akun driver — login phone + password.
+2. Beranda — ringkasan pengisian terakhir, mobil yang ditugaskan, status sinkron.
+3. Input pengisian BBM — form seperti dijelaskan di Goals, banner hitung jarak live.
+4. Detail pengisian BBM — lihat record + foto.
+5. Profil mobil — view; tombol edit minta kode; setelah kode valid, form terbuka.
+
+**Web (dari Stitch `FleetFuel Monitor`, 6 layar):**
+1. Masuk dashboard.
+2. Ringkasan armada — KPI (total pengeluaran bulan ini, total liter, efisiensi rata-rata), daftar driver + kendaraan, ringkas per driver.
+3. Data master kendaraan — CRUD kendaraan + assign driver, edit langsung (masuk log audit).
+4. Manajemen driver/pengguna — CRUD user, reset password, aktif/nonaktif.
+5. Log audit perubahan profil — dari tabel audit_logs (entity vehicle/user).
+6. Riwayat transaksi BBM — tabel seluruh pengisian + filter, lihat foto, tombol flag "Perlu Cek", dan pembuatan kode edit profil dari halaman detail kendaraan.
+
+Grafik dashboard: versi pertama hanya KPI + tabel (tanpa library chart). Library chart ditambah hanya jika dirasa perlu setelah dipakai — sesuai tujuan ringan. (Panggilan desain; desain Stitch ringkasan armada sudah bertabel.)
+
+## API Surface (sketsa)
+
+```
+POST   /auth/login                    {phone, password} -> {token, user}
+GET    /me                            -> user + kendaraan yang ditugaskan
+GET    /vehicles/:id/last-refuel     -> {km_end} (untuk KM awal saat fresh install)
+POST   /refuels                      (multipart: record JSON + 3 foto; idempoten by id)
+GET    /refuels?vehicle_id=&from=&to= -> list (mobile: miliknya; web: semua)
+POST   /profile-codes/validate       {code, vehicle_id} -> {ok} (tandai used_at saat update disimpan)
+PATCH  /vehicles/:id                 (driver: wajib kode valid; superadmin: langsung)
+ADMIN (role superadmin):
+GET/POST/PATCH/DELETE  /admin/users, /admin/vehicles
+GET    /admin/overview               -> KPI ringkasan
+GET    /admin/audit-logs?type=&entity=
+POST   /admin/profile-codes          {vehicle_id} -> {code}
+PATCH  /admin/refuels/:id/status     {status: normal|perlu_cek}
+GET    /uploads/:path                (bearer auth)
+```
+
+## Seed
+
+Super admin pertama dibuat lewat skrip seed (`bun run seed`) dengan phone+password dari env. Super admin membuat driver dan kendaraan dari web.
+
+## Yang Diserahkan ke Builder
+
+- Detail schema Drizzle + migrasi.
+- Struktur file tiap app (mengikuti konvensi Expo/Vite/Elysia standar, tanpa abstraksi tambahan).
+- Implementasi komponen UI dari design system Stitch (token Tailwind dari kedua file design system).
+- Urutan pengerjaan: server + shared types → mobile (core flow input) → web dashboard → fitur audit/flag.
+
+## Pertanyaan Terbuka (jawaban mengubah yang dibangun)
+
+1. **Relasi driver↔mobil:** satu mobil satu driver yang ditugaskan (panggilan saya). Atau satu driver bisa dicatat mengisi beberapa mobil berbeda dalam satu periode?
+2. **Foto odometer awal:** desain Stitch dan deskripsi Anda menyuruh upload foto kilometer awal tiap pengisian. Berarti tiap pengisian ada 3 foto baru, termasuk foto odometer "sebelum isi" yang nilainya sama dengan km akhir pengisian sebelumnya — konfirmasi ini memang dimaksud (bukan memakai ulang foto sebelumnya)?
+3. **Deployment:** satu VPS dengan Docker Compose (Bun server + MariaDB + file uploads) cukup? Atau ada server/hosting yang sudah disiapkan?
