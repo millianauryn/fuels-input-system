@@ -1,0 +1,201 @@
+// Endpoint pengisian: POST /refuels (idempoten by id + integritas KM awal),
+// POST /refuels/:id/photos/:slot (satu foto per slot), GET /refuels (milik driver).
+import { Elysia, t } from 'elysia';
+import { and, desc, eq, gte, lte } from 'drizzle-orm';
+import { PhotoSlotSchema, RefuelInputSchema } from '@catat/shared';
+import { db, type Refuel } from '../db';
+import { refuels, vehicles } from '../db/schema';
+import { authPlugin } from '../plugins/auth';
+import { saveUpload } from '../upload';
+
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const PHOTO_TYPES = ['image/jpeg', 'image/png'];
+const LIST_LIMIT = 50;
+
+export const refuelRoutes = new Elysia()
+  .use(authPlugin)
+  // Body yang tidak bisa diparse / field foto hilang = input tidak valid.
+  .onError(({ code, set }) => {
+    if (code === 'VALIDATION' || code === 'PARSE') {
+      set.status = 422;
+      return { code: 'VALIDATION_ERROR' };
+    }
+  })
+  .post('/refuels', async ({ user, body, set }) => {
+    // Superadmin tidak mencatat pengisian; dicek lebih dulu supaya id milik
+    // driver lain tidak pernah terbaca lewat balasan idempoten.
+    if (user.role !== 'driver') {
+      set.status = 403;
+      return { code: 'FORBIDDEN' };
+    }
+
+    const parsed = RefuelInputSchema.safeParse(body);
+    if (!parsed.success) {
+      set.status = 422;
+      return { code: 'VALIDATION_ERROR' };
+    }
+    const input = parsed.data;
+
+    // Balasan untuk id yang sudah ada: 200 + baris yang sama untuk pemiliknya,
+    // 403 untuk id milik driver lain (jangan bocorkan isi record-nya).
+    const replay = (row: Refuel) =>
+      row.driverId === user.id ? { http: 200, body: row } : { http: 403, body: { code: 'FORBIDDEN' } };
+
+    try {
+      const [existing] = await db.select().from(refuels).where(eq(refuels.id, input.id));
+      const outcome = existing
+        ? replay(existing)
+        : await db.transaction(async (tx) => {
+            // Kunci baris kendaraan: dua request bersamaan untuk kendaraan yang
+            // sama tidak boleh lolos dengan kmStart yang sama.
+            const [vehicle] = await tx
+              .select()
+              .from(vehicles)
+              .where(eq(vehicles.id, input.vehicleId))
+              .for('update');
+            if (!vehicle || vehicle.driverId !== user.id || !vehicle.active) {
+              return { http: 403, body: { code: 'FORBIDDEN' } };
+            }
+
+            // Retry yang balapan dengan request pertama: saat kunci kendaraan
+            // diperoleh barisnya sudah ada, jadi balas idempoten, bukan 422 KM.
+            const [raced] = await tx.select().from(refuels).where(eq(refuels.id, input.id));
+            if (raced) return replay(raced);
+
+            if (input.kmEnd <= input.kmStart) {
+              return { http: 422, body: { code: 'KM_END_INVALID' } };
+            }
+
+            const [last] = await tx
+              .select({ kmEnd: refuels.kmEnd })
+              .from(refuels)
+              .where(eq(refuels.vehicleId, vehicle.id))
+              .orderBy(desc(refuels.refuelAt), desc(refuels.createdAt))
+              .limit(1);
+            const expected = last ? last.kmEnd : vehicle.initialKm;
+            if (input.kmStart !== expected) {
+              return { http: 422, body: { code: 'KM_START_MISMATCH', expected } };
+            }
+
+            await tx.insert(refuels).values({
+              id: input.id,
+              vehicleId: vehicle.id,
+              driverId: user.id,
+              kmStart: input.kmStart,
+              kmEnd: input.kmEnd,
+              // Kolom decimal di Drizzle bertipe string; nilai dibulatkan DB.
+              liters: String(input.liters),
+              cost: String(input.cost),
+              refuelAt: new Date(input.refuelAt),
+            });
+            const [row] = await tx.select().from(refuels).where(eq(refuels.id, input.id));
+            return { http: 201, body: row };
+          });
+
+      set.status = outcome.http;
+      return outcome.body;
+    } catch (err) {
+      // shortcut: id yang sama dengan vehicleId berbeda tidak ditangani khusus
+      // (500 DB_ERROR dari PK); upgrade ke replay kalau client mulai mengirimnya.
+      console.error('[refuels] gagal menyimpan pengisian', err);
+      set.status = 500;
+      return { code: 'DB_ERROR' };
+    }
+  })
+  .post(
+    '/refuels/:id/photos/:slot',
+    async ({ user, params, body, set }) => {
+      if (user.role !== 'driver') {
+        set.status = 403;
+        return { code: 'FORBIDDEN' };
+      }
+      const slot = PhotoSlotSchema.safeParse(params.slot);
+      if (!slot.success) {
+        set.status = 422;
+        return { code: 'VALIDATION_ERROR' };
+      }
+
+      let row: Refuel | undefined;
+      try {
+        [row] = await db.select().from(refuels).where(eq(refuels.id, params.id));
+      } catch (err) {
+        console.error('[refuels] gagal memuat record foto', err);
+        set.status = 500;
+        return { code: 'DB_ERROR' };
+      }
+      if (!row) {
+        set.status = 404;
+        return { code: 'NOT_FOUND' };
+      }
+      if (row.driverId !== user.id) {
+        set.status = 403;
+        return { code: 'FORBIDDEN' };
+      }
+
+      if (!PHOTO_TYPES.includes(body.file.type)) {
+        set.status = 422;
+        return { code: 'VALIDATION_ERROR' };
+      }
+      if (body.file.size > MAX_PHOTO_BYTES) {
+        set.status = 413;
+        return { code: 'FILE_TOO_LARGE' };
+      }
+
+      // Selalu .jpg: slot yang sama ditimpa, jadi unggahan ulang aman.
+      const relPath = `refuels/${params.id}/${slot.data}.jpg`;
+      await saveUpload(body.file, relPath);
+
+      try {
+        await db
+          .update(refuels)
+          .set(
+            slot.data === 'start'
+              ? { photoStart: relPath }
+              : slot.data === 'end'
+                ? { photoEnd: relPath }
+                : { photoReceipt: relPath },
+          )
+          .where(eq(refuels.id, params.id));
+      } catch (err) {
+        console.error('[refuels] gagal menyimpan path foto', err);
+        set.status = 500;
+        return { code: 'DB_ERROR' };
+      }
+      return { path: relPath };
+    },
+    { body: t.Object({ file: t.File() }) },
+  )
+  .get('/refuels', async ({ user, query, set }) => {
+    const fromMs = query.from ? new Date(query.from).getTime() : null;
+    const toMs = query.to ? new Date(query.to).getTime() : null;
+    if ((fromMs !== null && Number.isNaN(fromMs)) || (toMs !== null && Number.isNaN(toMs))) {
+      set.status = 422;
+      return { code: 'VALIDATION_ERROR' };
+    }
+    // Kolom datetime menyimpan detik saja: `from` dibulatkan ke bawah dan `to` ke
+    // atas supaya batas inklusif tidak melewatkan record di detik yang sama.
+    const from = fromMs === null ? null : new Date(Math.floor(fromMs / 1000) * 1000);
+    const to = toMs === null ? null : new Date(Math.ceil(toMs / 1000) * 1000);
+
+    try {
+      return await db
+        .select()
+        .from(refuels)
+        .where(
+          and(
+            // Driver hanya melihat kendaraannya sendiri; superadmin melihat semua
+            // (dipakai dashboard web).
+            user.role === 'driver' ? eq(refuels.driverId, user.id) : undefined,
+            query.vehicleId ? eq(refuels.vehicleId, query.vehicleId) : undefined,
+            from ? gte(refuels.refuelAt, from) : undefined,
+            to ? lte(refuels.refuelAt, to) : undefined,
+          ),
+        )
+        .orderBy(desc(refuels.refuelAt), desc(refuels.createdAt))
+        .limit(LIST_LIMIT);
+    } catch (err) {
+      console.error('[refuels] gagal memuat daftar pengisian', err);
+      set.status = 500;
+      return { code: 'DB_ERROR' };
+    }
+  });

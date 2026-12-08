@@ -2,8 +2,14 @@
 import { Elysia } from 'elysia';
 import { authRoutes } from './routes/auth';
 import { meRoutes } from './routes/me';
+import { refuelRoutes } from './routes/refuels';
+import { vehicleRoutes } from './routes/vehicles';
 
-export const app = new Elysia().use(authRoutes).use(meRoutes);
+export const app = new Elysia()
+  .use(authRoutes)
+  .use(meRoutes)
+  .use(refuelRoutes)
+  .use(vehicleRoutes);
 
 if (import.meta.main) {
   const port = Number(process.env.PORT ?? 3000);
