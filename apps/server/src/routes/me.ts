@@ -1,6 +1,6 @@
 // GET /me — profil user + kendaraan yang ditugaskan (superadmin: null).
 import { Elysia } from 'elysia';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { db } from '../db';
 import { users, vehicles } from '../db/schema';
 import { authPlugin } from '../plugins/auth';
@@ -31,7 +31,7 @@ export const meRoutes = new Elysia()
                 driverId: vehicles.driverId,
               })
               .from(vehicles)
-              .where(eq(vehicles.driverId, row.id))
+              .where(and(eq(vehicles.driverId, row.id), eq(vehicles.active, true)))
           : [];
 
       return { user: row, vehicle: vehicle ?? null };

@@ -5,10 +5,12 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { hash } from 'bcryptjs';
 import { eq } from 'drizzle-orm';
+import { Elysia } from 'elysia';
 import { logAudit } from '../src/db/audit';
 import { db } from '../src/db';
 import { auditLogs, users, vehicles } from '../src/db/schema';
 import { app } from '../src/index';
+import { authPlugin, requireAdmin } from '../src/plugins/auth';
 
 const SUPERADMIN_PHONE = process.env.SUPERADMIN_PHONE ?? '';
 const SUPERADMIN_PASSWORD = process.env.SUPERADMIN_PASSWORD ?? '';
@@ -27,6 +29,16 @@ const VEHICLE_ID = randomUUID();
 const PLATE = `B 1111 ${RUN}`;
 const INACTIVE_ID = randomUUID();
 const INACTIVE_PHONE = `+6282222${RUN}`;
+const DELETED_ID = randomUUID();
+const DELETED_PHONE = `+6283333${RUN}`;
+
+// Rute uji-only untuk guard requireAdmin; tidak ditambahkan ke app produksi.
+// authPlugin ikut dipasang di instance yang sama: `requireAdmin` hanya membaca
+// `user` hasil derive, jadi tanpa authPlugin di induk semua request 401.
+const adminProbe = new Elysia()
+  .use(authPlugin)
+  .use(requireAdmin)
+  .get('/admin-probe', ({ user }) => ({ user }));
 
 const setActive = (id: string, active: boolean) =>
   db.update(users).set({ active }).where(eq(users.id, id));
@@ -43,6 +55,13 @@ const login = (phone: string, password: string) =>
 const me = (token?: string) =>
   app.handle(
     new Request('http://localhost/me', {
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+    }),
+  );
+
+const adminProbeRequest = (token?: string) =>
+  adminProbe.handle(
+    new Request('http://localhost/admin-probe', {
       headers: token ? { authorization: `Bearer ${token}` } : {},
     }),
   );
@@ -78,6 +97,15 @@ beforeAll(async () => {
     passwordHash: await hash(DRIVER_PASSWORD, 10),
     active: true,
   });
+  // User ketiga: barisnya dihapus oleh uji (j).
+  await db.insert(users).values({
+    id: DELETED_ID,
+    role: 'driver',
+    name: 'Driver Dihapus',
+    phone: DELETED_PHONE,
+    passwordHash: await hash(DRIVER_PASSWORD, 10),
+    active: true,
+  });
 });
 
 afterAll(async () => {
@@ -86,6 +114,7 @@ afterAll(async () => {
   await db.delete(vehicles).where(eq(vehicles.id, VEHICLE_ID));
   await db.delete(users).where(eq(users.id, DRIVER_ID));
   await db.delete(users).where(eq(users.id, INACTIVE_ID));
+  await db.delete(users).where(eq(users.id, DELETED_ID));
 });
 
 describe('POST /auth/login', () => {
@@ -172,6 +201,53 @@ describe('GET /me', () => {
 
     await setActive(INACTIVE_ID, false);
     const res = await me(token);
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ code: 'UNAUTHORIZED' });
+  });
+
+  test('(j) baris user sudah dihapus → 401', async () => {
+    const loginRes = await login(DELETED_PHONE, DRIVER_PASSWORD);
+    expect(loginRes.status).toBe(200);
+    const { token } = (await loginRes.json()) as LoginBody;
+
+    await db.delete(users).where(eq(users.id, DELETED_ID));
+    const res = await me(token);
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ code: 'UNAUTHORIZED' });
+  });
+
+  test('(k) kendaraan nonaktif tidak disajikan sebagai kendaraan driver → vehicle null', async () => {
+    const { token } = (await (await login(DRIVER_PHONE, DRIVER_PASSWORD)).json()) as LoginBody;
+    await db.update(vehicles).set({ active: false }).where(eq(vehicles.id, VEHICLE_ID));
+
+    const res = await me(token);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { user: LoginBody['user']; vehicle: unknown };
+    expect(body.user.id).toBe(DRIVER_ID);
+    expect(body.vehicle).toBeNull();
+
+    await db.update(vehicles).set({ active: true }).where(eq(vehicles.id, VEHICLE_ID));
+  });
+});
+
+describe('requireAdmin', () => {
+  test('(l) token driver → 403 FORBIDDEN', async () => {
+    const { token } = (await (await login(DRIVER_PHONE, DRIVER_PASSWORD)).json()) as LoginBody;
+    const res = await adminProbeRequest(token);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ code: 'FORBIDDEN' });
+  });
+
+  test('(m) token superadmin → 200', async () => {
+    const { token } = (await (await login(SUPERADMIN_PHONE, SUPERADMIN_PASSWORD)).json()) as LoginBody;
+    const res = await adminProbeRequest(token);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { user: { role: string } };
+    expect(body.user.role).toBe('superadmin');
+  });
+
+  test('(n) tanpa token → 401 UNAUTHORIZED', async () => {
+    const res = await adminProbeRequest();
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ code: 'UNAUTHORIZED' });
   });
