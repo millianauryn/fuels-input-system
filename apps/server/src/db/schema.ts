@@ -1,4 +1,3 @@
-import { sql } from 'drizzle-orm';
 import {
   boolean,
   datetime,
@@ -11,8 +10,9 @@ import {
 } from 'drizzle-orm/mysql-core';
 import type { AuditAction, RefuelStatus, Role } from '@catat/shared';
 
-// `datetime()` tidak punya defaultNow() di drizzle mysql — default waktu lewat SQL.
-const now = sql`CURRENT_TIMESTAMP`;
+// Semua nilai datetime lewat konvensi UTC drizzle: default waktu diisi aplikasi
+// (`new Date()` via `$defaultFn`), tidak ada fungsi waktu sisi DB
+// (CURRENT_TIMESTAMP, NOW(), ON UPDATE).
 
 export const users = mysqlTable('users', {
   id: varchar('id', { length: 36 }).primaryKey(),
@@ -21,10 +21,10 @@ export const users = mysqlTable('users', {
   phone: varchar('phone', { length: 32 }).notNull().unique(),
   passwordHash: varchar('password_hash', { length: 255 }).notNull(),
   active: boolean('active').notNull().default(true),
-  createdAt: datetime('created_at').notNull().default(now),
+  createdAt: datetime('created_at').notNull().$defaultFn(() => new Date()),
   updatedAt: datetime('updated_at')
     .notNull()
-    .default(now)
+    .$defaultFn(() => new Date())
     .$onUpdate(() => new Date()),
 });
 
@@ -44,10 +44,10 @@ export const vehicles = mysqlTable('vehicles', {
     .unique()
     .references(() => users.id),
   active: boolean('active').notNull().default(true),
-  createdAt: datetime('created_at').notNull().default(now),
+  createdAt: datetime('created_at').notNull().$defaultFn(() => new Date()),
   updatedAt: datetime('updated_at')
     .notNull()
-    .default(now)
+    .$defaultFn(() => new Date())
     .$onUpdate(() => new Date()),
 });
 
@@ -71,7 +71,7 @@ export const refuels = mysqlTable('refuels', {
     .$type<RefuelStatus>()
     .notNull()
     .default('normal'),
-  createdAt: datetime('created_at').notNull().default(now),
+  createdAt: datetime('created_at').notNull().$defaultFn(() => new Date()),
 });
 
 export const profileEditCodes = mysqlTable('profile_edit_codes', {
@@ -101,7 +101,7 @@ export const auditLogs = mysqlTable('audit_logs', {
   changes: json('changes')
     .$type<Record<string, { before: unknown; after: unknown }>>()
     .notNull(),
-  createdAt: datetime('created_at').notNull().default(now),
+  createdAt: datetime('created_at').notNull().$defaultFn(() => new Date()),
 });
 
 // Satu baris saja, id tetap '1' — di-seed, bukan auto-increment.
