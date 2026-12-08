@@ -1,0 +1,22 @@
+{
+  "name": "@catat/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "db:generate": "bunx --env-file=../../.env drizzle-kit generate",
+    "db:push": "bunx --env-file=../../.env drizzle-kit push",
+    "seed": "bun --env-file=../../.env scripts/seed.ts",
+    "verify-db": "bun --env-file=../../.env scripts/verify-db.ts"
+  },
+  "dependencies": {
+    "@catat/shared": "workspace:*",
+    "bcryptjs": "^3.0.3",
+    "drizzle-orm": "^0.45.4",
+    "mysql2": "^3.26.1"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^7.0.2"
+  }
+}

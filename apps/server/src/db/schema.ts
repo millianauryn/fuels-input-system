@@ -1,0 +1,113 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  datetime,
+  decimal,
+  int,
+  json,
+  mysqlTable,
+  text,
+  varchar,
+} from 'drizzle-orm/mysql-core';
+import type { AuditAction, RefuelStatus, Role } from '@catat/shared';
+
+// `datetime()` tidak punya defaultNow() di drizzle mysql — default waktu lewat SQL.
+const now = sql`CURRENT_TIMESTAMP`;
+
+export const users = mysqlTable('users', {
+  id: varchar('id', { length: 36 }).primaryKey(),
+  role: varchar('role', { length: 16 }).$type<Role>().notNull(),
+  name: varchar('name', { length: 255 }).notNull(),
+  phone: varchar('phone', { length: 32 }).notNull().unique(),
+  passwordHash: varchar('password_hash', { length: 255 }).notNull(),
+  active: boolean('active').notNull().default(true),
+  createdAt: datetime('created_at').notNull().default(now),
+  updatedAt: datetime('updated_at')
+    .notNull()
+    .default(now)
+    .$onUpdate(() => new Date()),
+});
+
+export const vehicles = mysqlTable('vehicles', {
+  id: varchar('id', { length: 36 }).primaryKey(),
+  plateNumber: varchar('plate_number', { length: 32 }).notNull().unique(),
+  brand: varchar('brand', { length: 255 }).notNull(),
+  year: int('year').notNull(),
+  chassisNumber: varchar('chassis_number', { length: 255 }).notNull(),
+  vehicleType: varchar('vehicle_type', { length: 255 }).notNull(),
+  transmission: varchar('transmission', { length: 16 })
+    .$type<'manual' | 'matic'>()
+    .notNull(),
+  notes: text('notes').notNull(),
+  initialKm: int('initial_km').notNull(),
+  driverId: varchar('driver_id', { length: 36 })
+    .unique()
+    .references(() => users.id),
+  active: boolean('active').notNull().default(true),
+  createdAt: datetime('created_at').notNull().default(now),
+  updatedAt: datetime('updated_at')
+    .notNull()
+    .default(now)
+    .$onUpdate(() => new Date()),
+});
+
+export const refuels = mysqlTable('refuels', {
+  id: varchar('id', { length: 36 }).primaryKey(),
+  vehicleId: varchar('vehicle_id', { length: 36 })
+    .notNull()
+    .references(() => vehicles.id),
+  driverId: varchar('driver_id', { length: 36 })
+    .notNull()
+    .references(() => users.id),
+  kmStart: int('km_start').notNull(),
+  kmEnd: int('km_end').notNull(),
+  liters: decimal('liters', { precision: 10, scale: 2 }).notNull(),
+  cost: decimal('cost', { precision: 12, scale: 0 }).notNull(),
+  photoStart: varchar('photo_start', { length: 255 }),
+  photoEnd: varchar('photo_end', { length: 255 }),
+  photoReceipt: varchar('photo_receipt', { length: 255 }),
+  refuelAt: datetime('refuel_at').notNull(),
+  status: varchar('status', { length: 16 })
+    .$type<RefuelStatus>()
+    .notNull()
+    .default('normal'),
+  createdAt: datetime('created_at').notNull().default(now),
+});
+
+export const profileEditCodes = mysqlTable('profile_edit_codes', {
+  id: varchar('id', { length: 36 }).primaryKey(),
+  vehicleId: varchar('vehicle_id', { length: 36 })
+    .notNull()
+    .references(() => vehicles.id),
+  code: varchar('code', { length: 6 }).notNull(),
+  issuedBy: varchar('issued_by', { length: 36 })
+    .notNull()
+    .references(() => users.id),
+  expiresAt: datetime('expires_at').notNull(),
+  usedAt: datetime('used_at'),
+});
+
+export const auditLogs = mysqlTable('audit_logs', {
+  id: varchar('id', { length: 36 }).primaryKey(),
+  actorId: varchar('actor_id', { length: 36 })
+    .notNull()
+    .references(() => users.id),
+  actorRole: varchar('actor_role', { length: 16 }).$type<Role>().notNull(),
+  entity: varchar('entity', { length: 16 })
+    .$type<'vehicle' | 'user' | 'refuel'>()
+    .notNull(),
+  entityId: varchar('entity_id', { length: 36 }).notNull(),
+  action: varchar('action', { length: 32 }).$type<AuditAction>().notNull(),
+  changes: json('changes')
+    .$type<Record<string, { before: unknown; after: unknown }>>()
+    .notNull(),
+  createdAt: datetime('created_at').notNull().default(now),
+});
+
+// Satu baris saja, id tetap '1' — di-seed, bukan auto-increment.
+export const appConfig = mysqlTable('app_config', {
+  id: varchar('id', { length: 8 }).primaryKey(),
+  minNativeVersion: int('min_native_version').notNull(),
+  latestNativeVersion: int('latest_native_version').notNull(),
+  apkUrl: varchar('apk_url', { length: 255 }).notNull(),
+});
