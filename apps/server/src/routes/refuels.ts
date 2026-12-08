@@ -143,7 +143,15 @@ export const refuelRoutes = new Elysia()
 
       // Selalu .jpg: slot yang sama ditimpa, jadi unggahan ulang aman.
       const relPath = `refuels/${params.id}/${slot.data}.jpg`;
-      await saveUpload(body.file, relPath);
+      try {
+        await saveUpload(body.file, relPath);
+      } catch (err) {
+        // Kegagalan filesystem bukan kegagalan DB: balas UPLOAD_ERROR, bukan
+        // error default Elysia.
+        console.error('[refuels] gagal menyimpan file foto', err);
+        set.status = 500;
+        return { code: 'UPLOAD_ERROR' };
+      }
 
       try {
         await db

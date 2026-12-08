@@ -26,16 +26,18 @@ export const authPlugin = new Elysia({ name: 'auth' })
       return status(401, { code: 'UNAUTHORIZED' });
     }
     try {
+      // role diambil dari baris DB, bukan dari payload token: perubahan role
+      // (promosi/demosi) langsung berlaku tanpa menunggu token kedaluwarsa.
       const [row] = await db
-        .select({ active: users.active })
+        .select({ id: users.id, role: users.role, active: users.active })
         .from(users)
         .where(eq(users.id, payload.id));
       if (!row || !row.active) return status(401, { code: 'UNAUTHORIZED' });
+      return { user: { id: row.id, role: row.role } };
     } catch (err) {
       console.error('[auth] gagal memverifikasi user', err);
       return status(500, { code: 'DB_ERROR' });
     }
-    return { user: { id: payload.id, role } };
   });
 
 // Dipakai rute admin (Tugas 6): harus superadmin, selain itu 403.

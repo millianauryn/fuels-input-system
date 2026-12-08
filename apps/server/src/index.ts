@@ -1,17 +1,40 @@
 // Aplikasi Elysia: mount semua rute. Rute tugas berikutnya ditambahkan di sini.
 import { Elysia } from 'elysia';
+import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
 import { meRoutes } from './routes/me';
 import { profileCodeRoutes } from './routes/profileCodes';
 import { refuelRoutes } from './routes/refuels';
 import { vehicleRoutes } from './routes/vehicles';
 
-export const app = new Elysia()
+export const app = new Elysia({ serve: { maxRequestBodySize: 10 * 1024 * 1024 } })
+  // authRoutes dipasang lebih dulu: POST /auth/login punya kontrak sendiri
+  // (body rusak → 401 WRONG_CREDENTIALS) dan Elysia hanya menerapkan onError
+  // pada rute yang didaftarkan setelahnya, dengan handler global berjalan
+  // lebih dulu. Urutan ini menjaga handler lokal tetap menang.
   .use(authRoutes)
+  // Fallback global untuk rute lainnya: VALIDATION/PARSE → 422, route tidak
+  // dikenal → 404, sisanya → 500 tanpa membocorkan detail error.
+  .onError(({ code, error, set }) => {
+    if (code === 'VALIDATION' || code === 'PARSE') {
+      set.status = 422;
+      return { code: 'VALIDATION_ERROR' };
+    }
+    if (code === 'NOT_FOUND') {
+      set.status = 404;
+      return { code: 'NOT_FOUND' };
+    }
+    // Semua error lain (INTERNAL_SERVER_ERROR, UNKNOWN, kode HTTP, …):
+    // 500 generik tanpa membocorkan detail.
+    console.error('[server] error tak tertangani', error);
+    set.status = 500;
+    return { code: 'INTERNAL_ERROR' };
+  })
   .use(meRoutes)
   .use(refuelRoutes)
   .use(profileCodeRoutes)
-  .use(vehicleRoutes);
+  .use(vehicleRoutes)
+  .use(adminRoutes);
 
 if (import.meta.main) {
   const port = Number(process.env.PORT ?? 3000);
