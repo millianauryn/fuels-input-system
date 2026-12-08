@@ -1,0 +1,3 @@
+# Workspace default: `bun test` discovers tests in every package.
+[test]
+coverage = false

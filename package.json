@@ -1,0 +1,14 @@
+{
+  "name": "catat-bbm",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "bun-types": "^1.4.5"
+  }
+}
