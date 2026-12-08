@@ -2,6 +2,7 @@
 import { Elysia } from 'elysia';
 import { authRoutes } from './routes/auth';
 import { meRoutes } from './routes/me';
+import { profileCodeRoutes } from './routes/profileCodes';
 import { refuelRoutes } from './routes/refuels';
 import { vehicleRoutes } from './routes/vehicles';
 
@@ -9,6 +10,7 @@ export const app = new Elysia()
   .use(authRoutes)
   .use(meRoutes)
   .use(refuelRoutes)
+  .use(profileCodeRoutes)
   .use(vehicleRoutes);
 
 if (import.meta.main) {

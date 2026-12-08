@@ -1,0 +1,62 @@
+// POST /profile-codes/validate — cek kode edit profil sebelum form dibuka.
+// Kode TIDAK dikonsumsi di sini: used_at diisi hanya saat PATCH kendaraan sukses.
+import { Elysia } from 'elysia';
+import { and, eq } from 'drizzle-orm';
+import { db } from '../db';
+import { profileEditCodes, vehicles } from '../db/schema';
+import { authPlugin } from '../plugins/auth';
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const isValidateBody = (body: unknown): body is { code: string; vehicleId: string } => {
+  const b = body as { code?: unknown; vehicleId?: unknown } | null;
+  return (
+    !!b &&
+    typeof b.code === 'string' &&
+    b.code.length > 0 &&
+    typeof b.vehicleId === 'string' &&
+    UUID_RE.test(b.vehicleId)
+  );
+};
+
+export const profileCodeRoutes = new Elysia()
+  .use(authPlugin)
+  .post('/profile-codes/validate', async ({ user, body, set }) => {
+    // Kode edit profil hanya untuk driver; superadmin mengedit langsung.
+    if (user.role !== 'driver') {
+      set.status = 403;
+      return { code: 'FORBIDDEN' };
+    }
+    if (!isValidateBody(body)) {
+      set.status = 422;
+      return { code: 'VALIDATION_ERROR' };
+    }
+
+    try {
+      // Kendaraan yang tidak ada / bukan miliknya dibalas 403: sama dengan
+      // PATCH, tanpa membocorkan keberadaan id kendaraan.
+      const [vehicle] = await db.select().from(vehicles).where(eq(vehicles.id, body.vehicleId));
+      if (!vehicle || vehicle.driverId !== user.id) {
+        set.status = 403;
+        return { code: 'FORBIDDEN' };
+      }
+
+      const rows = await db
+        .select()
+        .from(profileEditCodes)
+        .where(
+          and(eq(profileEditCodes.code, body.code), eq(profileEditCodes.vehicleId, vehicle.id)),
+        );
+      const now = new Date();
+      // Salah / kedaluwarsa / sudah dipakai semua dibalas sama, tanpa alasan.
+      if (!rows.some((row) => row.usedAt === null && row.expiresAt > now)) {
+        set.status = 422;
+        return { code: 'CODE_INVALID' };
+      }
+      return { ok: true };
+    } catch (err) {
+      console.error('[profile-codes] gagal memvalidasi kode', err);
+      set.status = 500;
+      return { code: 'DB_ERROR' };
+    }
+  });

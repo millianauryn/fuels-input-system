@@ -5,6 +5,10 @@ import type { AuditAction, Role } from '@catat/shared';
 import { db, type AuditLog } from './index';
 import { auditLogs } from './schema';
 
+// Rute memanggil logAudit di dalam db.transaction dan meneruskan executor
+// transaksi, supaya baris audit commit/rollback bersama perubahannya.
+type Executor = Pick<typeof db, 'insert'>;
+
 export async function logAudit(
   actorId: string,
   actorRole: Role,
@@ -12,8 +16,9 @@ export async function logAudit(
   entityId: string,
   action: AuditAction,
   changes: Record<string, { before: unknown; after: unknown }>,
+  executor: Executor = db,
 ) {
-  await db.insert(auditLogs).values({
+  await executor.insert(auditLogs).values({
     id: randomUUID(),
     actorId,
     actorRole,

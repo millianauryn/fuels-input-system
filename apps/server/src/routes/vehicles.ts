@@ -1,10 +1,21 @@
 // GET /vehicles/:id/last-refuel — KM akhir pengisian terakhir, untuk mengisi KM
 // awal di aplikasi mobile. Hanya untuk driver atas kendaraan miliknya yang aktif.
+// PATCH /vehicles/:id — edit profil kendaraan: driver wajib kode sekali-pakai,
+// superadmin langsung; setiap perubahan nyata dicatat ke audit_logs.
 import { Elysia } from 'elysia';
-import { desc, eq } from 'drizzle-orm';
-import { db } from '../db';
-import { refuels, vehicles } from '../db/schema';
+import { and, desc, eq, ne } from 'drizzle-orm';
+import { VehicleProfileSchema } from '@catat/shared';
+import { db, type Vehicle } from '../db';
+import { logAudit } from '../db/audit';
+import { profileEditCodes, refuels, users, vehicles } from '../db/schema';
 import { authPlugin } from '../plugins/auth';
+
+// Partial dari profil bersama + kode; definisi field tidak diduplikasi.
+// zod bukan dependensi apps/server, jadi instance zod diambil dari skema bersama
+// (plateNumber = z.string()) alih-alih menambah paket.
+const VehiclePatchSchema = VehicleProfileSchema.partial().extend({
+  code: VehicleProfileSchema.shape.plateNumber.optional(),
+});
 
 export const vehicleRoutes = new Elysia()
   .use(authPlugin)
@@ -30,6 +41,104 @@ export const vehicleRoutes = new Elysia()
       return { kmEnd: last ? last.kmEnd : null };
     } catch (err) {
       console.error('[vehicles] gagal memuat pengisian terakhir', err);
+      set.status = 500;
+      return { code: 'DB_ERROR' };
+    }
+  })
+  .patch('/vehicles/:id', async ({ user, params, body, set }) => {
+    const parsed = VehiclePatchSchema.safeParse(body);
+    if (!parsed.success) {
+      set.status = 422;
+      return { code: 'VALIDATION_ERROR' };
+    }
+    const { code, ...fields } = parsed.data;
+
+    try {
+      const outcome = await db.transaction(async (tx) => {
+        // Kunci baris kendaraan: before-state untuk diff audit dan penugasan
+        // driver tidak berubah di tengah transaksi.
+        const [vehicle] = await tx
+          .select()
+          .from(vehicles)
+          .where(eq(vehicles.id, params.id))
+          .for('update');
+        if (!vehicle) {
+          return user.role === 'driver'
+            ? { http: 403, body: { code: 'FORBIDDEN' } }
+            : { http: 404, body: { code: 'NOT_FOUND' } };
+        }
+
+        if (user.role === 'driver') {
+          // Sama seperti last-refuel: bukan miliknya → 403, tanpa cek kode.
+          if (vehicle.driverId !== user.id) return { http: 403, body: { code: 'FORBIDDEN' } };
+          if (fields.initialKm !== undefined && fields.initialKm !== vehicle.initialKm) {
+            return { http: 422, body: { code: 'FIELD_FORBIDDEN' } };
+          }
+          if (fields.driverId !== undefined && fields.driverId !== vehicle.driverId) {
+            return { http: 422, body: { code: 'FIELD_FORBIDDEN' } };
+          }
+          if (!code) return { http: 422, body: { code: 'CODE_INVALID' } };
+
+          // Kunci baris kode: dua PATCH paralel dengan kode sama antre di sini;
+          // yang kedua melihat used_at sudah terisi dan gagal.
+          const rows = await tx
+            .select()
+            .from(profileEditCodes)
+            .where(
+              and(eq(profileEditCodes.code, code), eq(profileEditCodes.vehicleId, vehicle.id)),
+            )
+            .for('update');
+          const now = new Date();
+          const valid = rows.find((row) => row.usedAt === null && row.expiresAt > now);
+          if (!valid) return { http: 422, body: { code: 'CODE_INVALID' } };
+          await tx
+            .update(profileEditCodes)
+            .set({ usedAt: now })
+            .where(eq(profileEditCodes.id, valid.id));
+        } else if (
+          fields.driverId !== undefined &&
+          fields.driverId !== null &&
+          fields.driverId !== vehicle.driverId
+        ) {
+          const [driver] = await tx.select().from(users).where(eq(users.id, fields.driverId));
+          if (!driver || driver.role !== 'driver') {
+            return { http: 422, body: { code: 'VALIDATION_ERROR' } };
+          }
+          // vehicles.driverId unik: driver hanya boleh memegang satu kendaraan.
+          const [taken] = await tx
+            .select({ id: vehicles.id })
+            .from(vehicles)
+            .where(and(eq(vehicles.driverId, fields.driverId), ne(vehicles.id, vehicle.id)));
+          if (taken) return { http: 422, body: { code: 'DRIVER_TAKEN' } };
+        }
+
+        // Diff hanya field yang benar-benar berubah; body tanpa perubahan nyata
+        // tetap 200 tapi tidak menulis audit.
+        const changes: Record<string, { before: unknown; after: unknown }> = {};
+        for (const [field, value] of Object.entries(fields)) {
+          if (value === undefined) continue;
+          const before = vehicle[field as keyof Vehicle];
+          if (before !== value) changes[field] = { before, after: value };
+        }
+        if (Object.keys(changes).length === 0) return { http: 200, body: vehicle };
+
+        await tx.update(vehicles).set(fields).where(eq(vehicles.id, vehicle.id));
+        const [updated] = await tx.select().from(vehicles).where(eq(vehicles.id, vehicle.id));
+        // Executor transaksi: audit ikut commit/rollback bersama update.
+        await logAudit(user.id, user.role, 'vehicle', vehicle.id, 'update', changes, tx);
+        return { http: 200, body: updated };
+      });
+
+      set.status = outcome.http;
+      return outcome.body;
+    } catch (err) {
+      // Balapan lolos pre-check driverId: unique constraint = DRIVER_TAKEN.
+      const dup = err as { code?: string; sqlMessage?: string };
+      if (dup.code === 'ER_DUP_ENTRY' && dup.sqlMessage?.includes('driver_id')) {
+        set.status = 422;
+        return { code: 'DRIVER_TAKEN' };
+      }
+      console.error('[vehicles] gagal memperbarui profil kendaraan', err);
       set.status = 500;
       return { code: 'DB_ERROR' };
     }
