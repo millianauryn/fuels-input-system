@@ -1,9 +1,12 @@
 // Penyajian file read-only: GET /uploads/* (bearer) dan GET /public/apk/:file
 // (tanpa auth, hanya .apk). Guard path ditulis sendiri; tidak memakai plugin
 // static Elysia. Semua file dilayani dari uploads/ di root repo.
-import { realpath } from 'node:fs/promises';
+import { realpath, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { Elysia } from 'elysia';
+import { eq } from 'drizzle-orm';
+import { db } from '../db';
+import { refuels } from '../db/schema';
 import { authPlugin } from '../plugins/auth';
 
 // File routes live one level deeper than src/upload.ts: routes/ → src/ → server/ → apps/ → repo root.
@@ -42,18 +45,31 @@ export async function resolveInside(root: string, relPath: string): Promise<stri
   if (!target.startsWith(root + sep)) return null;
   try {
     const [realRoot, realTarget] = await Promise.all([realpath(root), realpath(target)]);
-    return realTarget.startsWith(realRoot + sep) ? realTarget : null;
+    if (!realTarget.startsWith(realRoot + sep)) return null;
+    // Direktori (mis. `/uploads/refuels/<id>`) bukan file: jangan disajikan.
+    return (await stat(realTarget)).isFile() ? realTarget : null;
   } catch {
     // File tidak ada (atau path tidak valid) → sama saja: tidak disajikan.
     return null;
   }
 }
 
-const notFound = () =>
-  new Response(JSON.stringify({ code: 'NOT_FOUND' }), {
-    status: 404,
+const jsonError = (status: number, code: string) =>
+  new Response(JSON.stringify({ code }), {
+    status,
     headers: { 'content-type': 'application/json' },
   });
+
+const notFound = () => jsonError(404, 'NOT_FOUND');
+
+export function serveFile(
+  target: string,
+  types: Record<string, string> = CONTENT_TYPES,
+): Response {
+  return new Response(Bun.file(target), {
+    headers: { 'content-type': contentTypeFor(target, types) },
+  });
+}
 
 // Baca file aman lalu balas dengan content-type sesuai ekstensi.
 export async function fileResponse(
@@ -63,14 +79,43 @@ export async function fileResponse(
 ): Promise<Response> {
   const target = await resolveInside(root, relPath);
   if (!target) return notFound();
-  return new Response(Bun.file(target), {
-    headers: { 'content-type': contentTypeFor(target, types) },
-  });
+  return serveFile(target, types);
 }
+
+// Id refuel yang aman dijadikan parameter query. Drizzle tetap memparameterisasi,
+// ini lapis tambahan: bentuk tak masuk akal langsung 404 tanpa menyentuh DB.
+const SAFE_ID = /^[A-Za-z0-9_-]+$/;
 
 export const uploadRoutes = new Elysia()
   .use(authPlugin)
-  .get('/uploads/*', ({ params }) => fileResponse(UPLOADS_ROOT, params['*']));
+  .get('/uploads/*', async ({ user, params }) => {
+    const relPath = params['*'];
+    // Cek path (traversal/symlink/keberadaan) dulu, sebelum menyentuh DB.
+    const target = await resolveInside(UPLOADS_ROOT, relPath);
+    if (!target) return notFound();
+
+    // Least privilege untuk driver: hanya `refuels/<id>/<slot>` miliknya sendiri.
+    // Superadmin tetap bebas (dashboard web butuh semua file).
+    if (user.role !== 'superadmin') {
+      const parts = relPath.split('/');
+      if (parts.length !== 3 || parts[0] !== 'refuels' || !SAFE_ID.test(parts[1])) {
+        return notFound();
+      }
+      try {
+        const [row] = await db
+          .select({ driverId: refuels.driverId })
+          .from(refuels)
+          .where(eq(refuels.id, parts[1]));
+        // 404, bukan 403: jangan bocorkan keberadaan file milik driver lain.
+        if (!row || row.driverId !== user.id) return notFound();
+      } catch (err) {
+        console.error('[uploads] gagal memeriksa pemilik file', err);
+        return jsonError(500, 'DB_ERROR');
+      }
+    }
+
+    return serveFile(target);
+  });
 
 // Dipisah dari uploadRoutes supaya bebas dari derive auth: pengemudi
 // mengunduh APK lewat browser, tanpa bearer token.
