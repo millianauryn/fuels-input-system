@@ -2,6 +2,7 @@
 import type { PhotoSlot } from '@catat/shared';
 import { openDatabaseSync, type SQLiteDatabase } from 'expo-sqlite';
 import type { PhotoStatus, SyncStatus } from '../sync/planner';
+import { useAuthStore } from '../store/auth';
 import { MIGRATIONS } from './migrations';
 
 export type RefuelRow = {
@@ -62,13 +63,19 @@ export function getRefuelRow(id: string): RefuelRow | null {
   return getDb().getFirstSync<RefuelRow>(`SELECT ${REFUEL_COLUMNS} FROM refuels WHERE id = ?`, [id]);
 }
 
-export function listRefuelRows(): RefuelRow[] {
-  return getDb().getAllSync<RefuelRow>(`SELECT ${REFUEL_COLUMNS} FROM refuels`);
+export function listRefuelRows(vehicleId: string, driverId: string): RefuelRow[] {
+  return getDb().getAllSync<RefuelRow>(
+    `SELECT ${REFUEL_COLUMNS} FROM refuels WHERE vehicle_id = ? AND driver_id = ?`,
+    [vehicleId, driverId],
+  );
 }
 
-export function listOutboxPhotos(): OutboxPhotoRow[] {
+export function listOutboxPhotos(vehicleId: string, driverId: string): OutboxPhotoRow[] {
   return getDb().getAllSync<OutboxPhotoRow>(
-    `SELECT id, refuel_id AS refuelId, slot, local_uri AS localUri, status FROM outbox_photos`,
+    `SELECT p.id, p.refuel_id AS refuelId, p.slot, p.local_uri AS localUri, p.status
+     FROM outbox_photos p JOIN refuels r ON r.id = p.refuel_id
+     WHERE r.vehicle_id = ? AND r.driver_id = ?`,
+    [vehicleId, driverId],
   );
 }
 
@@ -80,11 +87,15 @@ export function getOutboxPhoto(refuelId: string, slot: PhotoSlot): OutboxPhotoRo
   );
 }
 
-/** Riwayat lokal terbaru dulu (dipakai beranda Task 12). */
+/** Riwayat lokal kendaraan + driver aktif, terbaru dulu (dipakai beranda Task 12). */
 export function getLocalRefuels(limit = 50): RefuelRow[] {
+  const { vehicle, user } = useAuthStore.getState();
+  if (!vehicle || !user) return [];
   return getDb().getAllSync<RefuelRow>(
-    `SELECT ${REFUEL_COLUMNS} FROM refuels ORDER BY refuel_at DESC, created_at DESC LIMIT ?`,
-    [limit],
+    `SELECT ${REFUEL_COLUMNS} FROM refuels
+     WHERE vehicle_id = ? AND driver_id = ?
+     ORDER BY refuel_at DESC, created_at DESC LIMIT ?`,
+    [vehicle.id, user.id, limit],
   );
 }
 
@@ -93,15 +104,20 @@ export function getLocalRefuel(id: string): RefuelRow | null {
 }
 
 /**
- * Jumlah antrean yang menunggu sinkron: record pending + foto pending milik
- * record yang recordnya sudah terkirim (badge beranda).
+ * Jumlah antrean yang menunggu sinkron untuk kendaraan+driver aktif: record
+ * pending + foto pending milik record yang recordnya sudah terkirim (badge beranda).
  */
 export function getPendingCount(): number {
+  const { vehicle, user } = useAuthStore.getState();
+  if (!vehicle || !user) return 0;
   const row = getDb().getFirstSync<{ n: number }>(
     `SELECT
-      (SELECT COUNT(*) FROM refuels WHERE sync_status = 'pending') +
+      (SELECT COUNT(*) FROM refuels
+        WHERE sync_status = 'pending' AND vehicle_id = ? AND driver_id = ?) +
       (SELECT COUNT(*) FROM outbox_photos p JOIN refuels r ON r.id = p.refuel_id
-        WHERE p.status = 'pending' AND r.sync_status = 'synced') AS n`,
+        WHERE p.status = 'pending' AND r.sync_status = 'synced'
+          AND r.vehicle_id = ? AND r.driver_id = ?) AS n`,
+    [vehicle.id, user.id, vehicle.id, user.id],
   );
   return row?.n ?? 0;
 }

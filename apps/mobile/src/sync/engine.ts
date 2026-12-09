@@ -22,6 +22,7 @@ import {
   classifySyncError,
   getExpectedKmStartFromRows,
   planSyncBatch,
+  refuelInputError,
   type KmRow,
 } from './planner';
 
@@ -60,10 +61,15 @@ export async function saveRefuel(
   input: RefuelInput,
   photoUris: Record<PhotoSlot, string>,
 ): Promise<void> {
+  const invalid = refuelInputError(input);
+  if (invalid) throw new Error(invalid);
+
   initDb();
   const user = useAuthStore.getState().user;
   if (!user) throw new Error('NOT_AUTHENTICATED');
 
+  // shortcut: salinan foto dibuat sebelum insert; insert gagal meninggalkan file yatim.
+  // Upgrade ke hapus file di catch kalau storage jadi masalah.
   const saved = await persistPhotos(input.id, photoUris);
   const createdAt = new Date().toISOString();
   const db = getDb();
@@ -96,16 +102,35 @@ export async function saveRefuel(
   void syncNow();
 }
 
-/** KM awal pengisian berikutnya: km_end lokal terakhir (pending + synced), atau initialKm. */
+/** KM awal pengisian berikutnya untuk kendaraan aktif: km_end lokal terakhir, atau initialKm. */
 export async function getExpectedKmStart(): Promise<number> {
   initDb();
   const vehicle = useAuthStore.getState().vehicle;
+  // Tanpa kendaraan tidak ada rantai KM: 0 supaya form tetap tampil; submit akan ditolak server.
+  if (!vehicle) return 0;
   const rows = getDb().getAllSync<KmRow>(
     `SELECT km_end AS kmEnd, refuel_at AS refuelAt, created_at AS createdAt,
             sync_status AS syncStatus
-     FROM refuels`,
+     FROM refuels WHERE vehicle_id = ?`,
+    [vehicle.id],
   );
-  return getExpectedKmStartFromRows(rows, vehicle?.initialKm ?? 0);
+  return getExpectedKmStartFromRows(rows, vehicle.initialKm);
+}
+
+/**
+ * Kembalikan record `failed` milik kendaraan+driver aktif ke `pending` supaya
+ * bisa dicoba ulang setelah penyebabnya diperbaiki. Tidak memicu sync sendiri.
+ */
+export async function resetSyncForRetry(): Promise<number> {
+  initDb();
+  const { vehicle, user } = useAuthStore.getState();
+  if (!vehicle || !user) return 0;
+  const result = getDb().runSync(
+    `UPDATE refuels SET sync_status = 'pending'
+     WHERE sync_status = 'failed' AND vehicle_id = ? AND driver_id = ?`,
+    [vehicle.id, user.id],
+  );
+  return result.changes;
 }
 
 function apiErrorParts(err: unknown): { code: string; status: number } {
@@ -146,6 +171,7 @@ function asRefuelInput(row: RefuelRow): RefuelInput {
 async function uploadPhoto(photo: OutboxPhotoRow): Promise<{ path?: string }> {
   const form = new FormData();
   // Bentuk file khusus React Native; fetch mengisi boundary multipart sendiri.
+  // shortcut: selalu image/jpeg; Task 11 mengompresi foto ke jpeg sebelum disimpan.
   form.append('file', {
     uri: photo.localUri,
     name: `${photo.slot}.jpg`,
@@ -166,14 +192,20 @@ export async function syncNow(): Promise<SyncResult> {
   const result: SyncResult = { ok: true, syncedRecords: 0, syncedPhotos: 0, failedRecords: 0 };
   if (syncing) return { ...result, ok: false, error: 'SYNC_IN_PROGRESS' };
 
-  const { token, vehicle } = useAuthStore.getState();
-  if (!token || !vehicle) return { ...result, ok: false, error: 'NOT_AUTHENTICATED' };
+  const { token, vehicle, user } = useAuthStore.getState();
+  if (!token || !vehicle || !user) return { ...result, ok: false, error: 'NOT_AUTHENTICATED' };
 
   syncing = true;
   try {
     initDb();
     for (let round = 0; round < MAX_ROUNDS; round++) {
-      const batch = planSyncBatch(listRefuelRows(), listOutboxPhotos(), BATCH_LIMIT);
+      // Hanya antrean kendaraan+driver aktif: sisa antrean kendaraan lama tetap
+      // pending (tidak ditandai failed) sampai pengguna berpindah kembali.
+      const batch = planSyncBatch(
+        listRefuelRows(vehicle.id, user.id),
+        listOutboxPhotos(vehicle.id, user.id),
+        BATCH_LIMIT,
+      );
       if (batch.refuels.length === 0 && batch.photos.length === 0) break;
       let progressed = false;
 

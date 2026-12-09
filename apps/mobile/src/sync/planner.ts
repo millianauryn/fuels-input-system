@@ -33,8 +33,24 @@ export type KmRow = {
 // Urutan unggah foto per refuel: KM awal dulu, KM akhir, lalu struk.
 export const SLOT_ORDER: PhotoSlot[] = ['start', 'end', 'receipt'];
 
+// shortcut: perbandingan string ISO; campuran offset (+07:00 vs Z) tidak kronologis.
+// Upgrade ke Date.parse kalau refuelAt bisa datang dari sumber dengan offset berbeda.
 const byFifo = (a: { refuelAt: string; createdAt: string }, b: { refuelAt: string; createdAt: string }) =>
   a.refuelAt.localeCompare(b.refuelAt) || a.createdAt.localeCompare(b.createdAt);
+
+/** Validasi lokal bentuk pengisian sebelum disimpan; null = valid. */
+export function refuelInputError(input: {
+  kmStart: number;
+  kmEnd: number;
+  liters: number;
+  cost: number;
+}): string | null {
+  if (input.kmEnd <= input.kmStart) return 'KM_END_INVALID';
+  if (input.kmStart < 0 || input.kmEnd <= 0 || input.liters <= 0 || input.cost < 0) {
+    return 'VALIDATION_ERROR';
+  }
+  return null;
+}
 
 export type SyncErrorKind = 'transient' | 'permanent' | 'stop';
 

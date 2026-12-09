@@ -5,6 +5,7 @@ import {
   classifySyncError,
   getExpectedKmStartFromRows,
   planSyncBatch,
+  refuelInputError,
   type LocalRefuel,
   type OutboxPhoto,
 } from './planner';
@@ -147,6 +148,27 @@ describe('getExpectedKmStartFromRows', () => {  const row = (kmEnd: number, refu
 
   it('falls back to initialKm when every row failed', () => {
     expect(getExpectedKmStartFromRows([row(9000, '2026-12-01T00:00:00.000Z', 'failed')], 1500)).toBe(1500);
+  });
+});
+
+describe('refuelInputError', () => {
+  const valid = { kmStart: 1000, kmEnd: 1200, liters: 10, cost: 100_000 };
+
+  it('accepts a valid input', () => {
+    expect(refuelInputError(valid)).toBeNull();
+  });
+
+  it('rejects km_end not greater than km_start', () => {
+    expect(refuelInputError({ ...valid, kmEnd: 1000 })).toBe('KM_END_INVALID');
+    expect(refuelInputError({ ...valid, kmEnd: 900 })).toBe('KM_END_INVALID');
+  });
+
+  it('rejects negative or zero values', () => {
+    expect(refuelInputError({ ...valid, kmStart: -1 })).toBe('VALIDATION_ERROR');
+    // km_end <= km_start diperiksa lebih dulu; pesan KM lebih spesifik.
+    expect(refuelInputError({ ...valid, kmEnd: 0 })).toBe('KM_END_INVALID');
+    expect(refuelInputError({ ...valid, liters: 0 })).toBe('VALIDATION_ERROR');
+    expect(refuelInputError({ ...valid, cost: -1 })).toBe('VALIDATION_ERROR');
   });
 });
 
