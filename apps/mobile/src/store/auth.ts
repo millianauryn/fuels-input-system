@@ -26,6 +26,8 @@ export type VehicleCard = {
   notes: string;
   initialKm: number;
   driverId: string | null;
+  // GET /me hanya mengirim kendaraan aktif; respons PATCH membawa nilai asli.
+  active?: boolean;
 };
 
 type LoginResponse = { token: string; user: AuthUser };
