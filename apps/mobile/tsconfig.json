@@ -6,6 +6,7 @@
   "include": [
     "app/**/*.ts",
     "app/**/*.tsx",
+    "app.config.ts",
     "src/**/*.ts",
     "src/**/*.tsx",
     ".expo/types/**/*.ts",

@@ -12,6 +12,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { queryClient } from '../src/api/queryClient';
+import UpdateGate from '../src/components/UpdateGate';
 import { initDb } from '../src/db/client';
 import { startSyncTriggers } from '../src/sync/engine';
 import { useAuthStore } from '../src/store/auth';
@@ -67,12 +68,14 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <SafeAreaProvider>
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="index" />
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="(auth)/login" />
-          <Stack.Screen name="detail/[id]" />
-        </Stack>
+        <UpdateGate>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="index" />
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="(auth)/login" />
+            <Stack.Screen name="detail/[id]" />
+          </Stack>
+        </UpdateGate>
       </SafeAreaProvider>
     </QueryClientProvider>
   );
