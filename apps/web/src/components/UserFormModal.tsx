@@ -1,0 +1,202 @@
+import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { ApiError, apiFetch } from '../api';
+import { validateUserForm, userErrorMessage, type UserFormErrors, type UserFormValues, type UserRow } from '../user';
+
+// Modal tambah/edit user: validasi client dulu, lalu POST/PATCH.
+// Edit tidak menampilkan hash; password kosong = tidak dikirim (tidak diubah).
+// Error server (PHONE_TAKEN dsb.) tampil inline; NETWORK_ERROR/DB_ERROR
+// menambah tombol Coba Lagi yang mengulang submit.
+
+const EMPTY_FORM: UserFormValues = { name: '', phone: '', password: '', role: 'driver' };
+
+const fromUser = (u: UserRow): UserFormValues => ({
+  name: u.name,
+  phone: u.phone,
+  password: '',
+  role: u.role,
+});
+
+const INPUT_CLASS =
+  'w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-light-secondary';
+const MONO_INPUT_CLASS = `${INPUT_CLASS} font-mono text-mono-sm`;
+const ERROR_TEXT_CLASS = 'font-label text-label-sm text-light-error';
+
+function FieldError({ message }: { message: string | undefined }) {
+  return message ? <p className={ERROR_TEXT_CLASS}>{message}</p> : null;
+}
+
+export default function UserFormModal({
+  user,
+  onClose,
+  onSaved,
+}: {
+  user: UserRow | null; // null → mode tambah
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [form, setForm] = useState<UserFormValues>(() => (user ? fromUser(user) : EMPTY_FORM));
+  const [errors, setErrors] = useState<UserFormErrors>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverCode, setServerCode] = useState<string | null>(null);
+
+  const setField = (field: keyof UserFormValues) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    setForm((f) => ({ ...f, [field]: e.target.value }));
+  };
+
+  const save = async () => {
+    setSubmitting(true);
+    setServerError(null);
+    setServerCode(null);
+    // Phone di-trim (ruling Task 3); password dikirim mentah, tanpa trim.
+    const body: Record<string, unknown> = {
+      name: form.name.trim(),
+      phone: form.phone.trim(),
+      role: form.role,
+    };
+    if (form.password !== '') body.password = form.password;
+    try {
+      if (user) await apiFetch(`/admin/users/${user.id}`, { method: 'PATCH', body });
+      else await apiFetch('/admin/users', { method: 'POST', body });
+      onSaved();
+    } catch (err) {
+      const code = err instanceof ApiError ? err.code : 'UNKNOWN';
+      setServerCode(code);
+      setServerError(userErrorMessage(code));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+    const errs = validateUserForm(form, user === null);
+    setErrors(errs);
+    if (Object.keys(errs).length > 0) return;
+    void save();
+  };
+
+  const retryable = serverCode === 'NETWORK_ERROR' || serverCode === 'DB_ERROR';
+
+  return (
+    <div className="fixed inset-0 z-50 bg-sidebar-navy/70 flex items-center justify-center p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="user-form-title"
+        className="w-full max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-xl flex flex-col max-h-[90vh]"
+      >
+        <header className="flex items-start justify-between gap-gutter-md px-6 py-4 border-b border-light-outline-variant">
+          <div>
+            <h2 id="user-form-title" className="font-headline text-headline-sm text-light-on-surface">
+              {user ? 'Edit User' : 'Tambah User Baru'}
+            </h2>
+            <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
+              No. HP dipakai untuk login aplikasi mobile dan dashboard web.
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Tutup modal"
+            onClick={onClose}
+            className="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface shrink-0"
+          >
+            <span className="material-symbols-outlined text-headline-sm" aria-hidden="true">
+              close
+            </span>
+          </button>
+        </header>
+
+        {serverError && (
+          <div role="alert" className="mx-6 mt-4 flex items-start gap-gutter-sm p-3.5 rounded bg-light-error-container text-light-on-error-container">
+            <span className="material-symbols-outlined text-headline-sm shrink-0" aria-hidden="true">
+              error
+            </span>
+            <p className="font-body text-body-sm flex-1">{serverError}</p>
+            {retryable && (
+              <button
+                type="button"
+                onClick={() => void save()}
+                disabled={submitting}
+                className="font-label text-label-md underline underline-offset-2 disabled:opacity-60"
+              >
+                Coba Lagi
+              </button>
+            )}
+          </div>
+        )}
+
+        <form id="user-form" onSubmit={handleSubmit} noValidate className="p-6 overflow-y-auto grid grid-cols-1 gap-gutter-md">
+          <div className="flex flex-col gap-gutter-xs">
+            <label htmlFor="user-name" className="font-label text-label-md text-light-on-surface">
+              Nama
+            </label>
+            <input id="user-name" type="text" value={form.name} onChange={setField('name')} className={INPUT_CLASS} />
+            <FieldError message={errors.name} />
+          </div>
+
+          <div className="flex flex-col gap-gutter-xs">
+            <label htmlFor="user-phone" className="font-label text-label-md text-light-on-surface">
+              No. HP
+            </label>
+            <input
+              id="user-phone"
+              type="text"
+              inputMode="tel"
+              value={form.phone}
+              onChange={setField('phone')}
+              className={MONO_INPUT_CLASS}
+            />
+            <FieldError message={errors.phone} />
+          </div>
+
+          <div className="flex flex-col gap-gutter-xs">
+            <label htmlFor="user-password" className="font-label text-label-md text-light-on-surface">
+              Kata Sandi
+            </label>
+            <input
+              id="user-password"
+              type="password"
+              autoComplete="new-password"
+              value={form.password}
+              onChange={setField('password')}
+              placeholder={user ? 'Kosongkan jika tidak diubah' : 'Minimal 6 karakter'}
+              className={INPUT_CLASS}
+            />
+            <FieldError message={errors.password} />
+          </div>
+
+          <div className="flex flex-col gap-gutter-xs">
+            <label htmlFor="user-role" className="font-label text-label-md text-light-on-surface">
+              Role
+            </label>
+            <select id="user-role" value={form.role} onChange={setField('role')} className={INPUT_CLASS}>
+              <option value="driver">Driver</option>
+              <option value="superadmin">Super Admin</option>
+            </select>
+            <FieldError message={errors.role} />
+          </div>
+        </form>
+
+        <footer className="flex items-center justify-end gap-gutter-sm px-6 py-4 bg-light-surface-container-low border-t border-light-outline-variant rounded-b-md">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change"
+          >
+            <span className="font-label text-label-lg">Batal</span>
+          </button>
+          <button
+            type="submit"
+            form="user-form"
+            disabled={submitting}
+            className="px-4 py-2 rounded bg-emerald text-on-emerald hover:bg-emerald-container hover:text-on-emerald-container transition-colors duration-state-change disabled:opacity-60 disabled:pointer-events-none"
+          >
+            <span className="font-label text-label-lg">{submitting ? 'Menyimpan…' : 'Simpan'}</span>
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}
