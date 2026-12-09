@@ -8,11 +8,18 @@ const jsxPlugin = require.resolve('@babel/plugin-transform-react-jsx', {
 });
 
 // Same plugins as nativewind/babel, with the JSX plugin resolved to a real path.
-const nativewindPlugins = require('nativewind/babel')().plugins.map((plugin) =>
-  Array.isArray(plugin) && plugin[0] === '@babel/plugin-transform-react-jsx'
-    ? [jsxPlugin, plugin[1]]
-    : plugin
-);
+// Reanimated is not a dependency here; babel-preset-expo adds its worklets plugin
+// when Reanimated is installed, and css-interop only needs it for animated styles.
+const nativewindPlugins = require('nativewind/babel')()
+  .plugins.filter(
+    (plugin) =>
+      (Array.isArray(plugin) ? plugin[0] : plugin) !== 'react-native-reanimated/plugin'
+  )
+  .map((plugin) =>
+    Array.isArray(plugin) && plugin[0] === '@babel/plugin-transform-react-jsx'
+      ? [jsxPlugin, plugin[1]]
+      : plugin
+  );
 
 const nativewindPreset = () => ({ plugins: nativewindPlugins });
 
