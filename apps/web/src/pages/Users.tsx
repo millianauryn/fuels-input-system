@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ApiError, apiFetch } from '../api';
+import { useAuth } from '../auth';
 import ErrorState from '../components/ErrorState';
 import { PageShell } from '../components/Layout';
 import UserFormModal from '../components/UserFormModal';
@@ -31,6 +32,7 @@ const ROLE_LABEL: Record<UserRow['role'], string> = {
 };
 
 export default function Users() {
+  const { user: authUser } = useAuth();
   const { data, error, loading, refetch } = useApi<UserRow[]>(() => apiFetch<UserRow[]>('/admin/users'), []);
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
   const [formUser, setFormUser] = useState<UserRow | null | undefined>(undefined);
@@ -154,6 +156,9 @@ export default function Users() {
                       </td>
                     </tr>
                   ) : (
+                    // Baris akun sendiri: toggle nonaktif dikunci (server juga
+                    // menolak lewat SELF_LOCKOUT); edit tetap boleh karena nama/
+                    // HP/sandi sendiri sah diubah.
                     filtered.map((u) => (
                       <tr key={u.id} className="hover:bg-light-surface-container-low transition-colors duration-state-change">
                         <td className="px-4 py-3.5 whitespace-nowrap">
@@ -199,7 +204,8 @@ export default function Users() {
                               role="switch"
                               aria-checked={u.active}
                               aria-label={u.active ? `Nonaktifkan ${u.name}` : `Aktifkan ${u.name}`}
-                              disabled={togglingId === u.id}
+                              title={u.id === authUser?.id && u.active ? 'Akun sendiri' : undefined}
+                              disabled={togglingId === u.id || (u.id === authUser?.id && u.active)}
                               onClick={() => handleToggleClick(u)}
                               className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-state-change disabled:opacity-60 ${
                                 u.active ? 'bg-emerald' : 'bg-light-surface-container-high'

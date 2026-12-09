@@ -57,6 +57,7 @@ describe('userErrorMessage', () => {
     expect(userErrorMessage('VALIDATION_ERROR')).toBe('Periksa kembali isian.');
     expect(userErrorMessage('NETWORK_ERROR')).toBe('Tidak dapat terhubung ke server. Periksa koneksi Anda.');
     expect(userErrorMessage('DB_ERROR')).toBe('Terjadi kesalahan pada server. Coba beberapa saat lagi.');
+    expect(userErrorMessage('SELF_LOCKOUT')).toBe('Tidak bisa menonaktifkan atau menurunkan akun sendiri.');
   });
 
   test('kode tak dikenal → pesan fallback', () => {

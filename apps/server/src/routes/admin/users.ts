@@ -134,6 +134,17 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
         set.status = 422;
         return { code: 'VALIDATION_ERROR' };
       }
+      // Guard lockout diri: superadmin tidak boleh menonaktifkan atau menurunkan
+      // role akunnya sendiri — authPlugin menolak token nonaktif/demosi per
+      // request, jadi satu patch salah mengunci dashboard (shop satu-admin).
+      // Edit diri yang aman (nama/HP/sandi) tetap boleh.
+      if (
+        params.id === user.id &&
+        (body.active === false || (role !== undefined && role !== 'superadmin'))
+      ) {
+        set.status = 422;
+        return { code: 'SELF_LOCKOUT' };
+      }
       let passwordHash: string | undefined;
       if (body.password !== undefined) {
         if (!body.password) {

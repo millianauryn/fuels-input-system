@@ -457,6 +457,34 @@ describe('users admin', () => {
     expect(await missing.json()).toEqual({ code: 'NOT_FOUND' });
   });
 
+  test('(k2) PATCH akun sendiri: active:false / role turun → 422 SELF_LOCKOUT; nama tetap boleh', async () => {
+    const deactivate = await patch(`/admin/users/${adminId}`, tokenAdmin, { active: false });
+    expect(deactivate.status).toBe(422);
+    expect(await deactivate.json()).toEqual({ code: 'SELF_LOCKOUT' });
+
+    const demote = await patch(`/admin/users/${adminId}`, tokenAdmin, { role: 'driver' });
+    expect(demote.status).toBe(422);
+    expect(await demote.json()).toEqual({ code: 'SELF_LOCKOUT' });
+
+    // Patch diri yang aman tetap boleh (nama); fixture superadmin dipulihkan
+    // dan audit run ini dibersihkan supaya dev DB tidak bocor nama test.
+    const [self] = await db.select({ name: users.name }).from(users).where(eq(users.id, adminId));
+    try {
+      const rename = await patch(`/admin/users/${adminId}`, tokenAdmin, { name: 'Rename Diri' });
+      expect(rename.status).toBe(200);
+      expect(((await rename.json()) as UserBody).name).toBe('Rename Diri');
+    } finally {
+      await db.update(users).set({ name: self.name }).where(eq(users.id, adminId));
+      await db.delete(auditLogs).where(
+        and(
+          eq(auditLogs.entityId, adminId),
+          eq(auditLogs.actorId, adminId),
+          gte(auditLogs.createdAt, TEST_START),
+        ),
+      );
+    }
+  });
+
   test('(l) GET list tanpa password hash + filter role', async () => {
     const res = await get('/admin/users', tokenAdmin);
     expect(res.status).toBe(200);

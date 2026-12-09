@@ -57,6 +57,8 @@ export function userErrorMessage(code: string): string {
       return 'Tidak dapat terhubung ke server. Periksa koneksi Anda.';
     case 'DB_ERROR':
       return 'Terjadi kesalahan pada server. Coba beberapa saat lagi.';
+    case 'SELF_LOCKOUT':
+      return 'Tidak bisa menonaktifkan atau menurunkan akun sendiri.';
     default:
       return 'Gagal menyimpan user. Coba lagi.';
   }

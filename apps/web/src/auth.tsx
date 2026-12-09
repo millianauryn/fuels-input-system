@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { ApiError, apiFetch, clearSession, TOKEN_KEY, USER_KEY } from './api';
 
 export type AuthUser = {
-  id: number;
+  id: string;
   name: string;
   phone: string;
   role: string;
