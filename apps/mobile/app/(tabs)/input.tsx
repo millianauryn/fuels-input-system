@@ -1,15 +1,348 @@
-import { Text, View } from 'react-native';
+// Layar input pengisian BBM: form KM, liter, biaya, dan 3 bukti foto.
+// Simpan ke antrean lokal lewat saveRefuel, lalu buka detail record.
+import type { PhotoSlot, RefuelInput } from '@catat/shared';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import PhotoSlotField from '../../src/components/PhotoSlot';
+import { getLocalRefuels } from '../../src/db/client';
+import {
+  fmtKm,
+  jarakTempuh,
+  nextRefuelAt,
+  parseDecimalInput,
+  parseIntInput,
+  uuid4,
+  validateRefuelForm,
+} from '../../src/form/refuelForm';
+import { useAuthStore } from '../../src/store/auth';
+import { getExpectedKmStart, saveRefuel, syncNow } from '../../src/sync/engine';
+
+const PHOTO_ERROR_KEYS: Record<PhotoSlot, string> = {
+  start: 'photoStart',
+  end: 'photoEnd',
+  receipt: 'photoReceipt',
+};
 
 export default function InputScreen() {
+  const router = useRouter();
+  const vehicle = useAuthStore((s) => s.vehicle);
+
+  const [kmStart, setKmStart] = useState(0);
+  const [kmEnd, setKmEnd] = useState('');
+  const [liters, setLiters] = useState('');
+  const [cost, setCost] = useState('');
+  const [photos, setPhotos] = useState<Partial<Record<PhotoSlot, string>>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+
+  // Masuk layar: muat KM awal otomatis dan kosongkan sisa form.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      setKmEnd('');
+      setLiters('');
+      setCost('');
+      setPhotos({});
+      setErrors({});
+      void getExpectedKmStart().then((km) => {
+        if (active) setKmStart(km);
+      });
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
+
+  const kmEndNumber = parseIntInput(kmEnd);
+  const litersNumber = parseDecimalInput(liters);
+  const jarak = jarakTempuh(kmStart, kmEndNumber);
+  const efficiency = litersNumber > 0 && jarak > 0 ? (jarak / litersNumber).toFixed(1).replace('.', ',') : null;
+  const liveCalcText = `Jarak Tempuh: ${fmtKm(jarak)}${efficiency ? ` • Estimasi: ${efficiency} km/L` : ''}`;
+  const attached = Object.values(photos).filter(Boolean).length;
+
+  const setPhoto = (slot: PhotoSlot, uri: string) => {
+    setPhotos((current) => ({ ...current, [slot]: uri }));
+    setErrors((current) => {
+      const next = { ...current };
+      delete next[PHOTO_ERROR_KEYS[slot]];
+      return next;
+    });
+  };
+
+  const onSubmit = async () => {
+    if (saving || !vehicle) return;
+    const values = {
+      kmStart,
+      kmEnd: kmEndNumber,
+      liters: litersNumber,
+      cost: parseIntInput(cost),
+      photoStart: photos.start,
+      photoEnd: photos.end,
+      photoReceipt: photos.receipt,
+    };
+    const result = validateRefuelForm(values);
+    if (!result.ok) {
+      setErrors(result.errors);
+      return;
+    }
+
+    setErrors({});
+    setSaving(true);
+    try {
+      const id = uuid4();
+      // FIFO sync memakai refuel_at: jaga urutan terhadap record lokal terakhir.
+      const lastRefuelAt = getLocalRefuels(1)[0]?.refuelAt ?? null;
+      const input: RefuelInput = {
+        id,
+        vehicleId: vehicle.id,
+        kmStart,
+        kmEnd: values.kmEnd,
+        liters: values.liters,
+        cost: values.cost,
+        refuelAt: nextRefuelAt(lastRefuelAt, new Date()),
+      };
+      await saveRefuel(input, {
+        start: photos.start!,
+        end: photos.end!,
+        receipt: photos.receipt!,
+      });
+      void syncNow();
+      setKmEnd('');
+      setLiters('');
+      setCost('');
+      setPhotos({});
+      setKmStart(await getExpectedKmStart());
+      router.push(`/detail/${id}`);
+    } catch (err) {
+      Alert.alert('Gagal menyimpan', err instanceof Error ? err.message : 'Terjadi kesalahan.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const fieldError = (key: string) =>
+    errors[key] ? <Text className="font-body text-body-sm text-light-error">{errors[key]}</Text> : null;
+
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1 }}>
-      <View className="flex-1 items-center justify-center gap-gutter-sm bg-light-background px-page-margin">
-        <Text className="font-title text-title-md text-navy-header">Input Pengisian</Text>
-        <Text className="text-center font-body text-body-sm text-light-on-surface-variant">
-          Form pencatatan BBM menyusul.
-        </Text>
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
+      <View className="bg-navy-header px-page-margin py-gutter-md">
+        <View className="flex flex-row items-center justify-between gap-gutter-sm">
+          <Text className="font-headline text-title-md text-on-navy-header">Input Pengisian BBM</Text>
+          {vehicle ? (
+            <View className="flex shrink flex-row items-center gap-1 rounded-full border border-light-outline/30 bg-navy-badge px-2.5 py-1">
+              <Ionicons name="car-outline" size={14} color="#059669" />
+              <Text className="font-label text-label-sm text-on-navy-badge" numberOfLines={1}>
+                {vehicle.plateNumber} • {vehicle.brand}
+              </Text>
+            </View>
+          ) : null}
+        </View>
       </View>
+
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
+          <View className="flex flex-col gap-gutter-lg px-page-margin pb-gutter-xl pt-gutter-lg">
+            {!vehicle ? (
+              <View className="flex flex-row items-center gap-gutter-sm rounded-md border border-amber-border bg-amber-tint p-gutter-md">
+                <Ionicons name="alert-circle-outline" size={18} color="#92400E" />
+                <Text className="flex-1 font-body text-body-sm text-on-amber-tint">
+                  Belum ada mobil yang ditugaskan.
+                </Text>
+              </View>
+            ) : null}
+
+            {/* Data Odometer */}
+            <View className="flex flex-col gap-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg shadow-sm">
+              <View className="flex flex-row items-center justify-between gap-gutter-sm">
+                <View className="flex flex-row items-center gap-gutter-sm">
+                  <Ionicons name="speedometer-outline" size={18} color="#0F172A" />
+                  <Text className="font-title text-title-md text-navy-header">Data Odometer</Text>
+                </View>
+                <Text className="font-label text-label-sm text-light-on-surface-variant">Wajib diisi</Text>
+              </View>
+
+              <View className="flex flex-row items-start gap-gutter-md">
+                <View className="flex flex-1 flex-col gap-1.5">
+                  <Text className="font-label text-label-md text-navy-header">KM Awal (Otomatis)</Text>
+                  <View className="flex flex-row items-center gap-1.5 rounded border border-light-outline-variant bg-locked-surface px-gutter-md py-gutter-sm">
+                    <Ionicons name="lock-closed" size={14} color="#334155" />
+                    <Text className="flex-1 font-mono text-mono-md text-on-locked-surface">
+                      {fmtKm(kmStart)}
+                    </Text>
+                  </View>
+                  <Text className="font-body text-body-sm text-light-on-surface-variant">
+                    Dari KM akhir pengisian sebelumnya
+                  </Text>
+                </View>
+
+                <View className="flex flex-1 flex-col gap-1.5">
+                  <Text className="font-label text-label-md text-navy-header">
+                    KM Akhir (Saat Pengisian)
+                  </Text>
+                  <View
+                    className={`flex flex-row items-center rounded border bg-light-surface-container-lowest px-gutter-md py-gutter-sm ${
+                      errors.kmEnd ? 'border-light-error' : 'border-light-outline-variant'
+                    }`}
+                  >
+                    <TextInput
+                      value={kmEnd}
+                      onChangeText={setKmEnd}
+                      keyboardType="number-pad"
+                      placeholder="Contoh: 45.950"
+                      placeholderTextColor="#64748B"
+                      className="flex-1 p-0 font-mono text-mono-md text-light-on-surface"
+                    />
+                    <Text className="font-label text-label-md text-light-on-surface-variant pl-1.5">km</Text>
+                  </View>
+                  {fieldError('kmEnd')}
+                </View>
+              </View>
+
+              <View className="flex flex-row items-center justify-center gap-gutter-sm rounded-full border border-emerald-border bg-emerald-tint px-gutter-md py-gutter-sm">
+                <Ionicons name="analytics" size={16} color="#065F46" />
+                <Text
+                  testID="live-calc-text"
+                  className="text-center font-label text-label-md text-on-emerald-tint"
+                >
+                  {liveCalcText}
+                </Text>
+              </View>
+            </View>
+
+            {/* Volume & Biaya BBM */}
+            <View className="flex flex-col gap-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg shadow-sm">
+              <View className="flex flex-row items-center gap-gutter-sm">
+                <Ionicons name="water-outline" size={18} color="#0F172A" />
+                <Text className="font-title text-title-md text-navy-header">Volume & Biaya BBM</Text>
+              </View>
+
+              <View className="flex flex-row items-start gap-gutter-md">
+                <View className="flex flex-1 flex-col gap-1.5">
+                  <Text className="font-label text-label-md text-navy-header">Jumlah Liter</Text>
+                  <View
+                    className={`flex flex-row items-center rounded border bg-light-surface-container-lowest px-gutter-md py-gutter-sm ${
+                      errors.liters ? 'border-light-error' : 'border-light-outline-variant'
+                    }`}
+                  >
+                    <TextInput
+                      value={liters}
+                      onChangeText={setLiters}
+                      keyboardType="decimal-pad"
+                      placeholder="32,15"
+                      placeholderTextColor="#64748B"
+                      className="flex-1 p-0 font-mono text-mono-md text-light-on-surface"
+                    />
+                    <Text className="font-label text-label-md text-light-on-surface-variant pl-1.5">
+                      Liter
+                    </Text>
+                  </View>
+                  {fieldError('liters')}
+                </View>
+
+                <View className="flex flex-1 flex-col gap-1.5">
+                  <Text className="font-label text-label-md text-navy-header">Total Biaya</Text>
+                  <View
+                    className={`flex flex-row items-center rounded border bg-light-surface-container-lowest px-gutter-md py-gutter-sm ${
+                      errors.cost ? 'border-light-error' : 'border-light-outline-variant'
+                    }`}
+                  >
+                    <Text className="font-label text-label-md text-light-on-surface-variant pr-1.5">Rp</Text>
+                    <TextInput
+                      value={cost}
+                      onChangeText={setCost}
+                      keyboardType="number-pad"
+                      placeholder="321.500"
+                      placeholderTextColor="#64748B"
+                      className="flex-1 p-0 font-mono text-mono-md text-light-on-surface"
+                    />
+                  </View>
+                  {fieldError('cost')}
+                </View>
+              </View>
+            </View>
+
+            {/* Bukti Foto Lapangan */}
+            <View className="flex flex-col gap-gutter-md">
+              <View className="flex flex-row items-center justify-between gap-gutter-sm px-1">
+                <View className="flex flex-row items-center gap-gutter-sm">
+                  <Ionicons name="images-outline" size={18} color="#0F172A" />
+                  <Text className="font-title text-title-md text-navy-header">Bukti Foto Lapangan</Text>
+                </View>
+                <Text className="font-label text-label-sm text-light-on-surface-variant">
+                  {attached} Foto Terlampir
+                </Text>
+              </View>
+
+              <PhotoSlotField
+                label="Foto Kilometer Awal"
+                hint="Angka odometer sebelum mengisi BBM."
+                value={photos.start}
+                onPick={(uri) => setPhoto('start', uri)}
+                disabled={saving}
+              />
+              {fieldError('photoStart')}
+
+              <PhotoSlotField
+                label="Foto Kilometer Akhir"
+                hint="Angka odometer setelah mengisi BBM."
+                value={photos.end}
+                onPick={(uri) => setPhoto('end', uri)}
+                disabled={saving}
+              />
+              {fieldError('photoEnd')}
+
+              <PhotoSlotField
+                label="Foto Struk Pengisian"
+                hint="Struk dari SPBU."
+                value={photos.receipt}
+                onPick={(uri) => setPhoto('receipt', uri)}
+                disabled={saving}
+              />
+              {fieldError('photoReceipt')}
+            </View>
+          </View>
+        </ScrollView>
+
+        <View className="border-t border-light-outline-variant bg-light-surface-container-lowest px-page-margin pb-gutter-sm pt-gutter-md">
+          <Pressable
+            accessibilityRole="button"
+            disabled={!vehicle || saving}
+            onPress={() => void onSubmit()}
+            className={`flex w-full flex-row items-center justify-center gap-2 rounded px-gutter-lg py-gutter-md ${
+              !vehicle || saving ? 'bg-light-surface-container' : 'bg-light-primary active:opacity-90'
+            }`}
+          >
+            {saving ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Ionicons name="save-outline" size={18} color={!vehicle ? '#475569' : '#FFFFFF'} />
+            )}
+            <Text
+              className={`font-label text-label-lg ${
+                !vehicle ? 'text-light-on-surface-variant' : 'text-light-on-primary'
+              }`}
+            >
+              Simpan Data Pengisian
+            </Text>
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
