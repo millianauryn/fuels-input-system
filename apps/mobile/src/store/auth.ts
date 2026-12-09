@@ -1,0 +1,104 @@
+// Store auth: token + user + kendaraan, dipersist ke SecureStore.
+// Password tidak pernah disimpan.
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { apiFetch } from '../api/client';
+import { secureStoreBackend, type StorageBackend } from '../lib/storage';
+
+export const AUTH_STORAGE_KEY = 'catat-bbm-auth';
+
+export type AuthUser = {
+  id: string;
+  name: string;
+  phone: string;
+  role: 'superadmin' | 'driver';
+};
+
+// Bentuk kartu kendaraan sesuai GET /me (Task 3).
+export type VehicleCard = {
+  id: string;
+  plateNumber: string;
+  brand: string;
+  year: number;
+  chassisNumber: string;
+  vehicleType: string;
+  transmission: 'manual' | 'matic';
+  notes: string;
+  initialKm: number;
+  driverId: string | null;
+};
+
+type LoginResponse = { token: string; user: AuthUser };
+type MeResponse = { user: AuthUser; vehicle: VehicleCard | null };
+
+export type AuthState = {
+  token: string | null;
+  user: AuthUser | null;
+  vehicle: VehicleCard | null;
+  hydrated: boolean;
+  error: string | null;
+  login: (phone: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
+  hydrate: () => Promise<void>;
+};
+
+export function createAuthStore(backend: StorageBackend = secureStoreBackend) {
+  const store = create<AuthState>()(
+    persist(
+      (set, get) => ({
+        token: null,
+        user: null,
+        vehicle: null,
+        hydrated: false,
+        error: null,
+
+        login: async (phone, password) => {
+          set({ error: null });
+          try {
+            const session = await apiFetch<LoginResponse>('/auth/login', {
+              method: 'POST',
+              body: { phone: phone.trim(), password },
+            });
+            // Token harus sudah di store sebelum /me agar bearer terkirim.
+            set({ token: session.token, user: session.user });
+            const me = await apiFetch<MeResponse>('/me');
+            set({ user: me.user, vehicle: me.vehicle });
+          } catch (err) {
+            // Koneksi putus bukan bukti sesi tidak sah; token dipertahankan.
+            if ((err as { code?: string }).code !== 'NETWORK_ERROR') {
+              set({ token: null, user: null, vehicle: null });
+            }
+            set({ error: err instanceof Error ? err.message : 'LOGIN_FAILED' });
+            throw err;
+          }
+        },
+
+        logout: async () => {
+          set({ token: null, user: null, vehicle: null, error: null });
+          // Persist menulis state kosong saat set(); hapus key setelahnya.
+          await backend.removeItem(AUTH_STORAGE_KEY);
+        },
+
+        hydrate: async () => {
+          if (get().hydrated) return;
+          await store.persist.rehydrate();
+          set({ hydrated: true });
+        },
+      }),
+      {
+        name: AUTH_STORAGE_KEY,
+        storage: createJSONStorage(() => backend),
+        partialize: (state) => ({
+          token: state.token,
+          user: state.user,
+          vehicle: state.vehicle,
+        }),
+        skipHydration: true,
+      },
+    ),
+  );
+
+  return store;
+}
+
+export const useAuthStore = createAuthStore();

@@ -1,15 +1,18 @@
 import '../global.css';
 
+import { QueryClientProvider } from '@tanstack/react-query';
 import { SourceSans3_400Regular } from '@expo-google-fonts/source-sans-3/400Regular';
 import { SourceSans3_600SemiBold } from '@expo-google-fonts/source-sans-3/600SemiBold';
 import { SourceSans3_700Bold } from '@expo-google-fonts/source-sans-3/700Bold';
 import { SourceCodePro_600SemiBold } from '@expo-google-fonts/source-code-pro/600SemiBold';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { queryClient } from '../src/api/queryClient';
+import { useAuthStore } from '../src/store/auth';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -21,25 +24,48 @@ export default function RootLayout() {
     SourceCodePro_600SemiBold,
   });
 
+  const segments = useSegments();
+  const router = useRouter();
+  const token = useAuthStore((s) => s.token);
+  const hydrated = useAuthStore((s) => s.hydrated);
+  const hydrate = useAuthStore((s) => s.hydrate);
+
   useEffect(() => {
     if (fontsLoaded || fontError) {
       SplashScreen.hideAsync();
     }
   }, [fontsLoaded, fontError]);
 
+  useEffect(() => {
+    void hydrate();
+  }, [hydrate]);
+
+  // Gate auth: belum login → login, sudah login → tabs.
+  useEffect(() => {
+    if (!hydrated) return;
+    const inAuthGroup = segments[0] === '(auth)';
+    if (!token && !inAuthGroup) {
+      router.replace('/(auth)/login');
+    } else if (token && inAuthGroup) {
+      router.replace('/beranda');
+    }
+  }, [hydrated, token, segments, router]);
+
   if (!fontsLoaded && !fontError) {
     return null;
   }
 
   return (
-    <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="(auth)/login" />
-        <Stack.Screen name="detail/[id]" />
-      </Stack>
-    </SafeAreaProvider>
+    <QueryClientProvider client={queryClient}>
+      <SafeAreaProvider>
+        <StatusBar style="dark" />
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="(auth)/login" />
+          <Stack.Screen name="detail/[id]" />
+        </Stack>
+      </SafeAreaProvider>
+    </QueryClientProvider>
   );
 }
