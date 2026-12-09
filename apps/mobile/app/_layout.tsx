@@ -12,6 +12,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { queryClient } from '../src/api/queryClient';
+import { initDb } from '../src/db/client';
+import { startSyncTriggers } from '../src/sync/engine';
 import { useAuthStore } from '../src/store/auth';
 
 SplashScreen.preventAutoHideAsync();
@@ -39,6 +41,12 @@ export default function RootLayout() {
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
+
+  // Siapkan database lokal + pemicu sync (koneksi kembali, app aktif).
+  useEffect(() => {
+    initDb();
+    return startSyncTriggers();
+  }, []);
 
   // Gate auth: belum login → login, sudah login → tabs.
   useEffect(() => {

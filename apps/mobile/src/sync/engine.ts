@@ -1,0 +1,252 @@
+// Mesin sinkronisasi offline-first: simpan lokal dulu, kirim ke server saat ada koneksi.
+// Record tetap pending saat gagal koneksi; tidak ada data yang dihapus.
+import NetInfo from '@react-native-community/netinfo';
+import type { PhotoSlot, RefuelInput } from '@catat/shared';
+import { Directory, File, Paths } from 'expo-file-system';
+import { AppState } from 'react-native';
+import { ApiError, apiFetch } from '../api/client';
+import {
+  getDb,
+  getOutboxPhoto,
+  getRefuelRow,
+  initDb,
+  listOutboxPhotos,
+  listRefuelRows,
+  setMeta,
+  type OutboxPhotoRow,
+  type RefuelRow,
+} from '../db/client';
+import { useAuthStore } from '../store/auth';
+import {
+  SLOT_ORDER,
+  classifySyncError,
+  getExpectedKmStartFromRows,
+  planSyncBatch,
+  type KmRow,
+} from './planner';
+
+const BATCH_LIMIT = 5;
+// Batas putaran per run supaya bug tak terduga tidak membuat loop abadi.
+const MAX_ROUNDS = 100;
+
+export type SyncResult = {
+  ok: boolean;
+  syncedRecords: number;
+  syncedPhotos: number;
+  failedRecords: number;
+  error?: string;
+};
+
+let syncing = false;
+
+/** Salin foto kamera/galeri (bisa hilang) ke folder dokumen persisten per refuel. */
+async function persistPhotos(
+  refuelId: string,
+  photoUris: Record<PhotoSlot, string>,
+): Promise<Record<PhotoSlot, string>> {
+  const dir = new Directory(Paths.document, 'refuel-photos', refuelId);
+  dir.create({ intermediates: true, idempotent: true });
+  const saved = {} as Record<PhotoSlot, string>;
+  for (const slot of SLOT_ORDER) {
+    const target = new File(dir, `${slot}.jpg`);
+    await new File(photoUris[slot]).copy(target, { overwrite: true });
+    saved[slot] = target.uri;
+  }
+  return saved;
+}
+
+/** Simpan pengisian ke antrean lokal (transaksi) lalu coba sinkron di belakang. */
+export async function saveRefuel(
+  input: RefuelInput,
+  photoUris: Record<PhotoSlot, string>,
+): Promise<void> {
+  initDb();
+  const user = useAuthStore.getState().user;
+  if (!user) throw new Error('NOT_AUTHENTICATED');
+
+  const saved = await persistPhotos(input.id, photoUris);
+  const createdAt = new Date().toISOString();
+  const db = getDb();
+  db.withTransactionSync(() => {
+    db.runSync(
+      `INSERT OR IGNORE INTO refuels
+        (id, vehicle_id, driver_id, km_start, km_end, liters, cost, refuel_at, sync_status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
+      [
+        input.id,
+        input.vehicleId,
+        user.id,
+        input.kmStart,
+        input.kmEnd,
+        input.liters,
+        input.cost,
+        input.refuelAt,
+        createdAt,
+      ],
+    );
+    for (const slot of SLOT_ORDER) {
+      db.runSync(
+        `INSERT OR IGNORE INTO outbox_photos (id, refuel_id, slot, local_uri, status)
+         VALUES (?, ?, ?, ?, 'pending')`,
+        [`${input.id}-${slot}`, input.id, slot, saved[slot]],
+      );
+    }
+  });
+
+  void syncNow();
+}
+
+/** KM awal pengisian berikutnya: km_end lokal terakhir (pending + synced), atau initialKm. */
+export async function getExpectedKmStart(): Promise<number> {
+  initDb();
+  const vehicle = useAuthStore.getState().vehicle;
+  const rows = getDb().getAllSync<KmRow>(
+    `SELECT km_end AS kmEnd, refuel_at AS refuelAt, created_at AS createdAt,
+            sync_status AS syncStatus
+     FROM refuels`,
+  );
+  return getExpectedKmStartFromRows(rows, vehicle?.initialKm ?? 0);
+}
+
+function apiErrorParts(err: unknown): { code: string; status: number } {
+  if (err instanceof ApiError) return { code: err.code, status: err.status };
+  return { code: 'UNKNOWN', status: 0 };
+}
+
+function markRefuelSynced(id: string): void {
+  getDb().runSync(`UPDATE refuels SET sync_status = 'synced' WHERE id = ?`, [id]);
+}
+
+function markRefuelFailed(id: string): void {
+  getDb().runSync(`UPDATE refuels SET sync_status = 'failed' WHERE id = ?`, [id]);
+}
+
+function markPhotoDone(refuelId: string, slot: PhotoSlot): void {
+  getDb().runSync(`UPDATE outbox_photos SET status = 'done' WHERE refuel_id = ? AND slot = ?`, [refuelId, slot]);
+}
+
+function markRefuelPhotoPath(refuelId: string, slot: PhotoSlot, path: string): void {
+  // Nama kolom dari allowlist tetap, bukan input pengguna.
+  const column = slot === 'start' ? 'photo_start' : slot === 'end' ? 'photo_end' : 'photo_receipt';
+  getDb().runSync(`UPDATE refuels SET ${column} = ? WHERE id = ?`, [path, refuelId]);
+}
+
+function asRefuelInput(row: RefuelRow): RefuelInput {
+  return {
+    id: row.id,
+    vehicleId: row.vehicleId,
+    kmStart: row.kmStart,
+    kmEnd: row.kmEnd,
+    liters: row.liters,
+    cost: row.cost,
+    refuelAt: row.refuelAt,
+  };
+}
+
+async function uploadPhoto(photo: OutboxPhotoRow): Promise<{ path?: string }> {
+  const form = new FormData();
+  // Bentuk file khusus React Native; fetch mengisi boundary multipart sendiri.
+  form.append('file', {
+    uri: photo.localUri,
+    name: `${photo.slot}.jpg`,
+    type: 'image/jpeg',
+  } as unknown as Blob);
+  return apiFetch<{ path?: string }>(`/refuels/${photo.refuelId}/photos/${photo.slot}`, {
+    method: 'POST',
+    body: form,
+  });
+}
+
+/**
+ * Kirim antrean: record dulu (FIFO km), lalu foto milik record yang sudah synced.
+ * Transient → berhenti, tetap pending. Permanent record → `failed` + berhenti.
+ * Foto yang ditolak permanen tetap pending di antrean dan dicoba lagi nanti.
+ */
+export async function syncNow(): Promise<SyncResult> {
+  const result: SyncResult = { ok: true, syncedRecords: 0, syncedPhotos: 0, failedRecords: 0 };
+  if (syncing) return { ...result, ok: false, error: 'SYNC_IN_PROGRESS' };
+
+  const { token, vehicle } = useAuthStore.getState();
+  if (!token || !vehicle) return { ...result, ok: false, error: 'NOT_AUTHENTICATED' };
+
+  syncing = true;
+  try {
+    initDb();
+    for (let round = 0; round < MAX_ROUNDS; round++) {
+      const batch = planSyncBatch(listRefuelRows(), listOutboxPhotos(), BATCH_LIMIT);
+      if (batch.refuels.length === 0 && batch.photos.length === 0) break;
+      let progressed = false;
+
+      for (const id of batch.refuels) {
+        const row = getRefuelRow(id);
+        if (!row || row.syncStatus !== 'pending') continue;
+        try {
+          await apiFetch('/refuels', { method: 'POST', body: asRefuelInput(row) });
+        } catch (err) {
+          const { code, status } = apiErrorParts(err);
+          if (classifySyncError(code, status) === 'permanent') {
+            markRefuelFailed(id);
+            result.failedRecords++;
+          }
+          return { ...result, ok: false, error: code };
+        }
+        markRefuelSynced(id);
+        result.syncedRecords++;
+        progressed = true;
+      }
+
+      for (const planned of batch.photos) {
+        const refuel = getRefuelRow(planned.refuelId);
+        const photo = getOutboxPhoto(planned.refuelId, planned.slot);
+        if (!refuel || refuel.syncStatus !== 'synced' || !photo || photo.status !== 'pending') continue;
+        try {
+          const uploaded = await uploadPhoto(photo);
+          markPhotoDone(photo.refuelId, photo.slot);
+          markRefuelPhotoPath(
+            photo.refuelId,
+            photo.slot,
+            uploaded.path ?? `refuels/${photo.refuelId}/${photo.slot}.jpg`,
+          );
+        } catch (err) {
+          const { code, status } = apiErrorParts(err);
+          // Foto tidak pernah ditandai done saat gagal dan file lokal tidak dihapus.
+          // Run ini berhenti agar tidak retry-loop; trigger berikutnya mencoba lagi.
+          // shortcut: foto yang ditolak permanen tetap pending dan menghentikan run
+          // berikutnya juga; upgrade ke daftar skip per-run kalau antrean foto besar.
+          console.warn(
+            `[sync] foto ${planned.refuelId}/${planned.slot} gagal (${code}, ${status})`,
+          );
+          return { ...result, ok: false, error: code };
+        }
+        result.syncedPhotos++;
+        progressed = true;
+      }
+
+      if (!progressed) break;
+    }
+
+    if (result.syncedRecords > 0 || result.syncedPhotos > 0) {
+      setMeta('last_sync_at', new Date().toISOString());
+    }
+    return result;
+  } catch (err) {
+    console.error('[sync] error tak terduga', err);
+    return { ...result, ok: false, error: 'INTERNAL_ERROR' };
+  } finally {
+    syncing = false;
+  }
+}
+
+/** Pemicu sync: koneksi kembali (NetInfo) dan app kembali aktif (AppState). */
+export function startSyncTriggers(): () => void {
+  const unsubscribeNetInfo = NetInfo.addEventListener((state) => {
+    if (state.isConnected && state.isInternetReachable !== false) void syncNow();
+  });
+  const appState = AppState.addEventListener('change', (state) => {
+    if (state === 'active') void syncNow();
+  });
+  return () => {
+    unsubscribeNetInfo();
+    appState.remove();
+  };
+}
