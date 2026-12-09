@@ -47,21 +47,31 @@ export default function IssueCodeModal({ vehicle, onClose }: { vehicle: VehicleR
     void issue();
   }, [issue]);
 
+  // Fallback: pilih teks kode agar bisa disalin manual (Ctrl+C).
+  const selectFallback = () => {
+    const el = codeRef.current;
+    if (!el) return;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  };
+
   const copyCode = async () => {
     if (!code) return;
+    // clipboard bisa undefined (origin tidak aman) — anggap gagal, jangan
+    // tampilkan "Kode Tersalin" tanpa penulisan nyata.
+    const clip = navigator.clipboard;
+    if (!clip) {
+      selectFallback();
+      return;
+    }
     try {
-      await navigator.clipboard?.writeText(code);
+      await clip.writeText(code);
       setCopied(true);
     } catch {
-      // Fallback: pilih teks kode untuk salin manual (Ctrl+C).
-      const el = codeRef.current;
-      if (el) {
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        const selection = window.getSelection();
-        selection?.removeAllRanges();
-        selection?.addRange(range);
-      }
+      selectFallback();
     }
   };
 
