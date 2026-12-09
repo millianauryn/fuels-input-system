@@ -48,10 +48,11 @@ export default function Refuels() {
     () => {
       const qs = new URLSearchParams();
       if (applied.vehicleId) qs.set('vehicleId', applied.vehicleId);
-      // Batas hari inklusif: dari = awal hari, sampai = akhir hari (waktu lokal
-      // browser, tanpa konversi — konsisten dengan tampilan fmtDateTime).
-      if (applied.from) qs.set('from', `${applied.from}T00:00:00`);
-      if (applied.to) qs.set('to', `${applied.to}T23:59:59`);
+      // Batas hari inklusif dalam UTC eksplisit: server mem-parse string tanpa
+      // zona sebagai waktu server (UTC), dan tabel menampilkan wall-clock UTC.
+      // Tanpa suffix Z, batas hari bergeser untuk pengguna UTC+7.
+      if (applied.from) qs.set('from', `${applied.from}T00:00:00.000Z`);
+      if (applied.to) qs.set('to', `${applied.to}T23:59:59.999Z`);
       const s = qs.toString();
       return apiFetch<RefuelRow[]>(`/refuels${s ? `?${s}` : ''}`);
     },
