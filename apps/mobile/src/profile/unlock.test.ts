@@ -7,6 +7,7 @@ import {
   isSixDigitCode,
   toProfileFields,
   unlockReducer,
+  validateProfileForm,
   type ProfileFieldValues,
   type UnlockState,
 } from './unlock';
@@ -24,6 +25,12 @@ describe('unlockReducer', () => {
     });
   });
 
+  it('error + SUBMIT → validating (retry)', () => {
+    expect(unlockReducer({ status: 'error', message: 'Kode salah.' }, { type: 'SUBMIT' })).toEqual({
+      status: 'validating',
+    });
+  });
+
   it('validating + SUCCESS → unlocked', () => {
     expect(unlockReducer(validating, { type: 'SUCCESS' })).toEqual({ status: 'unlocked' });
   });
@@ -34,44 +41,34 @@ describe('unlockReducer', () => {
     ).toEqual({ status: 'error', message: 'Kode salah atau kedaluwarsa.' });
   });
 
-  it('error + SUBMIT → validating dan pesan dibersihkan (retry)', () => {
-    expect(unlockReducer({ status: 'error', message: 'Kode salah.' }, { type: 'SUBMIT' })).toEqual({
-      status: 'validating',
-    });
+  it('CANCEL → locked dari validating, error, atau unlocked', () => {
+    for (const state of [
+      validating,
+      { status: 'error', message: 'Kode salah.' } as UnlockState,
+      { status: 'unlocked' } as UnlockState,
+    ]) {
+      expect(unlockReducer(state, { type: 'CANCEL' })).toEqual({ status: 'locked' });
+    }
   });
 
-  it('error + CANCEL → locked', () => {
-    expect(unlockReducer({ status: 'error', message: 'Kode salah.' }, { type: 'CANCEL' })).toEqual({
-      status: 'locked',
-    });
-  });
-
-  it('unlocked + CANCEL → locked', () => {
-    expect(unlockReducer({ status: 'unlocked' }, { type: 'CANCEL' })).toEqual({
-      status: 'locked',
-    });
-  });
-
-  it('unlocked + RELOCK → locked', () => {
+  it('RELOCK hanya menutup form yang terbuka', () => {
     expect(unlockReducer({ status: 'unlocked' }, { type: 'RELOCK' })).toEqual({
       status: 'locked',
     });
+    expect(unlockReducer(validating, { type: 'RELOCK' })).toEqual(validating);
   });
 
-  it('FIELDS_LOADED menyimpan nilai awal form tanpa mengubah status', () => {
-    const fields = toProfileFields({
-      plateNumber: 'B 1 XY',
-      brand: 'Toyota',
-      year: 2020,
-      chassisNumber: 'CH-1',
-      vehicleType: 'Pickup',
-      transmission: 'manual',
-      notes: '',
-    });
-    expect(unlockReducer({ status: 'locked' }, { type: 'FIELDS_LOADED', fields })).toEqual({
+  it('ignores events that do not match the current status', () => {
+    expect(unlockReducer({ status: 'locked' }, { type: 'SUCCESS' })).toEqual({ status: 'locked' });
+    expect(unlockReducer({ status: 'locked' }, { type: 'FAILURE', message: 'x' })).toEqual({
       status: 'locked',
-      fields,
     });
+    expect(unlockReducer({ status: 'unlocked' }, { type: 'SUBMIT' })).toEqual({
+      status: 'unlocked',
+    });
+    expect(unlockReducer({ status: 'error', message: 'x' }, { type: 'FAILURE', message: 'y' })).toEqual(
+      { status: 'error', message: 'x' },
+    );
   });
 });
 
@@ -85,6 +82,48 @@ describe('isSixDigitCode', () => {
     for (const code of ['', '12345', '1234567', '12345a', '12 456', 'abcdef', '１２３４５６']) {
       expect(isSixDigitCode(code)).toBe(false);
     }
+  });
+});
+
+const validForm: ProfileFieldValues = {
+  plateNumber: 'B 1234 XY',
+  brand: 'Toyota',
+  year: '2020',
+  chassisNumber: 'CH-1',
+  vehicleType: 'Pickup',
+  transmission: 'manual',
+  notes: 'Unit gudang',
+};
+
+describe('validateProfileForm', () => {
+  it('accepts a complete form', () => {
+    expect(validateProfileForm(validForm)).toEqual({});
+  });
+
+  it('requires each non-empty text field', () => {
+    const keys = ['plateNumber', 'brand', 'chassisNumber', 'vehicleType', 'notes'] as const;
+    for (const key of keys) {
+      const errors = validateProfileForm({ ...validForm, [key]: '' });
+      expect(Object.keys(errors)).toEqual([key]);
+      expect(errors[key]).toBeTruthy();
+    }
+  });
+
+  it('treats whitespace-only text as empty', () => {
+    const errors = validateProfileForm({ ...validForm, plateNumber: '   ', notes: '\t' });
+    expect(errors.plateNumber).toBeTruthy();
+    expect(errors.notes).toBeTruthy();
+  });
+
+  it('rejects a blank or non-numeric year', () => {
+    for (const year of ['', '   ', 'dua ribu', '20a0']) {
+      const errors = validateProfileForm({ ...validForm, year });
+      expect(errors.year).toBeTruthy();
+    }
+  });
+
+  it('accepts a numeric year string', () => {
+    expect(validateProfileForm({ ...validForm, year: '2023' })).toEqual({});
   });
 });
 

@@ -20,6 +20,8 @@ export type CodeUnlockModalProps = {
   vehicleId: string;
   onCancel: () => void;
   onValidated: (code: string) => void;
+  onError: (message: string) => void;
+  onSubmit?: () => void;
 };
 
 function errorMessage(code?: string): string {
@@ -40,6 +42,8 @@ export default function CodeUnlockModal({
   vehicleId,
   onCancel,
   onValidated,
+  onError,
+  onSubmit,
 }: CodeUnlockModalProps) {
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +64,7 @@ export default function CodeUnlockModal({
       setError('Masukkan 6 digit kode.');
       return;
     }
+    onSubmit?.();
     setSubmitting(true);
     setError(null);
     try {
@@ -69,7 +74,9 @@ export default function CodeUnlockModal({
       });
       onValidated(code);
     } catch (err) {
-      setError(errorMessage((err as { code?: string }).code));
+      const message = errorMessage((err as { code?: string }).code);
+      setError(message);
+      onError(message);
     } finally {
       setSubmitting(false);
     }

@@ -22,6 +22,7 @@ import {
   INITIAL_UNLOCK_STATE,
   toProfileFields,
   unlockReducer,
+  validateProfileForm,
   type ProfileFieldValues,
 } from '../../src/profile/unlock';
 import { useAuthStore, type AuthUser, type VehicleCard } from '../../src/store/auth';
@@ -85,6 +86,7 @@ function Field({
   keyboardType,
   multiline = false,
   placeholder,
+  error,
 }: {
   label: string;
   value: string;
@@ -92,6 +94,7 @@ function Field({
   keyboardType?: 'default' | 'number-pad';
   multiline?: boolean;
   placeholder?: string;
+  error?: string;
 }) {
   return (
     <View className="flex flex-col gap-1.5">
@@ -104,11 +107,12 @@ function Field({
         placeholder={placeholder}
         placeholderTextColor="#64748B"
         accessibilityLabel={label}
-        className={`rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface ${
-          multiline ? 'min-h-[72px]' : ''
-        }`}
+        className={`rounded border bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface ${
+          error ? 'border-light-error' : 'border-light-outline-variant'
+        } ${multiline ? 'min-h-[72px]' : ''}`}
         style={multiline ? { textAlignVertical: 'top' } : undefined}
       />
+      {error ? <Text className="font-body text-body-sm text-light-error">{error}</Text> : null}
     </View>
   );
 }
@@ -121,6 +125,7 @@ export default function ProfilScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [code, setCode] = useState<string | null>(null);
   const [form, setForm] = useState<ProfileFieldValues | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -146,6 +151,12 @@ export default function ProfilScreen() {
     value: ProfileFieldValues[K],
   ) => {
     setForm((current) => (current ? { ...current, [key]: value } : current));
+    setFieldErrors((current) => {
+      if (!(key in current)) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
     setDirty(true);
   };
 
@@ -155,6 +166,8 @@ export default function ProfilScreen() {
     if (!dirty || !form) setForm(toProfileFields(vehicle));
     setSaveError(null);
     setNotice(null);
+    setFieldErrors({});
+    dispatch({ type: 'SUBMIT' });
     setModalVisible(true);
   };
 
@@ -169,23 +182,29 @@ export default function ProfilScreen() {
     dispatch({ type: 'SUCCESS' });
   };
 
+  const onCodeError = (message: string) => {
+    dispatch({ type: 'FAILURE', message });
+  };
+
   const cancelEdit = () => {
     dispatch({ type: 'RELOCK' });
     setCode(null);
     setDirty(false);
+    setFieldErrors({});
     setForm(vehicle ? toProfileFields(vehicle) : null);
     setSaveError(null);
   };
 
   const save = async () => {
     if (!vehicle || !form || !code || saving) return;
+    // Server menerima string kosong: field wajib dicek di sini dulu.
+    const errors = validateProfileForm(form);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
     const patch = changedFields(toProfileFields(vehicle), form);
     if (Object.keys(patch).length === 0) {
       setSaveError('Tidak ada perubahan.');
-      return;
-    }
-    if (patch.year !== undefined && !Number.isInteger(patch.year)) {
-      setSaveError('Tahun tidak valid.');
       return;
     }
 
@@ -199,6 +218,7 @@ export default function ProfilScreen() {
       });
       useAuthStore.setState({ vehicle: updated });
       setForm(toProfileFields(updated));
+      setFieldErrors({});
       setCode(null);
       setDirty(false);
       dispatch({ type: 'RELOCK' });
@@ -291,12 +311,14 @@ export default function ProfilScreen() {
                   value={form.plateNumber}
                   onChangeText={(text) => setField('plateNumber', text)}
                   placeholder="DA 8192 PB"
+                  error={fieldErrors.plateNumber}
                 />
                 <Field
                   label="Merk Kendaraan"
                   value={form.brand}
                   onChangeText={(text) => setField('brand', text)}
                   placeholder="Mitsubishi"
+                  error={fieldErrors.brand}
                 />
                 <Field
                   label="Tahun Pembuatan"
@@ -304,18 +326,21 @@ export default function ProfilScreen() {
                   onChangeText={(text) => setField('year', text)}
                   keyboardType="number-pad"
                   placeholder="2023"
+                  error={fieldErrors.year}
                 />
                 <Field
                   label="Nomor Rangka"
                   value={form.chassisNumber}
                   onChangeText={(text) => setField('chassisNumber', text)}
                   placeholder="MHML300P2023884910"
+                  error={fieldErrors.chassisNumber}
                 />
                 <Field
                   label="Jenis Kendaraan"
                   value={form.vehicleType}
                   onChangeText={(text) => setField('vehicleType', text)}
                   placeholder="Pick Up Bak Terbuka"
+                  error={fieldErrors.vehicleType}
                 />
 
                 <View className="flex flex-col gap-1.5">
@@ -352,6 +377,7 @@ export default function ProfilScreen() {
                   onChangeText={(text) => setField('notes', text)}
                   multiline
                   placeholder="Catatan unit"
+                  error={fieldErrors.notes}
                 />
 
                 <View className="flex flex-col gap-gutter-sm border-t border-light-outline-variant pt-gutter-md">
@@ -507,6 +533,8 @@ export default function ProfilScreen() {
           vehicleId={vehicle.id}
           onCancel={cancelModal}
           onValidated={onValidated}
+          onError={onCodeError}
+          onSubmit={() => dispatch({ type: 'SUBMIT' })}
         />
       ) : null}
     </SafeAreaView>

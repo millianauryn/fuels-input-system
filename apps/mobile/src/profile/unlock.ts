@@ -17,46 +17,68 @@ export type ProfileFieldValues = {
 export type UnlockState = {
   status: UnlockStatus;
   message?: string;
-  /** Nilai awal form saat data kendaraan dimuat. */
-  fields?: ProfileFieldValues;
 };
 
 export type UnlockEvent =
-  | { type: 'OPEN' }
   | { type: 'SUBMIT' }
   | { type: 'SUCCESS' }
-  | { type: 'FAILURE'; message: string }
+  | { type: 'FAILURE'; message?: string }
   | { type: 'CANCEL' }
-  | { type: 'RELOCK' }
-  | { type: 'FIELDS_LOADED'; fields: ProfileFieldValues };
+  | { type: 'RELOCK' };
 
 export const INITIAL_UNLOCK_STATE: UnlockState = { status: 'locked' };
 
 /**
  * Siklus buka kunci: locked → validating → unlocked | error.
+ * Transisi dijaga oleh status saat ini; event yang tidak cocok diabaikan.
  * Visibilitas modal adalah state UI lokal layar, bukan state reducer.
  */
 export function unlockReducer(state: UnlockState, event: UnlockEvent): UnlockState {
   switch (event.type) {
-    case 'OPEN':
-      return state;
     case 'SUBMIT':
-      return { ...state, status: 'validating', message: undefined };
+      return state.status === 'locked' || state.status === 'error'
+        ? { status: 'validating' }
+        : state;
     case 'SUCCESS':
-      return { ...state, status: 'unlocked', message: undefined };
+      return state.status === 'validating' ? { status: 'unlocked' } : state;
     case 'FAILURE':
-      return { ...state, status: 'error', message: event.message };
+      return state.status === 'validating'
+        ? { status: 'error', message: event.message }
+        : state;
     case 'CANCEL':
-    case 'RELOCK':
       return { status: 'locked' };
-    case 'FIELDS_LOADED':
-      return { ...state, fields: event.fields };
+    case 'RELOCK':
+      return state.status === 'unlocked' ? { status: 'locked' } : state;
   }
 }
 
 /** Kode akses edit profil selalu tepat 6 digit angka. */
 export function isSixDigitCode(code: string): boolean {
   return /^\d{6}$/.test(code);
+}
+
+/**
+ * Validasi form edit sebelum PATCH. Skema server menerima string kosong,
+ * jadi field wajib dicek di klien. Pesan per field dalam bahasa Indonesia.
+ */
+export function validateProfileForm(form: ProfileFieldValues): Record<string, string> {
+  const errors: Record<string, string> = {};
+
+  const requiredText = [
+    ['plateNumber', 'Nomor polisi wajib diisi.'],
+    ['brand', 'Merk kendaraan wajib diisi.'],
+    ['chassisNumber', 'Nomor rangka wajib diisi.'],
+    ['vehicleType', 'Jenis kendaraan wajib diisi.'],
+    ['notes', 'Keterangan wajib diisi.'],
+  ] as const;
+  for (const [key, message] of requiredText) {
+    if (!form[key].trim()) errors[key] = message;
+  }
+
+  const year = form.year.trim() === '' ? Number.NaN : Number(form.year);
+  if (!Number.isInteger(year)) errors.year = 'Tahun tidak valid.';
+
+  return errors;
 }
 
 /** Nilai form awal dari data kendaraan yang tersimpan. */
