@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: catatbbm
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: mysql://root:root@127.0.0.1:3306/catatbbm
+      JWT_SECRET: ci-jwt-secret-ci-jwt-secret
+      SUPERADMIN_PHONE: "+628000000000"
+      SUPERADMIN_PASSWORD: ci-superadmin-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - name: Migrasi + seed database uji
+        run: |
+          cd apps/server
+          bunx drizzle-kit migrate
+          bun scripts/seed.ts
+      - name: Uji server + shared
+        run: bun test
+      - name: Tipe server
+        run: cd apps/server && bunx tsc --noEmit
+      - name: Tipe shared
+        run: bunx tsc -p packages/shared/tsconfig.json
+      - name: Build web
+        run: cd apps/web && bun run build
+      - name: Tipe mobile
+        run: cd apps/mobile && bunx tsc --noEmit

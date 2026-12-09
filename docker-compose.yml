@@ -1,0 +1,46 @@
+# Deployment satu VPS: MariaDB + server Bun. Hanya server yang membuka port host,
+# jadi compose ini tidak bentrok dengan MariaDB dev lokal di port 3306.
+# Salin .env.example ke .env lalu isi nilainya sebelum `docker compose up -d`.
+services:
+  mariadb:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-root}
+      MARIADB_DATABASE: catatbbm
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  server:
+    build:
+      context: .
+      dockerfile: apps/server/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql://root:${MARIADB_ROOT_PASSWORD:-root}@mariadb:3306/catatbbm
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib diisi di .env}
+      SUPERADMIN_PHONE: ${SUPERADMIN_PHONE:?SUPERADMIN_PHONE wajib diisi di .env}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:?SUPERADMIN_PASSWORD wajib diisi di .env}
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3000/config').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    # Migrasi + seed idempoten dulu, baru server.
+    command: sh -c "bun run db:migrate && bun run seed && bun run start"
+
+volumes:
+  mariadb_data:
