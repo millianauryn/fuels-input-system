@@ -122,6 +122,18 @@ export function getPendingCount(): number {
   return row?.n ?? 0;
 }
 
+/** Jumlah record gagal permanen kendaraan+driver aktif; badge beranda menampilkannya. */
+export function getFailedCount(): number {
+  const { vehicle, user } = useAuthStore.getState();
+  if (!vehicle || !user) return 0;
+  const row = getDb().getFirstSync<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM refuels
+     WHERE sync_status = 'failed' AND vehicle_id = ? AND driver_id = ?`,
+    [vehicle.id, user.id],
+  );
+  return row?.n ?? 0;
+}
+
 export function getMeta(key: string): string | null {
   return getDb().getFirstSync<{ value: string }>(`SELECT value FROM meta WHERE key = ?`, [key])?.value ?? null;
 }
