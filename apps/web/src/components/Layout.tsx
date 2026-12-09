@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 
@@ -10,8 +11,16 @@ const MENU = [
   { to: '/audit/transactions', label: 'Log Audit Transaksi', icon: 'fact_check' },
 ];
 
-// Header + placeholder halaman; konten nyata diisi Tugas 16+.
-export function PageShell({ title, description }: { title: string; description: string }) {
+// Header + konten halaman; tanpa children → placeholder menunggu tugas berikutnya.
+export function PageShell({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children?: ReactNode;
+}) {
   return (
     <main className="flex-1 p-4 sm:p-6 lg:p-8">
       <div className="max-w-7xl mx-auto flex flex-col gap-gutter-lg">
@@ -19,11 +28,13 @@ export function PageShell({ title, description }: { title: string; description: 
           <h1 className="font-headline text-headline-md text-light-on-surface">{title}</h1>
           <p className="font-body text-body-sm text-light-on-surface-variant truncate">{description}</p>
         </div>
-        <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm p-gutter-lg">
-          <p className="font-body text-body-md text-light-on-surface-variant">
-            Halaman ini akan tersedia pada tugas implementasi berikutnya.
-          </p>
-        </section>
+        {children ?? (
+          <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm p-gutter-lg">
+            <p className="font-body text-body-md text-light-on-surface-variant">
+              Halaman ini akan tersedia pada tugas implementasi berikutnya.
+            </p>
+          </section>
+        )}
       </div>
     </main>
   );

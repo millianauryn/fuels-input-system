@@ -79,6 +79,8 @@ export const adminOverviewRoutes = new Elysia({ prefix: '/overview' })
             if (!row.photoStart || !row.photoEnd || !row.photoReceipt) pendingPhotos += 1;
           }
           return {
+            // vehicleId dipakai web untuk link baris → /refuels?vehicleId=.
+            vehicleId: vehicle.vehicleId,
             driverId: vehicle.driverId,
             driverName: vehicle.driverName,
             plateNumber: vehicle.plateNumber,

@@ -94,6 +94,7 @@ type OverviewBody = {
   monthLiters: number;
   avgEfficiency: number | null;
   perDriver: {
+    vehicleId: string;
     driverId: string | null;
     driverName: string | null;
     plateNumber: string | null;
@@ -608,6 +609,7 @@ describe('overview KPI', () => {
     const row = body.perDriver.find((item) => item.driverId === OV_DRIVER);
     expect(row).toBeDefined();
     expect(row).toMatchObject({
+      vehicleId: OV_VEHICLE,
       driverName: 'Overview Driver',
       plateNumber: OV_PLATE,
       vehicleBrand: 'Honda',
