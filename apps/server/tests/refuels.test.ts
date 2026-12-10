@@ -30,6 +30,10 @@ const DRIVER_B = randomUUID();
 const PHONE_B = `+6285555${RUN}`;
 const VEHICLE_B = randomUUID();
 const PLATE_B = `B 5555 ${RUN}`;
+const DRIVER_C = randomUUID();
+const PHONE_C = `+6289999${RUN}`;
+const VEHICLE_C = randomUUID();
+const PLATE_C = `B 9999 ${RUN}`;
 
 const REFUEL_1 = randomUUID();
 const REFUEL_2 = randomUUID();
@@ -63,6 +67,7 @@ const body = (over: Partial<Body> = {}): Body => ({
 
 let tokenA = '';
 let tokenB = '';
+let tokenC = '';
 let tokenAdmin = '';
 // Body balasan (a), dipakai ulang oleh (b) untuk membuktikan balasan identik.
 let firstBody: unknown;
@@ -126,6 +131,14 @@ beforeAll(async () => {
       passwordHash: await hash(PASSWORD, 10),
       active: true,
     },
+    {
+      id: DRIVER_C,
+      role: 'driver',
+      name: 'Driver C',
+      phone: PHONE_C,
+      passwordHash: await hash(PASSWORD, 10),
+      active: true,
+    },
   ]);
   await db.insert(vehicles).values([
     {
@@ -154,17 +167,31 @@ beforeAll(async () => {
       driverId: DRIVER_B,
       active: true,
     },
+    {
+      id: VEHICLE_C,
+      plateNumber: PLATE_C,
+      brand: 'Honda',
+      year: 2018,
+      chassisNumber: `CHASSIS-C-${RUN}`,
+      vehicleType: 'SUV',
+      transmission: 'matic',
+      notes: 'fixture C',
+      initialKm: 0,
+      driverId: DRIVER_C,
+      active: true,
+    },
   ]);
   tokenA = (await login(PHONE_A, PASSWORD)).token;
   tokenB = (await login(PHONE_B, PASSWORD)).token;
+  tokenC = (await login(PHONE_C, PASSWORD)).token;
   tokenAdmin = (await login(SUPERADMIN_PHONE, SUPERADMIN_PASSWORD)).token;
 });
 
 afterAll(async () => {
   // refuels punya FK ke vehicles dan users, jadi dihapus lebih dulu.
-  await db.delete(refuels).where(inArray(refuels.vehicleId, [VEHICLE_A, VEHICLE_B]));
-  await db.delete(vehicles).where(inArray(vehicles.id, [VEHICLE_A, VEHICLE_B]));
-  await db.delete(users).where(inArray(users.id, [DRIVER_A, DRIVER_B]));
+  await db.delete(refuels).where(inArray(refuels.vehicleId, [VEHICLE_A, VEHICLE_B, VEHICLE_C]));
+  await db.delete(vehicles).where(inArray(vehicles.id, [VEHICLE_A, VEHICLE_B, VEHICLE_C]));
+  await db.delete(users).where(inArray(users.id, [DRIVER_A, DRIVER_B, DRIVER_C]));
   for (const id of [REFUEL_1, REFUEL_2]) {
     await rm(resolve(UPLOADS, 'refuels', id), { recursive: true, force: true });
   }
@@ -204,6 +231,34 @@ describe('POST /refuels — pembuatan', () => {
     expect(res.status).toBe(422);
     expect(await res.json()).toEqual({ code: 'KM_END_INVALID' });
     expect((await rowsById(id)).length).toBe(0);
+  });
+
+  test('(q) kendaraan nonaktif milik sendiri → 403 FORBIDDEN', async () => {
+    await db.update(vehicles).set({ active: false }).where(eq(vehicles.id, VEHICLE_C));
+    try {
+      const id = randomUUID();
+      const res = await post(
+        '/refuels',
+        tokenC,
+        body({ id, vehicleId: VEHICLE_C, kmStart: 0, kmEnd: 100, refuelAt: at(5) }),
+      );
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ code: 'FORBIDDEN' });
+      expect((await rowsById(id)).length).toBe(0);
+    } finally {
+      await db.update(vehicles).set({ active: true }).where(eq(vehicles.id, VEHICLE_C));
+    }
+  });
+
+  test('(r) initial_km 0: pengisian pertama km_start 0 → 201', async () => {
+    const id = randomUUID();
+    const res = await post(
+      '/refuels',
+      tokenC,
+      body({ id, vehicleId: VEHICLE_C, kmStart: 0, kmEnd: 100, refuelAt: at(6) }),
+    );
+    expect(res.status).toBe(201);
+    expect((await rowsById(id)).length).toBe(1);
   });
 });
 
@@ -315,6 +370,19 @@ describe('POST /refuels/:id/photos/:slot', () => {
     const res = await upload(REFUEL_1, 'end', tokenA, file);
     expect(res.status).toBe(422);
     expect(await res.json()).toEqual({ code: 'VALIDATION_ERROR' });
+    expect(existsSync(resolve(UPLOADS, 'refuels', REFUEL_1, 'end.jpg'))).toBe(false);
+  });
+
+  test('(s) id refuel tidak ada → 404 NOT_FOUND', async () => {
+    const res = await upload(randomUUID(), 'start', tokenA, jpeg());
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ code: 'NOT_FOUND' });
+  });
+
+  test('(t) record milik driver lain → 403 FORBIDDEN', async () => {
+    const res = await upload(REFUEL_1, 'end', tokenB, jpeg());
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ code: 'FORBIDDEN' });
     expect(existsSync(resolve(UPLOADS, 'refuels', REFUEL_1, 'end.jpg'))).toBe(false);
   });
 });

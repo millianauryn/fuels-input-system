@@ -4,6 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import { db } from '../db';
 import { users, vehicles } from '../db/schema';
 import { authPlugin } from '../plugins/auth';
+import { logError } from '../log';
 
 export const meRoutes = new Elysia()
   .use(authPlugin)
@@ -36,7 +37,7 @@ export const meRoutes = new Elysia()
 
       return { user: row, vehicle: vehicle ?? null };
     } catch (err) {
-      console.error('[me] gagal memuat profil', err);
+      logError('me', err);
       return status(500, { code: 'DB_ERROR' });
     }
   });

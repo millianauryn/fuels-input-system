@@ -9,6 +9,7 @@ import { profileCodeRoutes } from './routes/profileCodes';
 import { refuelRoutes } from './routes/refuels';
 import { publicApkRoutes, uploadRoutes } from './routes/uploads';
 import { vehicleRoutes } from './routes/vehicles';
+import { logError } from './log';
 
 export const app = new Elysia({ serve: { maxRequestBodySize: 10 * 1024 * 1024 } })
   // authRoutes dipasang lebih dulu: POST /auth/login punya kontrak sendiri
@@ -29,7 +30,7 @@ export const app = new Elysia({ serve: { maxRequestBodySize: 10 * 1024 * 1024 } 
     }
     // Semua error lain (INTERNAL_SERVER_ERROR, UNKNOWN, kode HTTP, …):
     // 500 generik tanpa membocorkan detail.
-    console.error('[server] error tak tertangani', error);
+    logError('server', error);
     set.status = 500;
     return { code: 'INTERNAL_ERROR' };
   })

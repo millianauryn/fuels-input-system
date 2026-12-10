@@ -3,6 +3,7 @@ import { Elysia } from 'elysia';
 import { eq } from 'drizzle-orm';
 import { db } from '../db';
 import { appConfig } from '../db/schema';
+import { logError } from '../log';
 
 export const configRoutes = new Elysia().get('/config', async ({ set }) => {
   try {
@@ -16,7 +17,7 @@ export const configRoutes = new Elysia().get('/config', async ({ set }) => {
     };
   } catch (err) {
     // Kontrak: kegagalan koneksi DB → 500 DB_ERROR, proses tetap hidup.
-    console.error('[config] gagal memuat konfigurasi', err);
+    logError('config', err);
     set.status = 500;
     return { code: 'DB_ERROR' };
   }

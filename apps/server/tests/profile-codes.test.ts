@@ -39,6 +39,7 @@ const CODE_NOOP = code(6);
 const CODE_FOREIGN = code(7);
 const CODE_RACE = code(8);
 const CODE_FORBIDDEN_DRIVER = code(9);
+const CODE_PLATE = code(10);
 const CODE_WRONG = code(99);
 
 type LoginBody = { token: string; user: { id: string; role: string } };
@@ -167,6 +168,7 @@ beforeAll(async () => {
     { id: randomUUID(), vehicleId: VEHICLE_A, code: CODE_FOREIGN, issuedBy: adminId, expiresAt: in15m() },
     { id: randomUUID(), vehicleId: VEHICLE_A, code: CODE_RACE, issuedBy: adminId, expiresAt: in15m() },
     { id: randomUUID(), vehicleId: VEHICLE_A, code: CODE_FORBIDDEN_DRIVER, issuedBy: adminId, expiresAt: in15m() },
+    { id: randomUUID(), vehicleId: VEHICLE_A, code: CODE_PLATE, issuedBy: adminId, expiresAt: in15m() },
   ]);
 });
 
@@ -356,4 +358,12 @@ describe('PATCH /vehicles/:id', () => {
       await db.delete(users).where(eq(users.id, DRIVER_C));
     }
   }, 15000);
+
+  test('(m) driver PATCH plate duplikat → 422 PLATE_TAKEN, kode tidak terkonsumsi', async () => {
+    const res = await patch(tokenA, { code: CODE_PLATE, plateNumber: PLATE_B });
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ code: 'PLATE_TAKEN' });
+    expect((await codeRow(CODE_PLATE)).usedAt).toBeNull();
+    expect((await vehicleRow()).plateNumber).toBe(PLATE_A);
+  });
 });

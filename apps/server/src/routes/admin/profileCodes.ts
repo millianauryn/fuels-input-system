@@ -7,6 +7,7 @@ import { db } from '../../db';
 import { logAudit } from '../../db/audit';
 import { profileEditCodes, vehicles } from '../../db/schema';
 import { authPlugin, requireAdmin } from '../../plugins/auth';
+import { logError } from '../../log';
 
 const CODE_TTL_MS = 15 * 60_000;
 
@@ -45,7 +46,7 @@ export const adminProfileCodeRoutes = new Elysia({ prefix: '/profile-codes' })
         set.status = outcome.http;
         return outcome.body;
       } catch (err) {
-        console.error('[admin/profile-codes] gagal membuat kode', err);
+        logError('admin/profile-codes', err);
         set.status = 500;
         return { code: 'DB_ERROR' };
       }

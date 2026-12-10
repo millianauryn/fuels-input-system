@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '../db';
 import { users } from '../db/schema';
 import { jwtPlugin } from '../plugins/auth';
+import { logError } from '../log';
 
 export const authRoutes = new Elysia({ prefix: '/auth' })
   .use(jwtPlugin)
@@ -30,7 +31,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
           user: { id: row.id, name: row.name, phone: row.phone, role: row.role },
         };
       } catch (err) {
-        console.error('[auth] login gagal', err);
+        logError('auth', err);
         return status(500, { code: 'DB_ERROR' });
       }
     },

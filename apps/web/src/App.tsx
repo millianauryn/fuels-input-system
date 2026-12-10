@@ -6,6 +6,7 @@ import AuditTransactions from './pages/AuditTransactions';
 import Login from './pages/Login';
 import Overview from './pages/Overview';
 import Refuels from './pages/Refuels';
+import Settings from './pages/Settings';
 import Users from './pages/Users';
 import Vehicles from './pages/Vehicles';
 
@@ -29,6 +30,7 @@ export default function App() {
             <Route path="/refuels" element={<Refuels />} />
             <Route path="/audit/profile" element={<AuditProfile />} />
             <Route path="/audit/transactions" element={<AuditTransactions />} />
+            <Route path="/settings" element={<Settings />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

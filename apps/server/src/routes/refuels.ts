@@ -7,6 +7,7 @@ import { db, type Refuel } from '../db';
 import { refuels, vehicles } from '../db/schema';
 import { authPlugin } from '../plugins/auth';
 import { saveUpload } from '../upload';
+import { logError } from '../log';
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const PHOTO_TYPES = ['image/jpeg', 'image/png'];
@@ -97,7 +98,7 @@ export const refuelRoutes = new Elysia()
     } catch (err) {
       // shortcut: id yang sama dengan vehicleId berbeda tidak ditangani khusus
       // (500 DB_ERROR dari PK); upgrade ke replay kalau client mulai mengirimnya.
-      console.error('[refuels] gagal menyimpan pengisian', err);
+      logError('refuels', err);
       set.status = 500;
       return { code: 'DB_ERROR' };
     }
@@ -119,7 +120,7 @@ export const refuelRoutes = new Elysia()
       try {
         [row] = await db.select().from(refuels).where(eq(refuels.id, params.id));
       } catch (err) {
-        console.error('[refuels] gagal memuat record foto', err);
+        logError('refuels', err);
         set.status = 500;
         return { code: 'DB_ERROR' };
       }
@@ -148,7 +149,7 @@ export const refuelRoutes = new Elysia()
       } catch (err) {
         // Kegagalan filesystem bukan kegagalan DB: balas UPLOAD_ERROR, bukan
         // error default Elysia.
-        console.error('[refuels] gagal menyimpan file foto', err);
+        logError('refuels', err);
         set.status = 500;
         return { code: 'UPLOAD_ERROR' };
       }
@@ -165,7 +166,7 @@ export const refuelRoutes = new Elysia()
           )
           .where(eq(refuels.id, params.id));
       } catch (err) {
-        console.error('[refuels] gagal menyimpan path foto', err);
+        logError('refuels', err);
         set.status = 500;
         return { code: 'DB_ERROR' };
       }
@@ -202,7 +203,7 @@ export const refuelRoutes = new Elysia()
         .orderBy(desc(refuels.refuelAt), desc(refuels.createdAt))
         .limit(LIST_LIMIT);
     } catch (err) {
-      console.error('[refuels] gagal memuat daftar pengisian', err);
+      logError('refuels', err);
       set.status = 500;
       return { code: 'DB_ERROR' };
     }

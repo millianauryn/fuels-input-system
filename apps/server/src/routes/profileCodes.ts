@@ -5,6 +5,7 @@ import { and, eq } from 'drizzle-orm';
 import { db } from '../db';
 import { profileEditCodes, vehicles } from '../db/schema';
 import { authPlugin } from '../plugins/auth';
+import { logError } from '../log';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -55,7 +56,7 @@ export const profileCodeRoutes = new Elysia()
       }
       return { ok: true };
     } catch (err) {
-      console.error('[profile-codes] gagal memvalidasi kode', err);
+      logError('profile-codes', err);
       set.status = 500;
       return { code: 'DB_ERROR' };
     }

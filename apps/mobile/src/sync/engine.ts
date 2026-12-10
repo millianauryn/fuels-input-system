@@ -20,9 +20,9 @@ import { useAuthStore } from '../store/auth';
 import {
   SLOT_ORDER,
   classifySyncError,
-  getExpectedKmStartFromRows,
   planSyncBatch,
   refuelInputError,
+  resolveExpectedKmStart,
   type KmRow,
 } from './planner';
 
@@ -102,7 +102,7 @@ export async function saveRefuel(
   void syncNow();
 }
 
-/** KM awal pengisian berikutnya untuk kendaraan aktif: km_end lokal terakhir, atau initialKm. */
+/** KM awal pengisian berikutnya: km_end lokal terakhir, cadangan server, atau initialKm. */
 export async function getExpectedKmStart(): Promise<number> {
   initDb();
   const vehicle = useAuthStore.getState().vehicle;
@@ -114,7 +114,10 @@ export async function getExpectedKmStart(): Promise<number> {
      FROM refuels WHERE vehicle_id = ?`,
     [vehicle.id],
   );
-  return getExpectedKmStartFromRows(rows, vehicle.initialKm);
+  return resolveExpectedKmStart(rows, vehicle.initialKm, async () => {
+    const last = await apiFetch<{ kmEnd: number | null }>(`/vehicles/${vehicle.id}/last-refuel`);
+    return last.kmEnd;
+  });
 }
 
 /**

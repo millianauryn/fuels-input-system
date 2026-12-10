@@ -1,7 +1,7 @@
 // Logika gerbang pembaruan murni: tanpa React Native/native module, bisa diuji di bun.
 /// <reference types="bun-types" />
 import { describe, expect, it } from 'bun:test';
-import { nativeVersionOf, needsForcedUpdate, type AppConfig } from './gate';
+import { nativeVersionOf, needsForcedUpdate, versionFromSources, type AppConfig } from './gate';
 
 const cfg = (minNativeVersion: number): AppConfig => ({
   minNativeVersion,
@@ -40,5 +40,27 @@ describe('nativeVersionOf', () => {
     expect(nativeVersionOf({})).toBe(1);
     expect(nativeVersionOf({ android: { versionCode: 0 }, version: 'nol' })).toBe(1);
     expect(nativeVersionOf({ android: { versionCode: Number.NaN }, version: '' })).toBe(1);
+  });
+});
+
+describe('versionFromSources', () => {
+  it('prefers the native platform manifest over expoConfig', () => {
+    expect(
+      versionFromSources({
+        platform: { android: { versionCode: 9 } },
+        expoConfig: { android: { versionCode: 4 }, version: '4.0.0' },
+      }),
+    ).toBe(9);
+  });
+
+  it('falls back to expoConfig android versionCode when the manifest is absent', () => {
+    expect(versionFromSources({ expoConfig: { android: { versionCode: 4 } } })).toBe(4);
+    expect(versionFromSources({ platform: { android: { versionCode: 0 } }, expoConfig: { android: { versionCode: 4 } } })).toBe(4);
+  });
+
+  it('falls back to the version string, then 1', () => {
+    expect(versionFromSources({ expoConfig: { version: '3.2.1' } })).toBe(3);
+    expect(versionFromSources({})).toBe(1);
+    expect(versionFromSources({ platform: null, expoConfig: null })).toBe(1);
   });
 });

@@ -10,6 +10,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { queryClient } from '../src/api/queryClient';
 import UpdateGate from '../src/components/UpdateGate';
@@ -32,6 +33,7 @@ export default function RootLayout() {
   const token = useAuthStore((s) => s.token);
   const hydrated = useAuthStore((s) => s.hydrated);
   const hydrate = useAuthStore((s) => s.hydrate);
+  const refreshMe = useAuthStore((s) => s.refreshMe);
 
   useEffect(() => {
     if (fontsLoaded || fontError) {
@@ -48,6 +50,16 @@ export default function RootLayout() {
     initDb();
     return startSyncTriggers();
   }, []);
+
+  // Segarkan kartu kendaraan dari /me saat app dibuka dan setiap kembali aktif.
+  useEffect(() => {
+    if (!hydrated || !token) return;
+    void refreshMe();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refreshMe();
+    });
+    return () => sub.remove();
+  }, [hydrated, token, refreshMe]);
 
   // Gate auth: belum login → login, sudah login → tabs.
   useEffect(() => {

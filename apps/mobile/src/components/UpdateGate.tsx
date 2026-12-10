@@ -14,7 +14,7 @@ import {
   View,
 } from 'react-native';
 import { apiFetch } from '../api/client';
-import { nativeVersionOf, needsForcedUpdate, type AppConfig } from '../update/gate';
+import { needsForcedUpdate, versionFromSources, type AppConfig } from '../update/gate';
 
 export default function UpdateGate({ children }: { children: ReactNode }) {
   const [cfg, setCfg] = useState<AppConfig | null>(null);
@@ -24,8 +24,12 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
   const [downloadError, setDownloadError] = useState(false);
   const checking = useRef(false);
 
-  // Nomor build native tidak berubah selama app berjalan.
-  const currentVersion = nativeVersionOf(Constants.expoConfig);
+  // Nomor build native tidak berubah selama app berjalan. Manifest native
+  // didahulukan: nilainya dari binary terpasang, bukan konfigurasi OTA.
+  const currentVersion = versionFromSources({
+    platform: Constants.platform,
+    expoConfig: Constants.expoConfig,
+  });
 
   const checkOta = useCallback(async () => {
     // Development / Expo Go: expo-updates nonaktif dan API-nya menolak.

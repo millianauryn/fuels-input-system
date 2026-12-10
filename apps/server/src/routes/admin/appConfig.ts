@@ -6,6 +6,7 @@ import { db } from '../../db';
 import { logAudit } from '../../db/audit';
 import { appConfig } from '../../db/schema';
 import { authPlugin, requireAdmin } from '../../plugins/auth';
+import { logError } from '../../log';
 
 export const adminAppConfigRoutes = new Elysia({ prefix: '/app-config' })
   .use(authPlugin)
@@ -63,7 +64,7 @@ export const adminAppConfigRoutes = new Elysia({ prefix: '/app-config' })
         set.status = outcome.http;
         return outcome.body;
       } catch (err) {
-        console.error('[admin/app-config] gagal memperbarui konfigurasi', err);
+        logError('admin/app-config', err);
         set.status = 500;
         return { code: 'DB_ERROR' };
       }

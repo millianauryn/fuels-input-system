@@ -6,6 +6,7 @@ import type { AuditAction } from '@catat/shared';
 import { db, type AuditLog } from '../../db';
 import { auditLogs, users } from '../../db/schema';
 import { authPlugin, requireAdmin } from '../../plugins/auth';
+import { logError } from '../../log';
 
 const parseDate = (value: string | undefined) => {
   if (value === undefined || value === '') return undefined;
@@ -61,7 +62,7 @@ export const adminAuditLogRoutes = new Elysia({ prefix: '/audit-logs' })
           .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))
           .limit(limit);
       } catch (err) {
-        console.error('[admin/audit-logs] gagal memuat audit', err);
+        logError('admin/audit-logs', err);
         set.status = 500;
         return { code: 'DB_ERROR' };
       }

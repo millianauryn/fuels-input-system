@@ -6,6 +6,8 @@ import {
   getExpectedKmStartFromRows,
   planSyncBatch,
   refuelInputError,
+  resolveExpectedKmStart,
+  type KmRow,
   type LocalRefuel,
   type OutboxPhoto,
 } from './planner';
@@ -116,12 +118,19 @@ describe('planSyncBatch', () => {
   });
 });
 
-describe('getExpectedKmStartFromRows', () => {  const row = (kmEnd: number, refuelAt: string, syncStatus: LocalRefuel['syncStatus']) => ({
-    kmEnd,
-    refuelAt,
-    createdAt: refuelAt,
-    syncStatus,
-  });
+const kmRow = (
+  kmEnd: number,
+  refuelAt: string,
+  syncStatus: LocalRefuel['syncStatus'],
+): KmRow => ({
+  kmEnd,
+  refuelAt,
+  createdAt: refuelAt,
+  syncStatus,
+});
+
+describe('getExpectedKmStartFromRows', () => {
+  const row = kmRow;
 
   it('returns initialKm when there is no row', () => {
     expect(getExpectedKmStartFromRows([], 1500)).toBe(1500);
@@ -148,6 +157,58 @@ describe('getExpectedKmStartFromRows', () => {  const row = (kmEnd: number, refu
 
   it('falls back to initialKm when every row failed', () => {
     expect(getExpectedKmStartFromRows([row(9000, '2026-12-01T00:00:00.000Z', 'failed')], 1500)).toBe(1500);
+  });
+});
+
+describe('resolveExpectedKmStart', () => {
+  it('prefers the local chain without calling the server when a pending/synced row exists', async () => {
+    let calls = 0;
+    const result = await resolveExpectedKmStart(
+      [kmRow(1300, '2026-12-01T00:00:00.000Z', 'synced')],
+      1000,
+      async () => {
+        calls += 1;
+        return 9000;
+      },
+    );
+
+    expect(result).toBe(1300);
+    expect(calls).toBe(0);
+  });
+
+  it('fetches /vehicles/:id/last-refuel when the local chain is empty', async () => {
+    const calls: string[] = [];
+    const result = await resolveExpectedKmStart([], 1000, async () => {
+      calls.push('/vehicles/v1/last-refuel');
+      return 9000;
+    });
+
+    expect(result).toBe(9000);
+    expect(calls).toEqual(['/vehicles/v1/last-refuel']);
+  });
+
+  it('fetches the server chain when every local row failed', async () => {
+    let calls = 0;
+    const result = await resolveExpectedKmStart(
+      [kmRow(9000, '2026-12-01T00:00:00.000Z', 'failed')],
+      1000,
+      async () => {
+        calls += 1;
+        return 8500;
+      },
+    );
+
+    expect(result).toBe(8500);
+    expect(calls).toBe(1);
+  });
+
+  it('falls back to initialKm when the server has no refuel or is unreachable', async () => {
+    expect(await resolveExpectedKmStart([], 1500, async () => null)).toBe(1500);
+    expect(
+      await resolveExpectedKmStart([], 1500, async () => {
+        throw new Error('offline');
+      }),
+    ).toBe(1500);
   });
 });
 

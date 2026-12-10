@@ -4,6 +4,7 @@ import { jwt } from '@elysiajs/jwt';
 import { eq } from 'drizzle-orm';
 import { db } from '../db';
 import { users } from '../db/schema';
+import { logError } from '../log';
 
 const secret = process.env.JWT_SECRET;
 if (!secret) throw new Error('JWT_SECRET belum diisi (salin .env.example ke .env).');
@@ -35,7 +36,7 @@ export const authPlugin = new Elysia({ name: 'auth' })
       if (!row || !row.active) return status(401, { code: 'UNAUTHORIZED' });
       return { user: { id: row.id, role: row.role } };
     } catch (err) {
-      console.error('[auth] gagal memverifikasi user', err);
+      logError('auth', err);
       return status(500, { code: 'DB_ERROR' });
     }
   });

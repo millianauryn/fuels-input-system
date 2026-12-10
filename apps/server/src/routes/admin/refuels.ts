@@ -6,6 +6,7 @@ import { db } from '../../db';
 import { logAudit } from '../../db/audit';
 import { refuels } from '../../db/schema';
 import { authPlugin, requireAdmin } from '../../plugins/auth';
+import { logError } from '../../log';
 
 const STATUSES = ['normal', 'perlu_cek'] as const;
 type Status = (typeof STATUSES)[number];
@@ -49,7 +50,7 @@ export const adminRefuelRoutes = new Elysia({ prefix: '/refuels' })
         set.status = outcome.http;
         return outcome.body;
       } catch (err) {
-        console.error('[admin/refuels] gagal mengubah status', err);
+        logError('admin/refuels', err);
         set.status = 500;
         return { code: 'DB_ERROR' };
       }

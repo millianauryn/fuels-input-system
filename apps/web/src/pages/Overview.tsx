@@ -84,7 +84,7 @@ export default function Overview() {
               <table className="w-full text-left border-collapse">
                 <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
                   <tr>
-                    {['Driver', 'Kendaraan', 'Jenis', 'Total KM', 'Total Liter', 'Total Pengeluaran', 'Efisiensi', 'Pengisian Terakhir', 'Foto Pending'].map(
+                    {['Driver', 'Kendaraan', 'Jenis', 'Total KM', 'Total Liter', 'Total Pengeluaran', 'Efisiensi', 'Pengisian Terakhir Bulan Ini', 'Foto Pending'].map(
                       (label, i) => (
                         <th
                           key={label}

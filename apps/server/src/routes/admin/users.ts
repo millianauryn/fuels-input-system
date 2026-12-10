@@ -10,6 +10,7 @@ import { isDuplicate } from '../../db/duplicates';
 import { logAudit } from '../../db/audit';
 import { users } from '../../db/schema';
 import { authPlugin, requireAdmin } from '../../plugins/auth';
+import { logError } from '../../log';
 
 const ROLES = ['superadmin', 'driver'] as const;
 type Role = (typeof ROLES)[number];
@@ -41,7 +42,7 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
           .from(users)
           .where(query.role ? eq(users.role, query.role) : undefined);
       } catch (err) {
-        console.error('[admin/users] gagal memuat daftar user', err);
+        logError('admin/users', err);
         set.status = 500;
         return { code: 'DB_ERROR' };
       }
@@ -103,7 +104,7 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
           set.status = 422;
           return { code: 'PHONE_TAKEN' };
         }
-        console.error('[admin/users] gagal membuat user', err);
+        logError('admin/users', err);
         set.status = 500;
         return { code: 'DB_ERROR' };
       }
@@ -217,7 +218,7 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
           set.status = 422;
           return { code: 'PHONE_TAKEN' };
         }
-        console.error('[admin/users] gagal memperbarui user', err);
+        logError('admin/users', err);
         set.status = 500;
         return { code: 'DB_ERROR' };
       }

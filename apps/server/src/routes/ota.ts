@@ -7,6 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Elysia } from 'elysia';
 import { OTA_CONTENT_TYPES, UPLOADS_ROOT, fileResponse } from './uploads';
+import { logError } from '../log';
 
 const OTA_ROOT = resolve(UPLOADS_ROOT, 'ota');
 const MANIFEST = resolve(OTA_ROOT, 'manifest.json');
@@ -29,7 +30,7 @@ export const otaRoutes = new Elysia()
       manifest = JSON.parse(text);
     } catch (err) {
       // Manifest rusak bukan error server: klien cukup tidak melihat update.
-      console.error('[ota] manifest.json bukan JSON valid', err);
+      logError('ota', err);
       return noContent();
     }
 

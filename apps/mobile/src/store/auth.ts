@@ -42,6 +42,8 @@ export type AuthState = {
   login: (phone: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   hydrate: () => Promise<void>;
+  /** Segarkan kartu kendaraan dari GET /me tanpa menimpa field yang tidak dikirim. */
+  refreshMe: () => Promise<void>;
 };
 
 export function createAuthStore(backend: StorageBackend = secureStoreBackend) {
@@ -85,6 +87,21 @@ export function createAuthStore(backend: StorageBackend = secureStoreBackend) {
           if (get().hydrated) return;
           await store.persist.rehydrate();
           set({ hydrated: true });
+        },
+
+        refreshMe: async () => {
+          if (!get().token) return;
+          try {
+            const me = await apiFetch<MeResponse>('/me');
+            const existing = get().vehicle;
+            // /me boleh tidak mengirim semua field kartu (mis. active): merge
+            // mempertahankan nilai lama. user tidak ditimpa di sini.
+            set({
+              vehicle: me.vehicle ? { ...(existing ?? {}), ...me.vehicle } : existing,
+            });
+          } catch {
+            // Offline / sesi bermasalah: data lokal tetap dipakai; 401 sudah logout.
+          }
         },
       }),
       {

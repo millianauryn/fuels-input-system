@@ -10,6 +10,7 @@ import { logAudit } from '../db/audit';
 import { isDuplicate } from '../db/duplicates';
 import { profileEditCodes, refuels, users, vehicles } from '../db/schema';
 import { authPlugin } from '../plugins/auth';
+import { logError } from '../log';
 
 // Partial dari profil bersama + kode; definisi field tidak diduplikasi.
 // zod bukan dependensi apps/server, jadi instance zod diambil dari skema bersama
@@ -41,7 +42,7 @@ export const vehicleRoutes = new Elysia()
         .limit(1);
       return { kmEnd: last ? last.kmEnd : null };
     } catch (err) {
-      console.error('[vehicles] gagal memuat pengisian terakhir', err);
+      logError('vehicles', err);
       set.status = 500;
       return { code: 'DB_ERROR' };
     }
@@ -133,13 +134,17 @@ export const vehicleRoutes = new Elysia()
       set.status = outcome.http;
       return outcome.body;
     } catch (err) {
-      // Balapan lolos pre-check driverId: unique constraint = DRIVER_TAKEN.
+      // Balapan lolos pre-check: unique constraint menentukan kode.
       // Helper menelusuri err.cause (Drizzle membungkus error driver).
       if (isDuplicate(err, 'driver_id')) {
         set.status = 422;
         return { code: 'DRIVER_TAKEN' };
       }
-      console.error('[vehicles] gagal memperbarui profil kendaraan', err);
+      if (isDuplicate(err, 'plate_number')) {
+        set.status = 422;
+        return { code: 'PLATE_TAKEN' };
+      }
+      logError('vehicles', err);
       set.status = 500;
       return { code: 'DB_ERROR' };
     }

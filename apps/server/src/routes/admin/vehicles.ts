@@ -10,6 +10,7 @@ import { isDuplicate } from '../../db/duplicates';
 import { logAudit } from '../../db/audit';
 import { users, vehicles } from '../../db/schema';
 import { authPlugin, requireAdmin } from '../../plugins/auth';
+import { logError } from '../../log';
 
 const duplicateResponse = (err: unknown) => {
   if (isDuplicate(err, 'driver_id')) return { code: 'DRIVER_TAKEN' };
@@ -41,7 +42,7 @@ export const adminVehicleRoutes = new Elysia({ prefix: '/vehicles' })
         .from(vehicles)
         .leftJoin(users, eq(vehicles.driverId, users.id));
     } catch (err) {
-      console.error('[admin/vehicles] gagal memuat daftar kendaraan', err);
+      logError('admin/vehicles', err);
       set.status = 500;
       return { code: 'DB_ERROR' };
     }
@@ -91,7 +92,7 @@ export const adminVehicleRoutes = new Elysia({ prefix: '/vehicles' })
         set.status = 422;
         return dup;
       }
-      console.error('[admin/vehicles] gagal membuat kendaraan', err);
+      logError('admin/vehicles', err);
       set.status = 500;
       return { code: 'DB_ERROR' };
     }
@@ -168,7 +169,7 @@ export const adminVehicleRoutes = new Elysia({ prefix: '/vehicles' })
         set.status = 422;
         return dup;
       }
-      console.error('[admin/vehicles] gagal memperbarui kendaraan', err);
+      logError('admin/vehicles', err);
       set.status = 500;
       return { code: 'DB_ERROR' };
     }

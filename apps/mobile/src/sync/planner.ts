@@ -127,3 +127,24 @@ export function getExpectedKmStartFromRows(rows: KmRow[], initialKm: number): nu
   const usable = rows.filter((r) => r.syncStatus !== 'failed').sort(byFifo);
   return usable.length > 0 ? usable[usable.length - 1].kmEnd : initialKm;
 }
+
+/**
+ * KM awal pengisian berikutnya dengan cadangan server: rantai lokal
+ * (pending/synced) tetap diutamakan; bila kosong (app baru dipasang atau semua
+ * gagal) tanya `last-refuel` server. Server tidak terjangkau → `initialKm`.
+ */
+export async function resolveExpectedKmStart(
+  rows: KmRow[],
+  initialKm: number,
+  fetchLastKmEnd: () => Promise<number | null>,
+): Promise<number> {
+  if (rows.some((r) => r.syncStatus !== 'failed')) {
+    return getExpectedKmStartFromRows(rows, initialKm);
+  }
+  try {
+    return (await fetchLastKmEnd()) ?? initialKm;
+  } catch {
+    // Offline: form tetap terisi KM awal kendaraan, bukan angka tebakan.
+    return initialKm;
+  }
+}

@@ -9,6 +9,7 @@ const MENU = [
   { to: '/refuels', label: 'Riwayat Transaksi BBM', icon: 'receipt_long' },
   { to: '/audit/profile', label: 'Log Audit Profil', icon: 'manage_accounts' },
   { to: '/audit/transactions', label: 'Log Audit Transaksi', icon: 'fact_check' },
+  { to: '/settings', label: 'Pengaturan Update', icon: 'system_update' },
 ];
 
 // Header + konten halaman; tanpa children → placeholder menunggu tugas berikutnya.

@@ -6,6 +6,7 @@ import { and, eq, gte, isNotNull, lt } from 'drizzle-orm';
 import { db } from '../../db';
 import { refuels, users, vehicles } from '../../db/schema';
 import { authPlugin, requireAdmin } from '../../plugins/auth';
+import { logError } from '../../log';
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
@@ -103,7 +104,7 @@ export const adminOverviewRoutes = new Elysia({ prefix: '/overview' })
         perDriver,
       };
     } catch (err) {
-      console.error('[admin/overview] gagal menghitung KPI', err);
+      logError('admin/overview', err);
       set.status = 500;
       return { code: 'DB_ERROR' };
     }

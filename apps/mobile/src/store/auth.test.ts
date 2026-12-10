@@ -179,4 +179,51 @@ describe('auth store', () => {
     expect(store.getState().hydrated).toBe(true);
     expect(store.getState().token).toBeNull();
   });
+
+  it('refreshMe merges the fetched vehicle, keeps omitted fields, and leaves user alone', async () => {
+    const store = createAuthStore(memoryBackend);
+    store.setState({ token: 'tok-4', user, vehicle: { ...vehicle, active: true } });
+    apiHandler = async (path) => {
+      if (path !== '/me') throw new Error(`unexpected path ${path}`);
+      return {
+        user: { ...user, name: 'Nama Server' },
+        vehicle: {
+          id: 'v1',
+          plateNumber: 'B 9999 ZZ',
+          brand: 'Honda',
+          year: 2021,
+          chassisNumber: 'CH-2',
+          vehicleType: 'SUV',
+          transmission: 'matic',
+          notes: 'baru',
+          initialKm: 5000,
+          driverId: 'u1',
+        },
+      };
+    };
+
+    await store.getState().refreshMe();
+
+    // active tidak dikirim /me: nilai lama dipertahankan.
+    expect(store.getState().vehicle).toEqual({
+      ...vehicle,
+      active: true,
+      plateNumber: 'B 9999 ZZ',
+      brand: 'Honda',
+      year: 2021,
+      chassisNumber: 'CH-2',
+      vehicleType: 'SUV',
+      transmission: 'matic',
+      notes: 'baru',
+      initialKm: 5000,
+    });
+    expect(store.getState().user).toEqual(user);
+
+    // Offline: data lokal tidak berubah.
+    apiHandler = async () => {
+      throw new MockApiError('NETWORK_ERROR', 0);
+    };
+    await store.getState().refreshMe();
+    expect(store.getState().vehicle?.initialKm).toBe(5000);
+  });
 });

@@ -8,6 +8,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '../db';
 import { refuels } from '../db/schema';
 import { authPlugin } from '../plugins/auth';
+import { logError } from '../log';
 
 // File routes live one level deeper than src/upload.ts: routes/ → src/ → server/ → apps/ → repo root.
 export const UPLOADS_ROOT = resolve(import.meta.dir, '../../../../uploads');
@@ -109,7 +110,7 @@ export const uploadRoutes = new Elysia()
         // 404, bukan 403: jangan bocorkan keberadaan file milik driver lain.
         if (!row || row.driverId !== user.id) return notFound();
       } catch (err) {
-        console.error('[uploads] gagal memeriksa pemilik file', err);
+        logError('uploads', err);
         return jsonError(500, 'DB_ERROR');
       }
     }
