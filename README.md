@@ -97,50 +97,32 @@ atur `signingConfig` di `android/app/build.gradle` dan simpan keystore di luar r
 
 Naikkan versi di `apps/mobile/app.json` sebelum build baru:
 
-- `android.versionCode` — nomor build native, dipakai gate update wajib.
-- `version` — versi aplikasi (semver), dipakai `runtimeVersion` OTA.
+- `android.versionCode` â€” nomor build native, dipakai gate update wajib.
+- `version` â€” versi aplikasi (semver), dipakai `runtimeVersion` OTA.
 
 ## Rilis OTA (update JS tanpa APK baru)
 
-`expo-updates` menunjuk ke `{EXPO_PUBLIC_API_URL}/ota`, dan server menyajikan
+`expo-updates` menunjuk ke `{EXPO_PUBLIC_API_URL}/ota`; server menyajikan
 `uploads/ota/manifest.json` (Expo Updates Protocol v0) plus file statis di bawah
-`uploads/ota/` lewat `/ota/assets/*`.
+`uploads/ota/` lewat `/ota/assets/*`. Script `apps/mobile/scripts/release-ota.mjs`
+menghasilkan paket lengkap (`launchAsset`, `assets`, `metadata`, `runtimeVersion`)
+dari `expo export`. Sudah diverifikasi server-side; verifikasi di perangkat saat
+release pertama.
+
+Cara rilis (di mesin pengembang, `SERVER_URL` = URL server):
 
 ```sh
 cd apps/mobile
-EXPO_PUBLIC_API_URL=https://bbm.example.com bunx expo export --platform android
+npx expo export --platform android
+SERVER_URL=https://bbm.example.com node scripts/release-ota.mjs
 ```
 
-Di server/VPS:
+Paket di `uploads/ota/` pada repo server (atau atur `UPLOADS_DIR`, lalu
+salin `uploads/ota/` ke folder `uploads/ota/` di server).
 
-```sh
-mkdir -p uploads/ota
-cp -r apps/mobile/dist/_expo uploads/ota/
-cp -r apps/mobile/dist/assets uploads/ota/ 2>/dev/null || true
-```
-
-Tulis `uploads/ota/manifest.json` (id uuid unik, `runtimeVersion` = `version`
-aplikasi, URL absolut yang bisa dijangkau perangkat):
-
-```json
-{
-  "id": "6b0c3d1e-0000-4000-8000-000000000000",
-  "createdAt": "2026-12-09T00:00:00.000Z",
-  "runtimeVersion": "1.0.0",
-  "launchAsset": {
-    "key": "bundle",
-    "contentType": "application/javascript",
-    "url": "https://bbm.example.com/ota/assets/_expo/static/js/android/entry-<hash>.hbc"
-  },
-  "assets": [],
-  "metadata": {}
-}
-```
-
-Catatan: OTA hanya masuk ke build dengan `runtimeVersion` sama. Resep ini
-cukup untuk perubahan JS; aset baru (gambar/font) harus didaftarkan di
-`assets` dan diuji di perangkat.
-
+Catatan: OTA hanya masuk ke build dengan `runtimeVersion` sama (`version`
+aplikasi). Bump native `versionCode` + bump `version` hanya untuk rilis native;
+lihat seksi Update Wajib. 
 ## Update wajib (gate versi native)
 
 Dipakai saat native berubah (dependency/permission baru). APK lama diblokir
