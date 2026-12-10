@@ -117,7 +117,7 @@ export default function Login() {
 
           <form className="flex flex-col gap-gutter-md" onSubmit={handleSubmit} noValidate>
             <div className="flex flex-col gap-gutter-xs">
-              <label htmlFor="login-phone" className="font-label text-label-md text-light-on-surface">
+              <label htmlFor="login-username" className="font-label text-label-md text-light-on-surface">
                 Username
               </label>
               <div className="relative flex items-center">
@@ -128,7 +128,7 @@ export default function Login() {
                   person
                 </span>
                 <input
-                  id="login-phone"
+                  id="login-username"
                   name="username"
                   type="text"
                   placeholder="0812-xxxx-xxxx"

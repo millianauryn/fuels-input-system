@@ -137,11 +137,11 @@ export default function UserFormModal({
           </div>
 
           <div className="flex flex-col gap-gutter-xs">
-            <label htmlFor="user-phone" className="font-label text-label-md text-light-on-surface">
+            <label htmlFor="user-username" className="font-label text-label-md text-light-on-surface">
               Username
             </label>
             <input
-              id="user-phone"
+              id="user-username"
               type="text"
               inputMode="tel"
               value={form.username}
