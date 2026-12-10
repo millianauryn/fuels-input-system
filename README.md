@@ -78,7 +78,12 @@ hanya jika ingin build APK.
 ## Build APK Android
 
 Tanpa akun Expo, build native lokal. Pastikan `EXPO_PUBLIC_API_URL` di
-`apps/mobile/.env` menunjuk server yang dipakai build ini:
+`apps/mobile/.env` menunjuk server yang dipakai build ini.
+
+Butuh Android SDK (`ANDROID_HOME`) dan JDK 17+. Folder `android/` dihasilkan
+ulang oleh `prebuild` dan gitignored.
+
+### Build internal (debug keystore)
 
 ```sh
 cd apps/mobile
@@ -88,17 +93,50 @@ cd android
 ```
 
 Hasil: `apps/mobile/android/app/build/outputs/apk/release/app-release.apk`.
+Tanpa keystore produksi, release memakai debug keystore — cukup install internal,
+**bukan** untuk Play Store atau rilis update.
 
-Butuh Android SDK (`ANDROID_HOME`) dan JDK 17+. Folder `android/` dihasilkan
-ulang oleh `prebuild` dan gitignored. Template Expo menandatangani build
-`release` dengan debug keystore, jadi APK bisa langsung di-install untuk
-distribusi internal, tapi **bukan** untuk Play Store. Untuk keystore produksi,
-atur `signingConfig` di `android/app/build.gradle` dan simpan keystore di luar repo.
+### Build production (keystore sendiri)
+
+Buat keystore sekali saja di luar repo, simpan password di secret manager, dan
+**backup keystore itu selamanya**. Jika key hilang atau diganti, driver harus
+uninstall APK lama. Uninstall menghapus SQLite pengisian yang belum tersinkron;
+minta driver selesaikan sync dulu.
+
+```sh
+keytool -genkeypair -v \
+  -keystore /absolute/path/to/release.keystore \
+  -alias catatbbm -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Plugin `apps/mobile/plugins/withReleaseSigning.js` menambah `release`
+`signingConfigs`. Saat `prebuild`, set `CATAT_RELEASE_STORE_FILE`; saat
+Gradle build, beri property `catatReleaseStoreFile`,
+`catatReleaseStorePassword`, `catatReleaseKeyAlias`, `catatReleaseKeyPassword`:
+
+```sh
+cd apps/mobile
+CATAT_RELEASE_STORE_FILE=/absolute/path/to/release.keystore bunx expo prebuild -p android
+cd android
+./gradlew assembleRelease \
+  -PcatatReleaseStoreFile=/absolute/path/to/release.keystore \
+  -PcatatReleaseStorePassword="$CATAT_RELEASE_STORE_PASSWORD" \
+  -PcatatReleaseKeyAlias="$CATAT_RELEASE_KEY_ALIAS" \
+  -PcatatReleaseKeyPassword="$CATAT_RELEASE_KEY_PASSWORD" \
+  -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86,x86_64
+```
+
+(Di Windows/PowerShell, sesuaikan sintaks environment + line-continuation.)
+
+Verifikasi signature:
+```sh
+$ANDROID_HOME/build-tools/37.0.0/apksigner verify app-release.apk
+```
 
 Naikkan versi di `apps/mobile/app.json` sebelum build baru:
 
-- `android.versionCode` â€” nomor build native, dipakai gate update wajib.
-- `version` â€” versi aplikasi (semver), dipakai `runtimeVersion` OTA.
+- `android.versionCode` — nomor build native, dipakai gate update wajib.
+- `version` — versi aplikasi (semver), dipakai `runtimeVersion` OTA.
 
 ## Rilis OTA (update JS tanpa APK baru)
 
@@ -171,8 +209,47 @@ bbm.example.com {
 ```
 
 Perbarui deployment: `git pull && docker compose up -d --build`.
-Backup: dump MariaDB (`docker compose exec mariadb mariadb-dump -uroot -p... catatbbm`)
-dan salin folder `uploads/`.
+
+### Backup + restore + scheduling
+
+Backup wajib dua lapis: **dump MariaDB + salin folder `uploads/`**, ditambah
+`apps/mobile` tidak di server. `.env`, `JWT_SECRET`, `SUPERADMIN_*`, dan keystore
+APK disimpan di secret manager; backup `.env`/keystore terenkripsi. Retention
+mis. daily 14 + weekly 8 + monthly 12; simpan minimal satu backup off-site.
+Jangan pakai `docker compose down -v` tanpa backup (menghapus volume `mariadb_data`).
+
+Contoh cron harian (03:00; ganti `MARIADB_ROOT_PASSWORD`, path `BACKUP_DIR`,
+`DATABASE_URL` tidak perlu di server karena dump di dalam container):
+
+```sh
+0 3 * * * root cd /path/to/catat-bbm && \
+  docker compose exec -T mariadb mariadb-dump -uroot -p"${MARIADB_ROOT_PASSWORD}" catatbbm > "$BACKUP_DIR/catatbbm-$(date +\%F).sql" && \
+  tar -czf "$BACKUP_DIR/uploads-$(date +\%F).tar.gz" uploads && \
+  find "$BACKUP_DIR" -type f -mtime +14 -delete
+```
+
+**Uji restore, bukan hanya backup:** restore dump + `uploads/` ke container/VM
+terpisah; jalankan `docker compose up -d`; `GET /config` + login superadmin;
+buka foto refuel; `bun run verify-db` di repo server bila perlu. Simpan hasil
+uji restore bulanan. Backup DB saja tanpa `uploads/` berarti foto hilang.
+
+## Production checklist
+
+- `DATABASE_URL`, `JWT_SECRET`, `SUPERADMIN_USERNAME`, `SUPERADMIN_PASSWORD`,
+  `MARIADB_ROOT_PASSWORD`, `PORT`, `EXPO_PUBLIC_API_URL`, `VITE_API_URL` di-set;
+  secrets di secret manager, `.env` tidak di-commit.
+- `bun run db:migrate` + `bun run seed`; `bun test`; `bun run verify-db`;
+  web `bun run build`; mobile typecheck + `expo export`.
+- Reverse proxy TLS (Caddy contoh di atas); HTTPS only; `EXPO_PUBLIC_API_URL`
+  production `https://...`; no `localhost`.
+- Rate limiting login + kode edit profil aktif; restart membersihkan counter
+  in-memory. Untuk banyak instance server, pindahkan rate limit ke Redis/shared.
+- Release keystore backup permanent; `versionCode` naik per APK; `minNativeVersion`
+  naik hanya setelah `apkUrl` APK baru siap; OTA runtime match.
+- Backup scheduling + restore test + monitoring logs + `DB_ERROR` sanitized
+  (query params tidak di-print); process `restart: unless-stopped`.
+- No real-device verification in docs means no real-device verification on your
+  release; test Android device/emulator + photo + offline + update in staging.
 
 ## Uji
 
