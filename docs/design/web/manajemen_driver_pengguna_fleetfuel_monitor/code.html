@@ -209,7 +209,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div class="flex flex-wrap items-center gap-gutter-sm w-full sm:w-auto">
           <div class="relative flex-1 sm:w-64">
             <span class="material-symbols-outlined text-light-outline text-headline-sm absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
-            <input id="driver-search-input" type="search" placeholder="Cari nama atau nomor HP driver..." aria-label="Cari nama atau nomor HP driver" class="w-full pl-10 pr-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-sm placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-light-secondary">
+            <input id="driver-search-input" type="search" placeholder="Cari nama atau username driver..." aria-label="Cari nama atau username driver" class="w-full pl-10 pr-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-sm placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-light-secondary">
           </div>
           <!-- COMPONENT: button-with-icon -->
           <button id="add-driver-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-emerald text-on-emerald hover:bg-emerald-container hover:text-on-emerald-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary transition-colors duration-state-change shrink-0">
@@ -244,7 +244,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                     <span data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-wider">Nama Lengkap</span>
                   </th>
                   <th scope="col" class="px-4 py-3 text-light-on-surface-variant whitespace-nowrap">
-                    <span data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-wider">Nomor HP (Login Mobile)</span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-wider">Username (Login Mobile)</span>
                   </th>
                   <th scope="col" class="px-4 py-3 text-light-on-surface-variant whitespace-nowrap">
                     <span data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-wider">Kendaraan Ditugaskan</span>
@@ -578,13 +578,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
 
       var resetModal = document.getElementById('reset-pw-modal');
-      window.openResetModal = function (name, phone) {
-        document.getElementById('reset-modal-desc').textContent = name + ' • ' + phone;
+      window.openResetModal = function (name, username) {
+        document.getElementById('reset-modal-desc').textContent = name + ' • ' + username;
         document.getElementById('temp-password-display').textContent = 'FFM-' + Math.floor(1000 + Math.random() * 9000);
         resetModal.showModal();
       };
-      window.openEditDriver = function (name, phone) {
-        showToast('Membuka editor akun untuk ' + name + ' (' + phone + ').');
+      window.openEditDriver = function (name, username) {
+        showToast('Membuka editor akun untuk ' + name + ' (' + username + ').');
       };
       document.getElementById('add-driver-btn').addEventListener('click', function () {
         showToast('Formulir pendaftaran akun driver baru siap.');

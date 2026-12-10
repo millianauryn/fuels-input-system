@@ -136,7 +136,7 @@ export default function Users() {
               <table className="w-full text-left border-collapse">
                 <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
                   <tr>
-                    {['Nama', 'No. HP', 'Role', 'Status', 'Dibuat'].map((label) => (
+                    {['Nama', 'Username', 'Role', 'Status', 'Dibuat'].map((label) => (
                       <th key={label} scope="col" className="px-4 py-3 text-light-on-surface-variant whitespace-nowrap">
                         <span className="font-label text-label-md uppercase tracking-wider">{label}</span>
                       </th>
@@ -165,7 +165,7 @@ export default function Users() {
                           <span className="font-body text-body-md text-light-on-surface">{u.name}</span>
                         </td>
                         <td className="px-4 py-3.5 whitespace-nowrap">
-                          <span className="font-mono text-mono-sm text-light-on-surface tabular-nums">{u.phone}</span>
+                          <span className="font-mono text-mono-sm text-light-on-surface tabular-nums">{u.username}</span>
                         </td>
                         <td className="px-4 py-3.5 whitespace-nowrap">
                           <span

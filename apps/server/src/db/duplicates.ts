@@ -28,7 +28,7 @@ export function duplicateKey(err: unknown): string | null {
   return null;
 }
 
-// `key` adalah potongan nama kolom/index, mis. 'phone', 'driver_id'.
+// `key` adalah potongan nama kolom/index, mis. 'username', 'driver_id'.
 export function isDuplicate(err: unknown, key?: string): boolean {
   const text = duplicateKey(err);
   if (text === null) return false;

@@ -12,12 +12,12 @@ import { auditLogs, users, vehicles } from '../src/db/schema';
 import { app } from '../src/index';
 import { authPlugin, requireAdmin } from '../src/plugins/auth';
 
-const SUPERADMIN_PHONE = process.env.SUPERADMIN_PHONE ?? '';
+const SUPERADMIN_USERNAME = process.env.SUPERADMIN_USERNAME ?? '';
 const SUPERADMIN_PASSWORD = process.env.SUPERADMIN_PASSWORD ?? '';
 
 type LoginBody = {
   token: string;
-  user: { id: string; name: string; phone: string; role: string };
+  user: { id: string; name: string; username: string; role: string };
 };
 
 // Sufiks acak per run: dua `bun test` paralel tidak berebut fixture yang sama.
@@ -43,12 +43,12 @@ const adminProbe = new Elysia()
 const setActive = (id: string, active: boolean) =>
   db.update(users).set({ active }).where(eq(users.id, id));
 
-const login = (phone: string, password: string) =>
+const login = (username: string, password: string) =>
   app.handle(
     new Request('http://localhost/auth/login', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ phone, password }),
+      body: JSON.stringify({ username, password }),
     }),
   );
 
@@ -71,7 +71,7 @@ beforeAll(async () => {
     id: DRIVER_ID,
     role: 'driver',
     name: 'Driver Fixture',
-    phone: DRIVER_PHONE,
+    username: DRIVER_PHONE,
     passwordHash: await hash(DRIVER_PASSWORD, 10),
     active: true,
   });
@@ -93,7 +93,7 @@ beforeAll(async () => {
     id: INACTIVE_ID,
     role: 'driver',
     name: 'Driver Nonaktif',
-    phone: INACTIVE_PHONE,
+    username: INACTIVE_PHONE,
     passwordHash: await hash(DRIVER_PASSWORD, 10),
     active: true,
   });
@@ -102,7 +102,7 @@ beforeAll(async () => {
     id: DELETED_ID,
     role: 'driver',
     name: 'Driver Dihapus',
-    phone: DELETED_PHONE,
+    username: DELETED_PHONE,
     passwordHash: await hash(DRIVER_PASSWORD, 10),
     active: true,
   });
@@ -119,7 +119,7 @@ afterAll(async () => {
 
 describe('POST /auth/login', () => {
   test('(a) kredensial benar → 200 + token + role superadmin', async () => {
-    const res = await login(SUPERADMIN_PHONE, SUPERADMIN_PASSWORD);
+    const res = await login(SUPERADMIN_USERNAME, SUPERADMIN_PASSWORD);
     expect(res.status).toBe(200);
     const body = (await res.json()) as LoginBody;
     expect(typeof body.token).toBe('string');
@@ -127,13 +127,13 @@ describe('POST /auth/login', () => {
     expect(body.user).toEqual({
       id: expect.any(String),
       name: expect.any(String),
-      phone: SUPERADMIN_PHONE,
+      username: SUPERADMIN_USERNAME,
       role: 'superadmin',
     });
   });
 
   test('(b) password salah → 401 WRONG_CREDENTIALS', async () => {
-    const res = await login(SUPERADMIN_PHONE, 'password-salah');
+    const res = await login(SUPERADMIN_USERNAME, 'password-salah');
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ code: 'WRONG_CREDENTIALS' });
   });
@@ -162,7 +162,7 @@ describe('GET /me', () => {
     const res = await me(token);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
-      user: { id: DRIVER_ID, name: 'Driver Fixture', phone: DRIVER_PHONE, role: 'driver' },
+      user: { id: DRIVER_ID, name: 'Driver Fixture', username: DRIVER_PHONE, role: 'driver' },
       vehicle: {
         id: VEHICLE_ID,
         plateNumber: PLATE,
@@ -179,7 +179,7 @@ describe('GET /me', () => {
   });
 
   test('(e) token superadmin → vehicle null', async () => {
-    const { token } = (await (await login(SUPERADMIN_PHONE, SUPERADMIN_PASSWORD)).json()) as LoginBody;
+    const { token } = (await (await login(SUPERADMIN_USERNAME, SUPERADMIN_PASSWORD)).json()) as LoginBody;
     const res = await me(token);
     expect(res.status).toBe(200);
     const body = (await res.json()) as { user: LoginBody['user']; vehicle: unknown };
@@ -239,7 +239,7 @@ describe('requireAdmin', () => {
   });
 
   test('(m) token superadmin → 200', async () => {
-    const { token } = (await (await login(SUPERADMIN_PHONE, SUPERADMIN_PASSWORD)).json()) as LoginBody;
+    const { token } = (await (await login(SUPERADMIN_USERNAME, SUPERADMIN_PASSWORD)).json()) as LoginBody;
     const res = await adminProbeRequest(token);
     expect(res.status).toBe(200);
     const body = (await res.json()) as { user: { role: string } };

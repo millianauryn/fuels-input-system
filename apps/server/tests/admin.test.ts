@@ -18,7 +18,7 @@ import { isDuplicate } from '../src/db/duplicates';
 import { appConfig, auditLogs, profileEditCodes, refuels, users, vehicles } from '../src/db/schema';
 import { app } from '../src/index';
 
-const SUPERADMIN_PHONE = process.env.SUPERADMIN_PHONE ?? '';
+const SUPERADMIN_USERNAME = process.env.SUPERADMIN_USERNAME ?? '';
 const SUPERADMIN_PASSWORD = process.env.SUPERADMIN_PASSWORD ?? '';
 const DATABASE_URL = process.env.DATABASE_URL ?? '';
 const PASSWORD = 'fixture-admin-password';
@@ -70,7 +70,7 @@ type LoginBody = { token: string; user: { id: string; role: string } };
 type UserBody = {
   id: string;
   name: string;
-  phone: string;
+  username: string;
   role: string;
   active: boolean;
   createdAt: string;
@@ -147,12 +147,12 @@ const raw = (method: string, path: string, token: string, body: string) =>
     }),
   );
 
-const login = async (phone: string, password: string) => {
+const login = async (username: string, password: string) => {
   const res = await app.handle(
     new Request('http://localhost/auth/login', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ phone, password }),
+      body: JSON.stringify({ username, password }),
     }),
   );
   return { status: res.status, body: (await res.json()) as LoginBody };
@@ -208,7 +208,7 @@ beforeAll(async () => {
       id: DRIVER_A,
       role: 'driver',
       name: 'Driver A',
-      phone: PHONE_A,
+      username: PHONE_A,
       passwordHash: await hash(PASSWORD, 10),
       active: true,
     },
@@ -216,7 +216,7 @@ beforeAll(async () => {
       id: DRIVER_B,
       role: 'driver',
       name: 'Driver B',
-      phone: PHONE_B,
+      username: PHONE_B,
       passwordHash: await hash(PASSWORD, 10),
       active: true,
     },
@@ -224,7 +224,7 @@ beforeAll(async () => {
       id: DRIVER_C,
       role: 'driver',
       name: 'Driver C',
-      phone: PHONE_C,
+      username: PHONE_C,
       passwordHash: await hash(PASSWORD, 10),
       active: true,
     },
@@ -232,7 +232,7 @@ beforeAll(async () => {
       id: OV_DRIVER,
       role: 'driver',
       name: 'Overview Driver',
-      phone: OV_PHONE,
+      username: OV_PHONE,
       passwordHash: await hash(PASSWORD, 10),
       active: true,
     },
@@ -258,7 +258,7 @@ beforeAll(async () => {
 
   tokenA = (await login(PHONE_A, PASSWORD)).body.token;
   tokenB = (await login(PHONE_B, PASSWORD)).body.token;
-  const admin = await login(SUPERADMIN_PHONE, SUPERADMIN_PASSWORD);
+  const admin = await login(SUPERADMIN_USERNAME, SUPERADMIN_PASSWORD);
   tokenAdmin = admin.body.token;
   adminId = admin.body.user.id;
 
@@ -314,7 +314,7 @@ describe('guard admin', () => {
       await get('/admin/audit-logs', tokenA),
       await post('/admin/users', tokenA, {
         name: 'X',
-        phone: `+6280000${RUN}`,
+        username: `+6280000${RUN}`,
         password: 'x',
         role: 'driver',
       }),
@@ -339,7 +339,7 @@ describe('global onError + batas body', () => {
   test('(d) body admin tidak valid → 422 VALIDATION_ERROR (onError global)', async () => {
     const res = await post('/admin/users', tokenAdmin, {
       name: 'X',
-      phone: `+6280001${RUN}`,
+      username: `+6280001${RUN}`,
       password: 'x',
       role: 123,
     });
@@ -369,10 +369,10 @@ describe('users admin', () => {
   let createdUserId = '';
   const PHONE_NEW = `+6289999${RUN}`;
 
-  test('(h) POST driver → 201, login lulus, phone di-trim; duplikat → PHONE_TAKEN', async () => {
+  test('(h) POST driver → 201, login lulus, username di-trim; duplikat → USERNAME_TAKEN', async () => {
     const res = await post('/admin/users', tokenAdmin, {
       name: 'User Baru',
-      phone: `  ${PHONE_NEW}  `,
+      username: `  ${PHONE_NEW}  `,
       password: 'password-baru',
       role: 'driver',
     });
@@ -382,7 +382,7 @@ describe('users admin', () => {
     createdUserIds.push(body.id);
     expect(body).toMatchObject({
       name: 'User Baru',
-      phone: PHONE_NEW,
+      username: PHONE_NEW,
       role: 'driver',
       active: true,
     });
@@ -394,18 +394,18 @@ describe('users admin', () => {
     // Trim juga diterapkan saat cek duplikat.
     const dup = await post('/admin/users', tokenAdmin, {
       name: 'User Duplikat',
-      phone: ` ${PHONE_NEW} `,
+      username: ` ${PHONE_NEW} `,
       password: 'lain',
       role: 'driver',
     });
     expect(dup.status).toBe(422);
-    expect(await dup.json()).toEqual({ code: 'PHONE_TAKEN' });
+    expect(await dup.json()).toEqual({ code: 'USERNAME_TAKEN' });
   });
 
   test('(i) POST role tidak valid → 422 VALIDATION_ERROR', async () => {
     const res = await post('/admin/users', tokenAdmin, {
       name: 'X',
-      phone: `+6280002${RUN}`,
+      username: `+6280002${RUN}`,
       password: 'x',
       role: 'bukan-role',
     });
@@ -447,10 +447,10 @@ describe('users admin', () => {
     expect((await login(PHONE_NEW, 'password-reset')).status).toBe(200);
   });
 
-  test('(k) PATCH phone konflik → PHONE_TAKEN; user hilang → 404', async () => {
-    const res = await patch(`/admin/users/${createdUserId}`, tokenAdmin, { phone: PHONE_A });
+  test('(k) PATCH username konflik → USERNAME_TAKEN; user hilang → 404', async () => {
+    const res = await patch(`/admin/users/${createdUserId}`, tokenAdmin, { username: PHONE_A });
     expect(res.status).toBe(422);
-    expect(await res.json()).toEqual({ code: 'PHONE_TAKEN' });
+    expect(await res.json()).toEqual({ code: 'USERNAME_TAKEN' });
 
     const missing = await patch(`/admin/users/${randomUUID()}`, tokenAdmin, { name: 'X' });
     expect(missing.status).toBe(404);
@@ -885,12 +885,12 @@ describe('unique violation asli', () => {
         id: randomUUID(),
         role: 'driver',
         name: 'Dup',
-        phone: PHONE_A,
+        username: PHONE_A,
         passwordHash: 'x',
         active: true,
       }),
     );
-    expect(isDuplicate(phoneErr, 'phone')).toBe(true);
+    expect(isDuplicate(phoneErr, 'username')).toBe(true);
     expect(isDuplicate(phoneErr, 'driver_id')).toBe(false);
 
     const driverErr = await duplicateError(() =>
@@ -903,11 +903,11 @@ describe('unique violation asli', () => {
       db.insert(vehicles).values(vehicleFixture(randomUUID(), PLATE_A, null)),
     );
     expect(isDuplicate(plateErr, 'plate_number')).toBe(true);
-    expect(isDuplicate(plateErr, 'phone')).toBe(false);
+    expect(isDuplicate(plateErr, 'username')).toBe(false);
   });
 
-  test('(ab) konflik phone asli (bukan pre-check) → 422 PHONE_TAKEN', async () => {
-    const phone = `+6287777${RUN}`;
+  test('(ab) konflik username asli (bukan pre-check) → 422 USERNAME_TAKEN', async () => {
+    const username = `+6287777${RUN}`;
     const holderId = randomUUID();
     const conn = await mysql.createConnection(DATABASE_URL);
     try {
@@ -915,14 +915,14 @@ describe('unique violation asli', () => {
       // INSERT rute menabrak unique index dan menunggu kunci baris ini.
       await conn.beginTransaction();
       await conn.execute(
-        `INSERT INTO users (id, role, name, phone, password_hash, active, created_at, updated_at)
+        `INSERT INTO users (id, role, name, username, password_hash, active, created_at, updated_at)
          VALUES (?, 'driver', 'Holder', ?, 'x', 1, NOW(), NOW())`,
-        [holderId, phone],
+        [holderId, username],
       );
 
       const pending = post('/admin/users', tokenAdmin, {
         name: 'Race User',
-        phone,
+        username,
         password: 'race-password',
         role: 'driver',
       });
@@ -948,11 +948,11 @@ describe('unique violation asli', () => {
 
       expect(waiting).toBe(true);
       expect(res.status).toBe(422);
-      expect(await res.json()).toEqual({ code: 'PHONE_TAKEN' });
+      expect(await res.json()).toEqual({ code: 'USERNAME_TAKEN' });
     } finally {
       await conn.rollback().catch(() => {});
       await conn.end();
-      const rows = await db.select({ id: users.id }).from(users).where(eq(users.phone, phone));
+      const rows = await db.select({ id: users.id }).from(users).where(eq(users.username, username));
       const ids = rows.map((row) => row.id);
       if (ids.length > 0) {
         await db.delete(auditLogs).where(inArray(auditLogs.entityId, ids));

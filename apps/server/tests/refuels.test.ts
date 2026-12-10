@@ -16,7 +16,7 @@ import { db } from '../src/db';
 import { refuels, users, vehicles } from '../src/db/schema';
 import { app } from '../src/index';
 
-const SUPERADMIN_PHONE = process.env.SUPERADMIN_PHONE ?? '';
+const SUPERADMIN_USERNAME = process.env.SUPERADMIN_USERNAME ?? '';
 const SUPERADMIN_PASSWORD = process.env.SUPERADMIN_PASSWORD ?? '';
 const PASSWORD = 'fixture-refuel-password';
 
@@ -72,12 +72,12 @@ let tokenAdmin = '';
 // Body balasan (a), dipakai ulang oleh (b) untuk membuktikan balasan identik.
 let firstBody: unknown;
 
-const login = async (phone: string, password: string) => {
+const login = async (username: string, password: string) => {
   const res = await app.handle(
     new Request('http://localhost/auth/login', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ phone, password }),
+      body: JSON.stringify({ username, password }),
     }),
   );
   expect(res.status).toBe(200);
@@ -119,7 +119,7 @@ beforeAll(async () => {
       id: DRIVER_A,
       role: 'driver',
       name: 'Driver A',
-      phone: PHONE_A,
+      username: PHONE_A,
       passwordHash: await hash(PASSWORD, 10),
       active: true,
     },
@@ -127,7 +127,7 @@ beforeAll(async () => {
       id: DRIVER_B,
       role: 'driver',
       name: 'Driver B',
-      phone: PHONE_B,
+      username: PHONE_B,
       passwordHash: await hash(PASSWORD, 10),
       active: true,
     },
@@ -135,7 +135,7 @@ beforeAll(async () => {
       id: DRIVER_C,
       role: 'driver',
       name: 'Driver C',
-      phone: PHONE_C,
+      username: PHONE_C,
       passwordHash: await hash(PASSWORD, 10),
       active: true,
     },
@@ -184,7 +184,7 @@ beforeAll(async () => {
   tokenA = (await login(PHONE_A, PASSWORD)).token;
   tokenB = (await login(PHONE_B, PASSWORD)).token;
   tokenC = (await login(PHONE_C, PASSWORD)).token;
-  tokenAdmin = (await login(SUPERADMIN_PHONE, SUPERADMIN_PASSWORD)).token;
+  tokenAdmin = (await login(SUPERADMIN_USERNAME, SUPERADMIN_PASSWORD)).token;
 });
 
 afterAll(async () => {

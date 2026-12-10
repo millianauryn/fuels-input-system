@@ -5,7 +5,7 @@
 export type UserRow = {
   id: string;
   name: string;
-  phone: string;
+  username: string;
   role: 'superadmin' | 'driver';
   active: boolean;
   createdAt: string;
@@ -14,14 +14,14 @@ export type UserRow = {
 // Semua nilai form sebagai string (isi input mentah).
 export type UserFormValues = {
   name: string;
-  phone: string;
+  username: string;
   password: string;
   role: string;
 };
 
 export type UserFormErrors = {
   name?: string;
-  phone?: string;
+  username?: string;
   password?: string;
   role?: string;
 };
@@ -34,7 +34,7 @@ export function validateUserForm(form: UserFormValues, isCreate: boolean): UserF
   const errors: UserFormErrors = {};
 
   if (isBlank(form.name)) errors.name = 'Nama wajib diisi.';
-  if (isBlank(form.phone)) errors.phone = 'No. HP wajib diisi.';
+  if (isBlank(form.username)) errors.username = 'Username wajib diisi.';
 
   if (isCreate && form.password === '') errors.password = 'Kata sandi wajib diisi.';
   else if (form.password !== '' && form.password.length < 6) {
@@ -49,8 +49,8 @@ export function validateUserForm(form: UserFormValues, isCreate: boolean): UserF
 // Pesan error submit per kode server (kontrak Task 6); dipakai form + toggle.
 export function userErrorMessage(code: string): string {
   switch (code) {
-    case 'PHONE_TAKEN':
-      return 'No. HP sudah terdaftar.';
+    case 'USERNAME_TAKEN':
+      return 'Username sudah terdaftar.';
     case 'VALIDATION_ERROR':
       return 'Periksa kembali isian.';
     case 'NETWORK_ERROR':

@@ -6,7 +6,7 @@ import { ApiError, apiFetch, clearSession, TOKEN_KEY, USER_KEY } from './api';
 export type AuthUser = {
   id: string;
   name: string;
-  phone: string;
+  username: string;
   role: string;
 };
 
@@ -15,7 +15,7 @@ type LoginResponse = { token: string; user: AuthUser };
 type AuthContextValue = {
   token: string | null;
   user: AuthUser | null;
-  login: (phone: string, password: string) => Promise<void>;
+  login: (username: string, password: string) => Promise<void>;
   logout: () => void;
 };
 
@@ -34,10 +34,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
   const [user, setUser] = useState(readStoredUser);
 
-  const login = useCallback(async (phone: string, password: string) => {
+  const login = useCallback(async (username: string, password: string) => {
     const session = await apiFetch<LoginResponse>('/auth/login', {
       method: 'POST',
-      body: { phone: phone.trim(), password },
+      body: { username: username.trim(), password },
     });
     // Driver boleh login di endpoint, tapi dashboard web hanya superadmin.
     if (session.user.role !== 'superadmin') {

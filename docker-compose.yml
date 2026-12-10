@@ -27,7 +27,7 @@ services:
     environment:
       DATABASE_URL: mysql://root:${MARIADB_ROOT_PASSWORD:-root}@mariadb:3306/catatbbm
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib diisi di .env}
-      SUPERADMIN_PHONE: ${SUPERADMIN_PHONE:?SUPERADMIN_PHONE wajib diisi di .env}
+      SUPERADMIN_USERNAME: ${SUPERADMIN_USERNAME:?SUPERADMIN_USERNAME wajib diisi di .env}
       SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:?SUPERADMIN_PASSWORD wajib diisi di .env}
     ports:
       - "3000:3000"

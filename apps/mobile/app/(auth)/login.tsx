@@ -19,7 +19,7 @@ function loginErrorMessage(err: unknown): string {
   const code = err instanceof ApiError ? err.code : 'UNKNOWN';
   switch (code) {
     case 'WRONG_CREDENTIALS':
-      return 'Telepon atau password salah.';
+      return 'Username atau password salah.';
     case 'NETWORK_ERROR':
       return 'Koneksi bermasalah. Periksa jaringan, coba lagi.';
     case 'DB_ERROR':
@@ -32,19 +32,19 @@ function loginErrorMessage(err: unknown): string {
 export default function LoginScreen() {
   const router = useRouter();
   const login = useAuthStore((s) => s.login);
-  const [phone, setPhone] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const canSubmit = !loading && phone.trim().length > 0 && password.length > 0;
+  const canSubmit = !loading && username.trim().length > 0 && password.length > 0;
 
   const onSubmit = async () => {
     if (!canSubmit) return;
     setLoading(true);
     setError(null);
     try {
-      await login(phone, password);
+      await login(username, password);
       router.replace('/beranda');
     } catch (err) {
       setError(loginErrorMessage(err));
@@ -89,7 +89,7 @@ export default function LoginScreen() {
                     Masuk Akun Driver
                   </Text>
                   <Text className="font-body text-body-sm text-light-on-surface-variant">
-                    Gunakan nomor telepon yang terdaftar di Data Master.
+                    Gunakan username yang terdaftar di Data Master.
                   </Text>
                 </View>
 
@@ -103,18 +103,18 @@ export default function LoginScreen() {
                 ) : null}
 
                 <View className="gap-1.5">
-                  <Text className="font-label text-label-md text-navy-header">Nomor Telepon</Text>
+                  <Text className="font-label text-label-md text-navy-header">Username</Text>
                   <View className="min-h-11 flex-row items-center gap-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm">
-                    <Ionicons name="call-outline" size={18} color="#64748B" />
+                    <Ionicons name="person-outline" size={18} color="#64748B" />
                     <TextInput
-                      value={phone}
-                      onChangeText={setPhone}
-                      placeholder="Contoh: 081234567890"
+                      value={username}
+                      onChangeText={setUsername}
+                      placeholder="Masukkan username"
                       placeholderTextColor="#64748B"
-                      keyboardType="phone-pad"
-                      autoCapitalize="none"
-                      autoComplete="tel"
-                      accessibilityLabel="Nomor Telepon"
+                      keyboardType="default"
+                      autoCorrect={false}
+                      autoComplete="username"
+                      accessibilityLabel="Username"
                       className="w-full min-w-0 flex-1 border-0 bg-transparent p-0 font-body text-body-md text-light-on-surface"
                     />
                   </View>

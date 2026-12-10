@@ -11,7 +11,7 @@ export const meRoutes = new Elysia()
   .get('/me', async ({ user, status }) => {
     try {
       const [row] = await db
-        .select({ id: users.id, name: users.name, phone: users.phone, role: users.role })
+        .select({ id: users.id, name: users.name, username: users.username, role: users.role })
         .from(users)
         .where(eq(users.id, user.id));
       if (!row) return status(401, { code: 'UNAUTHORIZED' });

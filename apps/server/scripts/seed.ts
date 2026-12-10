@@ -5,25 +5,25 @@ import { eq } from 'drizzle-orm';
 import { db } from '../src/db';
 import { appConfig, users } from '../src/db/schema';
 
-const phone = process.env.SUPERADMIN_PHONE;
+const username = process.env.SUPERADMIN_USERNAME;
 const password = process.env.SUPERADMIN_PASSWORD;
-if (!phone || !password) {
-  throw new Error('SUPERADMIN_PHONE dan SUPERADMIN_PASSWORD wajib diisi.');
+if (!username || !password) {
+  throw new Error('SUPERADMIN_USERNAME dan SUPERADMIN_PASSWORD wajib diisi.');
 }
 
-const [existingUser] = await db.select().from(users).where(eq(users.phone, phone));
+const [existingUser] = await db.select().from(users).where(eq(users.username, username));
 if (existingUser) {
-  console.log(`superadmin ${phone} sudah ada, dilewati`);
+  console.log(`superadmin ${username} sudah ada, dilewati`);
 } else {
   await db.insert(users).values({
     id: randomUUID(),
     role: 'superadmin',
     name: 'Super Admin',
-    phone,
+    username,
     passwordHash: await hash(password, 10),
     active: true,
   });
-  console.log(`superadmin ${phone} dibuat`);
+  console.log(`superadmin ${username} dibuat`);
 }
 
 const [existingConfig] = await db.select().from(appConfig).where(eq(appConfig.id, '1'));

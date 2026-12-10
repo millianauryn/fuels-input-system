@@ -18,7 +18,7 @@ export const users = mysqlTable('users', {
   id: varchar('id', { length: 36 }).primaryKey(),
   role: varchar('role', { length: 16 }).$type<Role>().notNull(),
   name: varchar('name', { length: 255 }).notNull(),
-  phone: varchar('phone', { length: 32 }).notNull().unique(),
+  username: varchar('username', { length: 32 }).notNull().unique(),
   passwordHash: varchar('password_hash', { length: 255 }).notNull(),
   active: boolean('active').notNull().default(true),
   createdAt: datetime('created_at').notNull().$defaultFn(() => new Date()),

@@ -15,6 +15,13 @@
       "when": 1796706330282,
       "tag": "0001_ancient_doctor_octopus",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1796706630282,
+      "tag": "0002_username_for_login",
+      "breakpoints": true
     }
   ]
 }

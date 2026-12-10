@@ -23,7 +23,7 @@ export type VehicleRow = {
 export type DriverOption = {
   id: string;
   name: string;
-  phone: string;
+  username: string;
   role: string;
   active: boolean;
   createdAt: string;

@@ -5,14 +5,14 @@ import { safeErrorMessage } from '../src/log';
 describe('safeErrorMessage', () => {
   test('drops the params line with PII from DrizzleQueryError', () => {
     const err = new Error(
-      "Failed query: INSERT INTO `users` (`phone`, `password_hash`) VALUES (?, ?)\nparams: 'secret@x','hash'",
+      "Failed query: INSERT INTO `users` (`username`, `password_hash`) VALUES (?, ?)\nparams: 'secret@x','hash'",
     );
     err.name = 'DrizzleQueryError';
 
     const out = safeErrorMessage(err);
 
     expect(out).toBe(
-      'DrizzleQueryError: Failed query: INSERT INTO `users` (`phone`, `password_hash`) VALUES (?, ?)',
+      'DrizzleQueryError: Failed query: INSERT INTO `users` (`username`, `password_hash`) VALUES (?, ?)',
     );
     expect(out).not.toContain('params');
     expect(out).not.toContain('secret@x');

@@ -7,7 +7,7 @@ import { useAuth } from '../auth';
 function errorText(code: string): string {
   switch (code) {
     case 'WRONG_CREDENTIALS':
-      return 'Nomor HP atau kata sandi salah.';
+      return 'Username atau kata sandi salah.';
     case 'FORBIDDEN_ROLE':
       return 'Hanya super admin yang dapat mengakses dashboard.';
     case 'DB_ERROR':
@@ -22,7 +22,7 @@ function errorText(code: string): string {
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [phone, setPhone] = useState('');
+  const [username, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -34,7 +34,7 @@ export default function Login() {
     setSubmitting(true);
     setError(null);
     try {
-      await login(phone, password);
+      await login(username, password);
       navigate('/', { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? errorText(err.code) : errorText('UNKNOWN'));
@@ -118,7 +118,7 @@ export default function Login() {
           <form className="flex flex-col gap-gutter-md" onSubmit={handleSubmit} noValidate>
             <div className="flex flex-col gap-gutter-xs">
               <label htmlFor="login-phone" className="font-label text-label-md text-light-on-surface">
-                Nomor HP / Username
+                Username
               </label>
               <div className="relative flex items-center">
                 <span
@@ -129,12 +129,12 @@ export default function Login() {
                 </span>
                 <input
                   id="login-phone"
-                  name="phone"
+                  name="username"
                   type="text"
                   placeholder="0812-xxxx-xxxx"
                   autoComplete="username"
                   required
-                  value={phone}
+                  value={username}
                   onChange={(e) => setPhone(e.target.value)}
                   className="w-full pl-10 pr-3 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-light-secondary"
                 />
@@ -208,3 +208,4 @@ export default function Login() {
     </main>
   );
 }
+

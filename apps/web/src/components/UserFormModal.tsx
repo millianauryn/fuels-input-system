@@ -4,14 +4,14 @@ import { validateUserForm, userErrorMessage, type UserFormErrors, type UserFormV
 
 // Modal tambah/edit user: validasi client dulu, lalu POST/PATCH.
 // Edit tidak menampilkan hash; password kosong = tidak dikirim (tidak diubah).
-// Error server (PHONE_TAKEN dsb.) tampil inline; NETWORK_ERROR/DB_ERROR
+// Error server (USERNAME_TAKEN dsb.) tampil inline; NETWORK_ERROR/DB_ERROR
 // menambah tombol Coba Lagi yang mengulang submit.
 
-const EMPTY_FORM: UserFormValues = { name: '', phone: '', password: '', role: 'driver' };
+const EMPTY_FORM: UserFormValues = { name: '', username: '', password: '', role: 'driver' };
 
 const fromUser = (u: UserRow): UserFormValues => ({
   name: u.name,
-  phone: u.phone,
+  username: u.username,
   password: '',
   role: u.role,
 });
@@ -48,10 +48,10 @@ export default function UserFormModal({
     setSubmitting(true);
     setServerError(null);
     setServerCode(null);
-    // Phone di-trim (ruling Task 3); password dikirim mentah, tanpa trim.
+    // Username di-trim (ruling Task 3); password dikirim mentah, tanpa trim.
     const body: Record<string, unknown> = {
       name: form.name.trim(),
-      phone: form.phone.trim(),
+      username: form.username.trim(),
       role: form.role,
     };
     if (form.password !== '') body.password = form.password;
@@ -93,7 +93,7 @@ export default function UserFormModal({
               {user ? 'Edit User' : 'Tambah User Baru'}
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
-              No. HP dipakai untuk login aplikasi mobile dan dashboard web.
+              Username dipakai untuk login aplikasi mobile dan dashboard web.
             </p>
           </div>
           <button
@@ -138,17 +138,17 @@ export default function UserFormModal({
 
           <div className="flex flex-col gap-gutter-xs">
             <label htmlFor="user-phone" className="font-label text-label-md text-light-on-surface">
-              No. HP
+              Username
             </label>
             <input
               id="user-phone"
               type="text"
               inputMode="tel"
-              value={form.phone}
-              onChange={setField('phone')}
+              value={form.username}
+              onChange={setField('username')}
               className={MONO_INPUT_CLASS}
             />
-            <FieldError message={errors.phone} />
+            <FieldError message={errors.username} />
           </div>
 
           <div className="flex flex-col gap-gutter-xs">

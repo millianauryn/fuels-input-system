@@ -1,4 +1,4 @@
-// POST /auth/login — {phone, password} → {token, user}. Password tidak pernah
+// POST /auth/login — {username, password} → {token, user}. Password tidak pernah
 // dikembalikan; hash compared dengan bcryptjs.
 import { Elysia, t } from 'elysia';
 import { compare } from 'bcryptjs';
@@ -9,7 +9,7 @@ import { jwtPlugin } from '../plugins/auth';
 import { logError } from '../log';
 import { hitRateLimit } from '../rateLimit';
 
-// Batas percobaan login per (IP + telepon): 10 per 15 menit — anti brute force.
+// Batas percobaan login per (IP + username): 10 per 15 menit — anti brute force.
 const LOGIN_LIMIT = 10;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 
@@ -25,25 +25,26 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
   .post(
     '/login',
     async ({ body, jwt, status, request, server }) => {
-      const phone = body.phone.trim();
+      const username = body.username.trim();
       const ip = server?.requestIP(request)?.address ?? 'unknown';
-      if (!hitRateLimit(`login:${ip}:${phone}`, LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+      if (!hitRateLimit(`login:${ip}:${username}`, LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
         return status(429, { code: 'RATE_LIMITED' });
       }
       try {
-        const [row] = await db.select().from(users).where(eq(users.phone, phone));
+        const [row] = await db.select().from(users).where(eq(users.username, username));
         // User nonaktif ditolak dengan kode yang sama dengan password salah.
         if (!row || !row.active || !(await compare(body.password, row.passwordHash))) {
           return status(401, { code: 'WRONG_CREDENTIALS' });
         }
         return {
           token: await jwt.sign({ id: row.id, role: row.role }),
-          user: { id: row.id, name: row.name, phone: row.phone, role: row.role },
+          user: { id: row.id, name: row.name, username: row.username, role: row.role },
         };
       } catch (err) {
         logError('auth', err);
         return status(500, { code: 'DB_ERROR' });
       }
     },
-    { body: t.Object({ phone: t.String(), password: t.String() }) },
+    { body: t.Object({ username: t.String(), password: t.String() }) },
   );
+

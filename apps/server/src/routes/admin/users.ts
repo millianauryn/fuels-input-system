@@ -20,7 +20,7 @@ const isRole = (value: string): value is Role => ROLES.includes(value as Role);
 const publicUser = {
   id: users.id,
   name: users.name,
-  phone: users.phone,
+  username: users.username,
   role: users.role,
   active: users.active,
   createdAt: users.createdAt,
@@ -53,9 +53,9 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
     '/',
     async ({ user, body, set }) => {
       const name = body.name;
-      const phone = body.phone.trim();
+      const username = body.username.trim();
       const role = body.role;
-      if (!name.trim() || !phone || !body.password || !isRole(role)) {
+      if (!name.trim() || !username || !body.password || !isRole(role)) {
         set.status = 422;
         return { code: 'VALIDATION_ERROR' };
       }
@@ -65,8 +65,8 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
           const [existing] = await tx
             .select({ id: users.id })
             .from(users)
-            .where(eq(users.phone, phone));
-          if (existing) return { http: 422, body: { code: 'PHONE_TAKEN' } };
+            .where(eq(users.username, username));
+          if (existing) return { http: 422, body: { code: 'USERNAME_TAKEN' } };
           if (body.password.length < 6) return { http: 422, body: { code: 'VALIDATION_ERROR' } };
           const passwordHash = await hash(body.password, 10);
 
@@ -75,7 +75,7 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
             id,
             role,
             name,
-            phone,
+            username,
             passwordHash,
             active: true,
           });
@@ -87,7 +87,7 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
             'create',
             {
               name: { before: null, after: name },
-              phone: { before: null, after: phone },
+              username: { before: null, after: username },
               role: { before: null, after: role },
               active: { before: null, after: true },
               // Nilai/hash password tidak pernah dicatat.
@@ -101,9 +101,9 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
         set.status = outcome.http;
         return outcome.body;
       } catch (err) {
-        if (isDuplicate(err, 'phone')) {
+        if (isDuplicate(err, 'username')) {
           set.status = 422;
-          return { code: 'PHONE_TAKEN' };
+          return { code: 'USERNAME_TAKEN' };
         }
         logError('admin/users', err);
         set.status = 500;
@@ -113,7 +113,7 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
     {
       body: t.Object({
         name: t.String(),
-        phone: t.String(),
+        username: t.String(),
         password: t.String(),
         role: t.String(),
       }),
@@ -122,13 +122,13 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
   .patch(
     '/:id',
     async ({ user, params, body, set }) => {
-      const phone = body.phone?.trim();
+      const username = body.username?.trim();
       const role = body.role;
       if (body.name !== undefined && !body.name.trim()) {
         set.status = 422;
         return { code: 'VALIDATION_ERROR' };
       }
-      if (phone !== undefined && !phone) {
+      if (username !== undefined && !username) {
         set.status = 422;
         return { code: 'VALIDATION_ERROR' };
       }
@@ -165,18 +165,18 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
             .for('update');
           if (!row) return { http: 404, body: { code: 'NOT_FOUND' } };
 
-          if (phone !== undefined && phone !== row.phone) {
+          if (username !== undefined && username !== row.username) {
             const [taken] = await tx
               .select({ id: users.id })
               .from(users)
-              .where(eq(users.phone, phone));
-            if (taken) return { http: 422, body: { code: 'PHONE_TAKEN' } };
+              .where(eq(users.username, username));
+            if (taken) return { http: 422, body: { code: 'USERNAME_TAKEN' } };
           }
 
           const changes: Record<string, { before: unknown; after: unknown }> = {};
           const updates: {
             name?: string;
-            phone?: string;
+            username?: string;
             role?: Role;
             active?: boolean;
             passwordHash?: string;
@@ -185,9 +185,9 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
             updates.name = body.name;
             changes.name = { before: row.name, after: body.name };
           }
-          if (phone !== undefined && phone !== row.phone) {
-            updates.phone = phone;
-            changes.phone = { before: row.phone, after: phone };
+          if (username !== undefined && username !== row.username) {
+            updates.username = username;
+            changes.username = { before: row.username, after: username };
           }
           if (role !== undefined && role !== row.role) {
             updates.role = role;
@@ -215,9 +215,9 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
         set.status = outcome.http;
         return outcome.body;
       } catch (err) {
-        if (isDuplicate(err, 'phone')) {
+        if (isDuplicate(err, 'username')) {
           set.status = 422;
-          return { code: 'PHONE_TAKEN' };
+          return { code: 'USERNAME_TAKEN' };
         }
         logError('admin/users', err);
         set.status = 500;
@@ -227,7 +227,7 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
     {
       body: t.Object({
         name: t.Optional(t.String()),
-        phone: t.Optional(t.String()),
+        username: t.Optional(t.String()),
         role: t.Optional(t.String()),
         active: t.Optional(t.Boolean()),
         password: t.Optional(t.String()),

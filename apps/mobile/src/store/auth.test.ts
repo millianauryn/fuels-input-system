@@ -8,7 +8,7 @@ const AUTH_KEY = 'catat-bbm-auth';
 const user = {
   id: 'u1',
   name: 'Budi Santoso',
-  phone: '081200000001',
+  username: '081200000001',
   role: 'driver' as const,
 };
 
@@ -88,7 +88,7 @@ beforeEach(() => {
 });
 
 describe('auth store', () => {
-  it('login success sets token, user, vehicle; trims phone; /me runs with token', async () => {
+  it('login success sets token, user, vehicle; trims username; /me runs with token', async () => {
     const store = createAuthStore(memoryBackend);
     const atMe: { token: string | null } = { token: null };
 
@@ -109,7 +109,7 @@ describe('auth store', () => {
     expect(calls.map((c) => c.path)).toEqual(['/auth/login', '/me']);
     expect(calls[0]?.init).toMatchObject({
       method: 'POST',
-      body: { phone: '081200000001', password: 'rahasia' },
+      body: { username: '081200000001', password: 'rahasia' },
     });
     expect(atMe.token).toBe('tok-1');
   });

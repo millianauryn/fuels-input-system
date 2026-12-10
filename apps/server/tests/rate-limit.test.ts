@@ -54,19 +54,19 @@ describe('login rate limit', () => {
       id: DRIVER_ID,
       role: 'driver',
       name: `Rate ${RUN}`,
-      phone: DRIVER_PHONE,
+      username: DRIVER_PHONE,
       passwordHash: await hash(PASSWORD, 10),
       active: true,
     });
   });
 
-  test('POST /auth/login → 429 RATE_LIMITED setelah batas percobaan per telepon', async () => {
+  test('POST /auth/login → 429 RATE_LIMITED setelah batas percobaan per username', async () => {
     const login = () =>
       app.handle(
         new Request('http://localhost/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: DRIVER_PHONE, password: 'salah-password' }),
+          body: JSON.stringify({ username: DRIVER_PHONE, password: 'salah-password' }),
         }),
       );
 
@@ -85,11 +85,11 @@ describe('login rate limit', () => {
       new Request('http://localhost/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: ` ${DRIVER_PHONE} `, password: PASSWORD }), // trim
+        body: JSON.stringify({ username: ` ${DRIVER_PHONE} `, password: PASSWORD }), // trim
       }),
     );
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ user: { phone: DRIVER_PHONE, role: 'driver' } });
+    expect(await res.json()).toMatchObject({ user: { username: DRIVER_PHONE, role: 'driver' } });
   });
 });
 
@@ -101,7 +101,7 @@ describe('profile-code rate limit', () => {
       id: DRIVER_ID,
       role: 'driver',
       name: `Rate ${RUN}`,
-      phone: DRIVER_PHONE,
+      username: DRIVER_PHONE,
       passwordHash: await hash(PASSWORD, 10),
       active: true,
     });
@@ -112,7 +112,7 @@ describe('profile-code rate limit', () => {
       new Request('http://localhost/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: DRIVER_PHONE, password: PASSWORD }),
+        body: JSON.stringify({ username: DRIVER_PHONE, password: PASSWORD }),
       }),
     );
     expect(login.status).toBe(200);
@@ -141,7 +141,7 @@ describe('profile-code rate limit', () => {
 
 describe('admin password policy', () => {
   // superadmin token diambil dari login admin (seed env). Hanya jalan kalau env ada.
-  const ADMIN_PHONE = process.env.SUPERADMIN_PHONE ?? '';
+  const ADMIN_PHONE = process.env.SUPERADMIN_USERNAME ?? '';
   const ADMIN_PASSWORD = process.env.SUPERADMIN_PASSWORD ?? '';
   let token = '';
   let createdId = '';
@@ -153,7 +153,7 @@ describe('admin password policy', () => {
         new Request('http://localhost/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: ADMIN_PHONE, password: ADMIN_PASSWORD }),
+          body: JSON.stringify({ username: ADMIN_PHONE, password: ADMIN_PASSWORD }),
         }),
       );
       if (res.status === 200) token = ((await res.json()) as { token: string }).token;
@@ -166,15 +166,16 @@ describe('admin password policy', () => {
 
   test('POST /admin/users menolak password < 6 karakter → VALIDATION_ERROR', async () => {
     if (!token) return; // env admin tak tersedia; skip
-    const phone = `+6288888${RUN}`;
+    const username = `+6288888${RUN}`;
     const res = await app.handle(
       new Request('http://localhost/admin/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ name: 'Short', phone, password: '12345', role: 'driver' }),
+        body: JSON.stringify({ name: 'Short', username, password: '12345', role: 'driver' }),
       }),
     );
     expect(res.status).toBe(422);
     expect(await res.json()).toEqual({ code: 'VALIDATION_ERROR' });
   });
 });
+

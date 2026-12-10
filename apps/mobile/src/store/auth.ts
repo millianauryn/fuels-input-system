@@ -10,7 +10,7 @@ export const AUTH_STORAGE_KEY = 'catat-bbm-auth';
 export type AuthUser = {
   id: string;
   name: string;
-  phone: string;
+  username: string;
   role: 'superadmin' | 'driver';
 };
 
@@ -39,7 +39,7 @@ export type AuthState = {
   vehicle: VehicleCard | null;
   hydrated: boolean;
   error: string | null;
-  login: (phone: string, password: string) => Promise<void>;
+  login: (username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   hydrate: () => Promise<void>;
   /** Segarkan kartu kendaraan dari GET /me tanpa menimpa field yang tidak dikirim. */
@@ -56,12 +56,12 @@ export function createAuthStore(backend: StorageBackend = secureStoreBackend) {
         hydrated: false,
         error: null,
 
-        login: async (phone, password) => {
+        login: async (username, password) => {
           set({ error: null });
           try {
             const session = await apiFetch<LoginResponse>('/auth/login', {
               method: 'POST',
-              body: { phone: phone.trim(), password },
+              body: { username: username.trim(), password },
             });
             // Token harus sudah di store sebelum /me agar bearer terkirim.
             set({ token: session.token, user: session.user });

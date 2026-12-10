@@ -3,7 +3,7 @@ import { validateUserForm, userErrorMessage, type UserFormValues } from './user'
 
 const VALID: UserFormValues = {
   name: 'Budi Santoso',
-  phone: '0812-3456-7890',
+  username: '0812-3456-7890',
   password: 'rahasia123',
   role: 'driver',
 };
@@ -15,16 +15,16 @@ describe('validateUserForm', () => {
   });
 
   test('field wajib kosong (create) → error per field', () => {
-    const errors = validateUserForm({ ...VALID, name: '', phone: '', password: '' }, true);
+    const errors = validateUserForm({ ...VALID, name: '', username: '', password: '' }, true);
     expect(errors.name).toBe('Nama wajib diisi.');
-    expect(errors.phone).toBe('No. HP wajib diisi.');
+    expect(errors.username).toBe('Username wajib diisi.');
     expect(errors.password).toBe('Kata sandi wajib diisi.');
   });
 
   test('spasi saja dihitung kosong (trim dulu)', () => {
-    const errors = validateUserForm({ ...VALID, name: '   ', phone: ' ' }, true);
+    const errors = validateUserForm({ ...VALID, name: '   ', username: ' ' }, true);
     expect(errors.name).toBe('Nama wajib diisi.');
-    expect(errors.phone).toBe('No. HP wajib diisi.');
+    expect(errors.username).toBe('Username wajib diisi.');
   });
 
   test('password minimal 6 karakter', () => {
@@ -53,7 +53,7 @@ describe('validateUserForm', () => {
 
 describe('userErrorMessage', () => {
   test('pemetaan kode error server → teks Indonesia', () => {
-    expect(userErrorMessage('PHONE_TAKEN')).toBe('No. HP sudah terdaftar.');
+    expect(userErrorMessage('USERNAME_TAKEN')).toBe('Username sudah terdaftar.');
     expect(userErrorMessage('VALIDATION_ERROR')).toBe('Periksa kembali isian.');
     expect(userErrorMessage('NETWORK_ERROR')).toBe('Tidak dapat terhubung ke server. Periksa koneksi Anda.');
     expect(userErrorMessage('DB_ERROR')).toBe('Terjadi kesalahan pada server. Coba beberapa saat lagi.');

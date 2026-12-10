@@ -70,8 +70,8 @@ catat-bbm/
 ## Model Data (MariaDB, Drizzle)
 
 **users**
-- id (uuid), role (`superadmin` | `driver`), name, phone (unique), password_hash, active (bool), created_at, updated_at
-- Login: phone + password. Driver: no email, no reset flow versi pertama (super admin reset password lewat web).
+- id (uuid), role (`superadmin` | `driver`), name, username (unique), password_hash, active (bool), created_at, updated_at
+- Login: username + password. Driver: no email, no reset flow versi pertama (super admin reset password lewat web).
 
 **vehicles**
 - id (uuid), plate_number (unique), brand, year, chassis_number, vehicle_type, transmission (`manual` | `matic`), notes, initial_km (km odometer saat kendaraan didaftarkan — diisi super admin, menjadi KM awal pengisian pertama), driver_id (FK users, nullable — kendaraan bisa belum punya driver), active (bool), created_at, updated_at
@@ -115,7 +115,7 @@ catat-bbm/
 ## Layar
 
 **Mobile (dari Stitch `Catat BBM`, 5 layar):**
-1. Masuk akun driver — login phone + password.
+1. Masuk akun driver — login username + password.
 2. Beranda — ringkasan pengisian terakhir, mobil yang ditugaskan, status sinkron.
 3. Input pengisian BBM — form seperti dijelaskan di Goals, banner hitung jarak live.
 4. Detail pengisian BBM — lihat record + foto.
@@ -134,7 +134,7 @@ Grafik dashboard: versi pertama hanya KPI + tabel (tanpa library chart). Library
 ## API Surface (sketsa)
 
 ```
-POST   /auth/login                    {phone, password} -> {token, user}
+POST   /auth/login                    {username, password} -> {token, user}
 GET    /me                            -> user + kendaraan yang ditugaskan
 GET    /vehicles/:id/last-refuel     -> {km_end} (untuk KM awal saat fresh install)
 POST   /refuels                      (JSON record; idempoten by id)
@@ -167,7 +167,7 @@ Menyertai non-goals: tidak pakai EAS Update/Expo account — OTA self-hosted di 
 
 ## Seed
 
-Super admin pertama dibuat lewat skrip seed (`bun run seed`) dengan phone+password dari env. Super admin membuat driver dan kendaraan dari web.
+Super admin pertama dibuat lewat skrip seed (`bun run seed`) dengan username+password dari env. Super admin membuat driver dan kendaraan dari web.
 
 ## Yang Diserahkan ke Builder
 

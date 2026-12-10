@@ -32,7 +32,7 @@ hanya jika ingin build APK.
    cp .env.example .env
    ```
 
-   `DATABASE_URL`, `JWT_SECRET`, `SUPERADMIN_PHONE`, dan `SUPERADMIN_PASSWORD` wajib.
+   `DATABASE_URL`, `JWT_SECRET`, `SUPERADMIN_USERNAME`, dan `SUPERADMIN_PASSWORD` wajib.
    Superadmin pertama dibuat dari `SUPERADMIN_*` saat seed.
 
 3. Jalankan MariaDB dev (sekali saja):
@@ -151,7 +151,7 @@ jadi tidak bentrok dengan MariaDB dev di 3306.
 
 ```sh
 cp .env.example .env
-# isi JWT_SECRET, SUPERADMIN_PHONE, SUPERADMIN_PASSWORD
+# isi JWT_SECRET, SUPERADMIN_USERNAME, SUPERADMIN_PASSWORD
 # opsional: MARIADB_ROOT_PASSWORD (default root)
 mkdir -p uploads/apk uploads/ota
 docker compose up -d --build

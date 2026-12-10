@@ -19,7 +19,7 @@ const DRIVER_B = randomUUID();
 const PHONE_B = `+6286667${RUN}`;
 const VEHICLE = randomUUID();
 const PLATE = `B 6666 ${RUN}`;
-const SUPERADMIN_PHONE = process.env.SUPERADMIN_PHONE ?? '';
+const SUPERADMIN_USERNAME = process.env.SUPERADMIN_USERNAME ?? '';
 const SUPERADMIN_PASSWORD = process.env.SUPERADMIN_PASSWORD ?? '';
 
 // Folder uploads/ di root repo (di-gitignore).
@@ -68,7 +68,7 @@ beforeAll(async () => {
       id: DRIVER,
       role: 'driver',
       name: 'Files Driver',
-      phone: PHONE,
+      username: PHONE,
       passwordHash: await hash(PASSWORD, 10),
       active: true,
     },
@@ -76,7 +76,7 @@ beforeAll(async () => {
       id: DRIVER_B,
       role: 'driver',
       name: 'Files Driver B',
-      phone: PHONE_B,
+      username: PHONE_B,
       passwordHash: await hash(PASSWORD, 10),
       active: true,
     },
@@ -107,12 +107,12 @@ beforeAll(async () => {
     refuelAt: new Date(Date.now() - 40 * 86_400_000),
   });
 
-  const login = async (phone: string, password: string) => {
+  const login = async (username: string, password: string) => {
     const res = await app.handle(
       new Request('http://localhost/auth/login', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ phone, password }),
+        body: JSON.stringify({ username, password }),
       }),
     );
     expect(res.status).toBe(200);
@@ -120,7 +120,7 @@ beforeAll(async () => {
   };
   token = await login(PHONE, PASSWORD);
   tokenB = await login(PHONE_B, PASSWORD);
-  tokenAdmin = await login(SUPERADMIN_PHONE, SUPERADMIN_PASSWORD);
+  tokenAdmin = await login(SUPERADMIN_USERNAME, SUPERADMIN_PASSWORD);
 
   await mkdir(resolve(UPLOADS, 'refuels', REFUEL_ID), { recursive: true });
   await writeFile(RECEIPT, RECEIPT_BYTES);
