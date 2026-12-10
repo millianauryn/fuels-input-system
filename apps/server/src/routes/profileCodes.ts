@@ -6,8 +6,13 @@ import { db } from '../db';
 import { profileEditCodes, vehicles } from '../db/schema';
 import { authPlugin } from '../plugins/auth';
 import { logError } from '../log';
+import { hitRateLimit } from '../rateLimit';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Batas percobaan kode edit profil per (driver + kendaraan): 5 per 15 menit — anti kode brute force.
+const CODE_LIMIT = 5;
+const CODE_WINDOW_MS = 15 * 60 * 1000;
 
 const isValidateBody = (body: unknown): body is { code: string; vehicleId: string } => {
   const b = body as { code?: unknown; vehicleId?: unknown } | null;
@@ -31,6 +36,10 @@ export const profileCodeRoutes = new Elysia()
     if (!isValidateBody(body)) {
       set.status = 422;
       return { code: 'VALIDATION_ERROR' };
+    }
+    if (!hitRateLimit(`profile-code:${user.id}:${body.vehicleId}`, CODE_LIMIT, CODE_WINDOW_MS)) {
+      set.status = 429;
+      return { code: 'RATE_LIMITED' };
     }
 
     try {

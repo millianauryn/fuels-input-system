@@ -7,6 +7,11 @@ import { db } from '../db';
 import { users } from '../db/schema';
 import { jwtPlugin } from '../plugins/auth';
 import { logError } from '../log';
+import { hitRateLimit } from '../rateLimit';
+
+// Batas percobaan login per (IP + telepon): 10 per 15 menit — anti brute force.
+const LOGIN_LIMIT = 10;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 
 export const authRoutes = new Elysia({ prefix: '/auth' })
   .use(jwtPlugin)
@@ -19,9 +24,14 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
   })
   .post(
     '/login',
-    async ({ body, jwt, status }) => {
+    async ({ body, jwt, status, request, server }) => {
+      const phone = body.phone.trim();
+      const ip = server?.requestIP(request)?.address ?? 'unknown';
+      if (!hitRateLimit(`login:${ip}:${phone}`, LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+        return status(429, { code: 'RATE_LIMITED' });
+      }
       try {
-        const [row] = await db.select().from(users).where(eq(users.phone, body.phone));
+        const [row] = await db.select().from(users).where(eq(users.phone, phone));
         // User nonaktif ditolak dengan kode yang sama dengan password salah.
         if (!row || !row.active || !(await compare(body.password, row.passwordHash))) {
           return status(401, { code: 'WRONG_CREDENTIALS' });

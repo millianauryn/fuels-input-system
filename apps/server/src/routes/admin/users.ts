@@ -59,7 +59,6 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
         set.status = 422;
         return { code: 'VALIDATION_ERROR' };
       }
-      const passwordHash = await hash(body.password, 10);
 
       try {
         const outcome = await db.transaction(async (tx) => {
@@ -68,6 +67,8 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
             .from(users)
             .where(eq(users.phone, phone));
           if (existing) return { http: 422, body: { code: 'PHONE_TAKEN' } };
+          if (body.password.length < 6) return { http: 422, body: { code: 'VALIDATION_ERROR' } };
+          const passwordHash = await hash(body.password, 10);
 
           const id = randomUUID();
           await tx.insert(users).values({
@@ -148,7 +149,7 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
       }
       let passwordHash: string | undefined;
       if (body.password !== undefined) {
-        if (!body.password) {
+        if (!body.password || body.password.length < 6) {
           set.status = 422;
           return { code: 'VALIDATION_ERROR' };
         }
