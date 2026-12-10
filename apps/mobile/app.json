@@ -44,7 +44,8 @@
           "photosPermission": "Akses galeri untuk memilih foto odometer dan struk.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "./plugins/withReleaseSigning"
     ],
     "experiments": {
       "typedRoutes": true,
