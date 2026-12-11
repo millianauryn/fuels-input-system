@@ -154,9 +154,14 @@ export default function InputScreen() {
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
+        >
           <View className="flex flex-col gap-gutter-lg px-page-margin pb-gutter-xl pt-gutter-lg">
             {!vehicle ? (
               <View className="flex flex-row items-center gap-gutter-sm rounded-md border border-amber-border bg-amber-tint p-gutter-md">

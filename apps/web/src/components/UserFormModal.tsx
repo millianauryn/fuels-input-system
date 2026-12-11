@@ -85,9 +85,9 @@ export default function UserFormModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="user-form-title"
-        className="w-full max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-xl flex flex-col max-h-[90vh]"
+        className="w-full max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-xl flex flex-col max-h-[calc(100dvh-2rem)]"
       >
-        <header className="flex items-start justify-between gap-gutter-md px-6 py-4 border-b border-light-outline-variant">
+        <header className="shrink-0 flex items-start justify-between gap-gutter-md px-6 py-4 border-b border-light-outline-variant">
           <div>
             <h2 id="user-form-title" className="font-headline text-headline-sm text-light-on-surface">
               {user ? 'Edit User' : 'Tambah User Baru'}
@@ -127,7 +127,7 @@ export default function UserFormModal({
           </div>
         )}
 
-        <form id="user-form" onSubmit={handleSubmit} noValidate className="p-6 overflow-y-auto grid grid-cols-1 gap-gutter-md">
+        <form id="user-form" onSubmit={handleSubmit} noValidate className="min-h-0 flex-1 overscroll-contain p-6 overflow-y-auto grid grid-cols-1 gap-gutter-md scroll-p-4">
           <div className="flex flex-col gap-gutter-xs">
             <label htmlFor="user-name" className="font-label text-label-md text-light-on-surface">
               Nama
@@ -179,7 +179,7 @@ export default function UserFormModal({
           </div>
         </form>
 
-        <footer className="flex items-center justify-end gap-gutter-sm px-6 py-4 bg-light-surface-container-low border-t border-light-outline-variant rounded-b-md">
+        <footer className="shrink-0 flex items-center justify-end gap-gutter-sm px-6 py-4 bg-light-surface-container-low border-t border-light-outline-variant rounded-b-md">
           <button
             type="button"
             onClick={onClose}

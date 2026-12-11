@@ -51,7 +51,7 @@ export default function Layout() {
   };
 
   return (
-    <div className="flex min-h-screen bg-workspace-slate font-body text-light-on-surface antialiased">
+    <div className="flex min-h-dvh bg-workspace-slate font-body text-light-on-surface antialiased">
       {/* Sidebar navy statis 256px (per Stitch ringkasan_armada). */}
       <aside className="w-64 shrink-0 bg-sidebar-navy text-on-sidebar-navy flex flex-col justify-between">
         <div>

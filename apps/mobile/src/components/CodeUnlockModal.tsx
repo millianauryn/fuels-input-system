@@ -8,6 +8,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   Text,
   TextInput,
   View,
@@ -85,10 +86,16 @@ export default function CodeUnlockModal({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <KeyboardAvoidingView
-        className="flex-1 items-center justify-center bg-navy-header/60 p-page-margin"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        className="flex-1 bg-navy-header/60 p-page-margin"
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <View className="w-full max-w-sm flex-col gap-gutter-lg rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl shadow-lg">
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: 24 }}
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
+        >
+          <View className="w-full max-w-sm flex-col gap-gutter-lg rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl shadow-lg">
           <View className="flex-col items-center gap-gutter-sm">
             <View className="flex h-11 w-11 items-center justify-center rounded-full border border-amber-border bg-amber-tint">
               <Ionicons name="shield-checkmark" size={22} color="#92400E" />
@@ -146,7 +153,8 @@ export default function CodeUnlockModal({
               <Text className="font-label text-label-md text-light-on-primary">Buka Kunci</Text>
             </Pressable>
           </View>
-        </View>
+          </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
   );

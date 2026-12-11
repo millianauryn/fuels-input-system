@@ -44,7 +44,7 @@ export default function Login() {
   };
 
   return (
-    <main className="min-h-screen flex flex-col lg:flex-row bg-light-surface font-body text-light-on-surface antialiased">
+    <main className="min-h-dvh overflow-y-auto scroll-p-4 flex flex-col lg:flex-row bg-light-surface font-body text-light-on-surface antialiased">
       {/* Panel kiri: branding navy (per Stitch masuk_ke_dashboard). */}
       <section
         aria-label="Informasi Platform FleetFuel Monitor"
