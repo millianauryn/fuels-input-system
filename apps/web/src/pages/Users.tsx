@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ApiError, apiFetch } from '../api';
 import { useAuth } from '../auth';
+import DriverCreateModal from '../components/DriverCreateModal';
 import ErrorState from '../components/ErrorState';
 import { PageShell } from '../components/Layout';
 import UserFormModal from '../components/UserFormModal';
@@ -36,6 +37,7 @@ export default function Users() {
   const { data, error, loading, refetch } = useApi<UserRow[]>(() => apiFetch<UserRow[]>('/admin/users'), []);
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
   const [formUser, setFormUser] = useState<UserRow | null | undefined>(undefined);
+  const [showDriverModal, setShowDriverModal] = useState(false);
   // undefined = modal tertutup; null = tambah; UserRow = edit.
   const [deactivateTarget, setDeactivateTarget] = useState<UserRow | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -85,13 +87,22 @@ export default function Users() {
               Menampilkan <span className="font-semibold text-light-on-surface tabular-nums">{filtered.length}</span>{' '}
               user
             </p>
-            <button
-              type="button"
-              onClick={() => setFormUser(null)}
-              className="inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-emerald text-on-emerald hover:bg-emerald-container hover:text-on-emerald-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary transition-colors duration-state-change shrink-0"
-            >
-              <span className="font-label text-label-lg whitespace-nowrap">+ Tambah User</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              <button
+                type="button"
+                onClick={() => setShowDriverModal(true)}
+                className="inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-emerald text-on-emerald hover:bg-emerald-container hover:text-on-emerald-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary transition-colors duration-state-change shrink-0"
+              >
+                <span className="font-label text-label-lg whitespace-nowrap">+ Tambah Driver</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFormUser(null)}
+                className="inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary transition-colors duration-state-change shrink-0"
+              >
+                <span className="font-label text-label-lg whitespace-nowrap">+ Tambah User / Super Admin</span>
+              </button>
+            </div>
           </div>
 
           <div role="tablist" aria-label="Filter Role" className="flex flex-wrap items-center gap-gutter-sm">
@@ -227,6 +238,16 @@ export default function Users() {
             </div>
           </section>
         </>
+      )}
+
+      {showDriverModal && (
+        <DriverCreateModal
+          onClose={() => setShowDriverModal(false)}
+          onSaved={() => {
+            refetch();
+            setShowDriverModal(false);
+          }}
+        />
       )}
 
       {formUser !== undefined && (
