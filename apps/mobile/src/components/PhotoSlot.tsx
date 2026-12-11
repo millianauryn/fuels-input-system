@@ -61,8 +61,13 @@ export default function PhotoSlot({ label, hint, value, onPick, disabled }: Phot
 
       {value ? (
         <View className="flex flex-row items-center gap-gutter-md rounded border border-dashed border-emerald-brand bg-light-surface-container-low p-gutter-sm">
-          <View className="h-16 w-16 overflow-hidden rounded-sm border border-light-outline-variant">
-            <Image source={{ uri: value }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+          <View className="h-24 w-32 overflow-hidden rounded-sm border border-light-outline-variant">
+            <Image
+              source={{ uri: value }}
+              style={{ width: '100%', height: '100%' }}
+              resizeMode="contain"
+              accessibilityLabel={label}
+            />
           </View>
           <View className="flex-1 flex flex-col gap-0.5">
             <Text className="font-label text-label-md text-navy-header" numberOfLines={1}>
