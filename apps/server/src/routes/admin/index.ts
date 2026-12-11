@@ -3,6 +3,7 @@
 import { Elysia } from 'elysia';
 import { adminAppConfigRoutes } from './appConfig';
 import { adminAuditLogRoutes } from './auditLogs';
+import { adminDriverRoutes } from './drivers';
 import { adminOverviewRoutes } from './overview';
 import { adminProfileCodeRoutes } from './profileCodes';
 import { adminRefuelRoutes } from './refuels';
@@ -11,6 +12,7 @@ import { adminVehicleRoutes } from './vehicles';
 
 export const adminRoutes = new Elysia({ prefix: '/admin' })
   .use(adminUserRoutes)
+  .use(adminDriverRoutes)
   .use(adminVehicleRoutes)
   .use(adminOverviewRoutes)
   .use(adminAuditLogRoutes)
