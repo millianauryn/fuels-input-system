@@ -117,7 +117,7 @@ export function createAutoRestart(command, args = [], options = {}) {
   }
 
   function scheduleRestart(reason, delay = restartDelayMs) {
-    if (shuttingDown) return;
+    if (shuttingDown || restarting) return;
     clearTimeout(restartTimer);
     restartTimer = setTimeout(() => void restart(reason), delay);
   }
