@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -10,6 +10,7 @@ import {
   Text,
   TextInput,
   View,
+  type TextInputInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError } from '../../src/api/client';
@@ -32,8 +33,10 @@ function loginErrorMessage(err: unknown): string {
 export default function LoginScreen() {
   const router = useRouter();
   const login = useAuthStore((s) => s.login);
+  const passwordRef = useRef<TextInputInstance>(null);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -119,6 +122,9 @@ export default function LoginScreen() {
                       autoCorrect={false}
                       autoComplete="username"
                       accessibilityLabel="Username"
+                      returnKeyType="next"
+                      blurOnSubmit={false}
+                      onSubmitEditing={() => passwordRef.current?.focus()}
                       className="w-full min-w-0 flex-1 border-0 bg-transparent p-0 font-body text-body-md text-light-on-surface"
                     />
                   </View>
@@ -129,17 +135,32 @@ export default function LoginScreen() {
                   <View className="min-h-11 flex-row items-center gap-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm">
                     <Ionicons name="lock-closed-outline" size={18} color="#64748B" />
                     <TextInput
+                      ref={passwordRef}
                       value={password}
                       onChangeText={setPassword}
                       placeholder="Masukkan kata sandi"
                       placeholderTextColor="#64748B"
-                      secureTextEntry
+                      secureTextEntry={!showPassword}
                       autoCapitalize="none"
                       autoComplete="current-password"
                       accessibilityLabel="Kata Sandi"
+                      returnKeyType="done"
                       onSubmitEditing={onSubmit}
                       className="w-full min-w-0 flex-1 border-0 bg-transparent p-0 font-body text-body-md text-light-on-surface"
                     />
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                      hitSlop={8}
+                      onPress={() => setShowPassword((value) => !value)}
+                      className="active:opacity-60"
+                    >
+                      <Ionicons
+                        name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                        size={20}
+                        color="#64748B"
+                      />
+                    </Pressable>
                   </View>
                 </View>
 
