@@ -1,7 +1,7 @@
 // Logika gerbang pembaruan murni: tanpa React Native/native module, bisa diuji di bun.
 /// <reference types="bun-types" />
 import { describe, expect, it } from 'bun:test';
-import { nativeVersionOf, needsForcedUpdate, versionFromSources, type AppConfig } from './gate';
+import { nativeVersionOf, needsForcedUpdate, needsNativeUpdate, versionFromSources, type AppConfig } from './gate';
 
 const cfg = (minNativeVersion: number): AppConfig => ({
   minNativeVersion,
@@ -22,6 +22,14 @@ describe('needsForcedUpdate', () => {
 
   it('never blocks when the minimum is 0', () => {
     expect(needsForcedUpdate(1, cfg(0))).toBe(false);
+  });
+});
+
+describe('needsNativeUpdate', () => {
+  it('offers update when a newer native build exists without forcing it', () => {
+    expect(needsNativeUpdate(1, { ...cfg(1), latestNativeVersion: 2 })).toBe(true);
+    expect(needsNativeUpdate(2, { ...cfg(1), latestNativeVersion: 2 })).toBe(false);
+    expect(needsNativeUpdate(3, { ...cfg(1), latestNativeVersion: 2 })).toBe(false);
   });
 });
 

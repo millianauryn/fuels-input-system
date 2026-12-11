@@ -56,12 +56,14 @@ export default function LoginScreen() {
   return (
     <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-light-background">
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}
         className="flex-1"
       >
         <ScrollView
           contentContainerStyle={{ flexGrow: 1 }}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
           className="px-page-margin py-gutter-lg"
         >
           <View className="flex-1 gap-gutter-xl">
@@ -108,10 +110,11 @@ export default function LoginScreen() {
                     <Ionicons name="person-outline" size={18} color="#64748B" />
                     <TextInput
                       value={username}
-                      onChangeText={setUsername}
+                      onChangeText={(value) => setUsername(value.toUpperCase())}
                       placeholder="Masukkan username"
                       placeholderTextColor="#64748B"
                       keyboardType="default"
+                      autoCapitalize="characters"
                       autoCorrect={false}
                       autoComplete="username"
                       accessibilityLabel="Username"

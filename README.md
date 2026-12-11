@@ -75,6 +75,26 @@ hanya jika ingin build APK.
    `http://10.0.2.2:3000`, iOS simulator `http://localhost:3000`, atau IP LAN
    mesin ini untuk perangkat fisik.
 
+
+### Buat akun web → masuk di mobile
+
+1. Superadmin login di dashboard web, buka **Manajemen Driver**, pilih
+   **+ Tambah User**. Isi `name`, `username`, `password`, role `driver`, dan
+   simpan. Password minimal 6 karakter. `username` tidak pakai nomor telepon;
+   `password` **tidak** pernah ditampilkan di web/mobile.
+2. Opsional: buka **Data Master Kendaraan**, buat kendaraan dan assign ke
+   `driverId` user itu, supaya `/me` di mobile mengembalikan kendaraan.
+3. Pastikan `VITE_API_URL` web + `EXPO_PUBLIC_API_URL` mobile + server
+   `DATABASE_URL` menunjuk server yang sama; API server + web + mobile harus
+   reachable. `WEB_ORIGINS` server harus memuat origin web. Android/iOS device
+   fisik pakai IP LAN atau URL HTTPS production, bukan `localhost`.
+4. Di mobile, login `username` + `password`. Username `fixed uppercase` saat
+   mengetik dan di-check case-insensitive server; password tetap case-sensitive.
+   Akun `active`, `role=driver`, dan kendaraan `active` + ter-assign menentukan
+   apa yang bisa diakses.
+5. Superadmin tidak perlu dibuat manual jika `SUPERADMIN_USERNAME` +
+   `SUPERADMIN_PASSWORD` diisi sebelum `bun run seed`.
+
 ## Build APK Android
 
 Tanpa akun Expo, build native lokal. Pastikan `EXPO_PUBLIC_API_URL` di
@@ -164,7 +184,8 @@ lihat seksi Update Wajib.
 ## Update wajib (gate versi native)
 
 Dipakai saat native berubah (dependency/permission baru). APK lama diblokir
-sampai driver mengunduh APK baru.
+sampai driver memasang APK baru; `latestNativeVersion` dipakai untuk popup
+opsional ketika versi baru ada, `minNativeVersion` untuk update wajib.
 
 1. Naikkan `android.versionCode` (dan `version`) di `apps/mobile/app.json`, lalu
    build APK baru.
@@ -180,6 +201,46 @@ sampai driver mengunduh APK baru.
 
 `minNativeVersion` adalah **`android.versionCode`**, bukan `version` semver.
 `apkUrl` memakai `/public/apk/<file>` (tanpa auth); `/uploads/*` butuh bearer.
+
+### Pembaruan lokal / otomatis tanpa kabel + tanpa reinstall dari nol
+
+**Update JS saja (paling mudah):** di `apps/mobile`, jalankan
+`npx expo export --platform android`, lalu
+`SERVER_URL=... node scripts/release-ota.mjs`. Tidak naikkan `versionCode`, tidak
+reinstall APK, tidak perlu kabel. Saat app terbuka atau kembali aktif, `Update
+tersedia` muncul; driver tekan `Muat Ulang`. Update ini hanya berlaku kalau
+`runtimeVersion` (= `version` aplikasi) sama. Lihat **Rilis OTA**.
+
+**Update native / APK baru (mis. dependency baru, permission baru, atau versi
+native berubah):**
+1. **Pakai keystore release yang SAMA.** Jika keystore berubah, Android wajib
+   uninstall APK lama; pastikan semua `Sync` selesai karena uninstall menghapus
+   SQLite pengisian yang belum tersinkron.
+2. Naikkan `android.versionCode`, build APK baru dengan signing production, salin
+   ke `uploads/apk/`, atur `apkUrl`.
+3. Set `latestNativeVersion` = `versionCode` baru. Update wajib:
+   `minNativeVersion` = `versionCode` baru; update opsional: `minNativeVersion`
+   tetap versi lama.
+4. Saat app membuka atau kembali aktif, app menampilkan popup
+   `Pembaruan aplikasi tersedia` / `Harus update untuk melanjutkan`.
+   Tombol `Perbarui` / `Unduh Pembaruan` **mengunduh APK di dalam aplikasi**,
+   lalu membuka konfirmasi **Install** bawaan Android. Tidak perlu kabel,
+   `adb`, reinstall, atau download lewat browser.
+5. Android membutuhkan izin `REQUEST_INSTALL_PACKAGES`. Kalau diminta, pilih
+   **Buka Pengaturan Izin** di app lalu aktifkan "pasang aplikasi tak dikenal"
+   untuk **Catat BBM**; kembali ke app dan tekan perbarui. Tombol instalasi di
+   halaman konfirmasi Android tetap harus dikonfirmasi pengguna.
+
+**Android TIDAK mengizinkan pemasangan APK diam-diam** (tanpa konfirmasi
+pengguna) untuk aplikasi biasa. Agar update seluruhnya tanpa satu ketukan
+konfirmasi Android, app harus jadi app sistem/enterprise dengan `INSTALL_PACKAGES`
+/ Device Owner di luar rilis normal. "Tidak reinstall, tidak kabel" sudah
+terpenuhi untuk aplikasi Android biasa, tapi **satu ketukan `Install`** di
+konfirmasi sistem tetap diperlukan. iOS punya aturan berbeda; di luar target ini.
+
+`adb install -r app-release.apk` hanya untuk install awal/development, bukan
+mekanisme update production. `adb uninstall` hanya jika keystore sama-sama boleh
+diganti + data pengisian sudah tersinkron + user setuju hapus data lokal.
 
 ## Deployment satu VPS (Docker Compose)
 
@@ -241,7 +302,9 @@ uji restore bulanan. Backup DB saja tanpa `uploads/` berarti foto hilang.
 - `bun run db:migrate` + `bun run seed`; `bun test`; `bun run verify-db`;
   web `bun run build`; mobile typecheck + `expo export`.
 - Reverse proxy TLS (Caddy contoh di atas); HTTPS only; `EXPO_PUBLIC_API_URL`
-  production `https://...`; no `localhost`.
+  production `https://...`; no `localhost`. `WEB_ORIGINS` = origin dashboard web
+  (production `https://app.example.com`, pisah koma kalau lebih dari satu);
+  mobile tidak memerlukan CORS.
 - Rate limiting login + kode edit profil aktif; restart membersihkan counter
   in-memory. Untuk banyak instance server, pindahkan rate limit ke Redis/shared.
 - Release keystore backup permanent; `versionCode` naik per APK; `minNativeVersion`

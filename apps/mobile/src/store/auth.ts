@@ -61,7 +61,7 @@ export function createAuthStore(backend: StorageBackend = secureStoreBackend) {
           try {
             const session = await apiFetch<LoginResponse>('/auth/login', {
               method: 'POST',
-              body: { username: username.trim(), password },
+              body: { username: username.trim().toUpperCase(), password },
             });
             // Token harus sudah di store sebelum /me agar bearer terkirim.
             set({ token: session.token, user: session.user });

@@ -2,7 +2,7 @@
 // dikembalikan; hash compared dengan bcryptjs.
 import { Elysia, t } from 'elysia';
 import { compare } from 'bcryptjs';
-import { eq } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { db } from '../db';
 import { users } from '../db/schema';
 import { jwtPlugin } from '../plugins/auth';
@@ -27,11 +27,15 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
     async ({ body, jwt, status, request, server }) => {
       const username = body.username.trim();
       const ip = server?.requestIP(request)?.address ?? 'unknown';
-      if (!hitRateLimit(`login:${ip}:${username}`, LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
+      const key = username.toLowerCase();
+      if (!hitRateLimit(`login:${ip}:${key}`, LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
         return status(429, { code: 'RATE_LIMITED' });
       }
       try {
-        const [row] = await db.select().from(users).where(eq(users.username, username));
+        const [row] = await db
+          .select()
+          .from(users)
+          .where(sql`lower(${users.username}) = lower(${username})`);
         // User nonaktif ditolak dengan kode yang sama dengan password salah.
         if (!row || !row.active || !(await compare(body.password, row.passwordHash))) {
           return status(401, { code: 'WRONG_CREDENTIALS' });

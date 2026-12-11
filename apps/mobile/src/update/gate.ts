@@ -12,6 +12,11 @@ export function needsForcedUpdate(currentVersion: number, cfg: AppConfig): boole
   return currentVersion < cfg.minNativeVersion;
 }
 
+/** Update opsional untuk versi native lebih baru (tanpa harus `minNativeVersion`). */
+export function needsNativeUpdate(currentVersion: number, cfg: AppConfig): boolean {
+  return currentVersion < cfg.latestNativeVersion;
+}
+
 type ExpoConfigLike =
   | {
       android?: { versionCode?: unknown } | null;

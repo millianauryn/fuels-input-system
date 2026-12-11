@@ -1,4 +1,5 @@
 // Aplikasi Elysia: mount semua rute. Rute tugas berikutnya ditambahkan di sini.
+import { cors } from '@elysiajs/cors';
 import { Elysia } from 'elysia';
 import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
@@ -11,7 +12,22 @@ import { publicApkRoutes, uploadRoutes } from './routes/uploads';
 import { vehicleRoutes } from './routes/vehicles';
 import { logError } from './log';
 
+const webOrigins = (process.env.WEB_ORIGINS ?? 'http://localhost:5173')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
 export const app = new Elysia({ serve: { maxRequestBodySize: 10 * 1024 * 1024 } })
+  // CORS untuk web admin/dashboard; mobile tidak memakai origin browser.
+  // Origin production di-set lewat WEB_ORIGINS (pisah koma). Authorization = JWT bearer.
+  .use(
+    cors({
+      origin: webOrigins,
+      credentials: false,
+      methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
+    }),
+  )
   // authRoutes dipasang lebih dulu: POST /auth/login punya kontrak sendiri
   // (body rusak → 401 WRONG_CREDENTIALS) dan Elysia hanya menerapkan onError
   // pada rute yang didaftarkan setelahnya, dengan handler global berjalan
