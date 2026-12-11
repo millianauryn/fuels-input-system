@@ -5,8 +5,6 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useReducer, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -16,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiFetch } from '../../src/api/client';
 import CodeUnlockModal from '../../src/components/CodeUnlockModal';
+import KeyboardSafeArea from '../../src/components/KeyboardSafeArea';
 import { fmtKm } from '../../src/form/refuelForm';
 import {
   changedFields,
@@ -267,10 +266,7 @@ export default function ProfilScreen() {
         </View>
       </View>
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
+      <KeyboardSafeArea>
         <ScrollView
           className="flex-1"
           contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
@@ -530,7 +526,7 @@ export default function ProfilScreen() {
             )}
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardSafeArea>
 
       {vehicle ? (
         <CodeUnlockModal

@@ -37,6 +37,19 @@ describe('validateRefuelForm', () => {
     }
   });
 
+  it('rejects empty manual kmStart input', () => {
+    const kmStart = parseIntInput('');
+    expect(Number.isNaN(kmStart)).toBe(true);
+    const result = validateRefuelForm({ ...valid, kmStart });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.kmStart).toBeTruthy();
+  });
+
+  it('accepts manual kmStart unrelated to previous kmEnd', () => {
+    const result = validateRefuelForm({ ...valid, kmStart: 44000 });
+    expect(result).toEqual({ ok: true });
+  });
+
   it('rejects negative or fractional km on their fields', () => {
     const negativeStart = validateRefuelForm({ ...valid, kmStart: -1 });
     expect(negativeStart.ok).toBe(false);

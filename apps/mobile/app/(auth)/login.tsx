@@ -3,8 +3,6 @@ import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -13,6 +11,7 @@ import {
   type TextInputInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import KeyboardSafeArea from '../../src/components/KeyboardSafeArea';
 import { ApiError } from '../../src/api/client';
 import { useAuthStore } from '../../src/store/auth';
 
@@ -58,11 +57,7 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-light-background">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}
-        className="flex-1"
-      >
+      <KeyboardSafeArea>
         <ScrollView
           contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
           automaticallyAdjustKeyboardInsets
@@ -188,7 +183,7 @@ export default function LoginScreen() {
             </Text>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardSafeArea>
     </SafeAreaView>
   );
 }

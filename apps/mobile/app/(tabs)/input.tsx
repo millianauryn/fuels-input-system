@@ -7,8 +7,6 @@ import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -16,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import KeyboardSafeArea from '../../src/components/KeyboardSafeArea';
 import PhotoSlotField from '../../src/components/PhotoSlot';
 import { getLocalRefuels } from '../../src/db/client';
 import {
@@ -28,7 +27,7 @@ import {
   validateRefuelForm,
 } from '../../src/form/refuelForm';
 import { useAuthStore } from '../../src/store/auth';
-import { getExpectedKmStart, saveRefuel, syncNow } from '../../src/sync/engine';
+import { saveRefuel, syncNow } from '../../src/sync/engine';
 
 const PHOTO_ERROR_KEYS: Record<PhotoSlot, string> = {
   start: 'photoStart',
@@ -40,7 +39,7 @@ export default function InputScreen() {
   const router = useRouter();
   const vehicle = useAuthStore((s) => s.vehicle);
 
-  const [kmStart, setKmStart] = useState(0);
+  const [kmStart, setKmStart] = useState('');
   const [kmEnd, setKmEnd] = useState('');
   const [liters, setLiters] = useState('');
   const [cost, setCost] = useState('');
@@ -48,30 +47,24 @@ export default function InputScreen() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
-  // Masuk layar: muat KM awal otomatis dan kosongkan sisa form.
+  // Masuk layar: semua field dikosongkan, termasuk KM awal (manual).
   useFocusEffect(
     useCallback(() => {
-      let active = true;
+      setKmStart('');
       setKmEnd('');
       setLiters('');
       setCost('');
       setPhotos({});
       setErrors({});
-      void getExpectedKmStart().then((km) => {
-        if (active) setKmStart(km);
-      });
-      return () => {
-        active = false;
-      };
     }, []),
   );
 
+  const kmStartNumber = parseIntInput(kmStart);
   const kmEndNumber = parseIntInput(kmEnd);
   const litersNumber = parseDecimalInput(liters);
-  const jarak = jarakTempuh(kmStart, kmEndNumber);
+  const jarak = jarakTempuh(kmStartNumber, kmEndNumber);
   const efficiency = litersNumber > 0 && jarak > 0 ? (jarak / litersNumber).toFixed(1).replace('.', ',') : null;
   const liveCalcText = `Jarak Tempuh: ${fmtKm(jarak)}${efficiency ? ` • Estimasi: ${efficiency} km/L` : ''}`;
-  const attached = Object.values(photos).filter(Boolean).length;
 
   const setPhoto = (slot: PhotoSlot, uri: string) => {
     setPhotos((current) => ({ ...current, [slot]: uri }));
@@ -85,7 +78,7 @@ export default function InputScreen() {
   const onSubmit = async () => {
     if (saving || !vehicle) return;
     const values = {
-      kmStart,
+      kmStart: kmStartNumber,
       kmEnd: kmEndNumber,
       liters: litersNumber,
       cost: parseIntInput(cost),
@@ -108,7 +101,7 @@ export default function InputScreen() {
       const input: RefuelInput = {
         id,
         vehicleId: vehicle.id,
-        kmStart,
+        kmStart: kmStartNumber,
         kmEnd: values.kmEnd,
         liters: values.liters,
         cost: values.cost,
@@ -120,11 +113,11 @@ export default function InputScreen() {
         receipt: photos.receipt!,
       });
       void syncNow();
+      setKmStart('');
       setKmEnd('');
       setLiters('');
       setCost('');
       setPhotos({});
-      setKmStart(await getExpectedKmStart());
       router.push(`/detail/${id}`);
     } catch (err) {
       Alert.alert('Gagal menyimpan', err instanceof Error ? err.message : 'Terjadi kesalahan.');
@@ -152,10 +145,7 @@ export default function InputScreen() {
         </View>
       </View>
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
+      <KeyboardSafeArea>
         <ScrollView
           className="flex-1"
           contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
@@ -184,16 +174,23 @@ export default function InputScreen() {
 
               <View className="flex flex-row items-start gap-gutter-md">
                 <View className="flex flex-1 flex-col gap-1.5">
-                  <Text className="font-label text-label-md text-navy-header">KM Awal (Otomatis)</Text>
-                  <View className="flex flex-row items-center gap-1.5 rounded border border-light-outline-variant bg-locked-surface px-gutter-md py-gutter-sm">
-                    <Ionicons name="lock-closed" size={14} color="#334155" />
-                    <Text className="flex-1 font-mono text-mono-md text-on-locked-surface">
-                      {fmtKm(kmStart)}
-                    </Text>
+                  <Text className="font-label text-label-md text-navy-header">KM Awal</Text>
+                  <View
+                    className={`flex flex-row items-center rounded border bg-light-surface-container-lowest px-gutter-md py-gutter-sm ${
+                      errors.kmStart ? 'border-light-error' : 'border-light-outline-variant'
+                    }`}
+                  >
+                    <TextInput
+                      value={kmStart}
+                      onChangeText={setKmStart}
+                      keyboardType="number-pad"
+                      placeholder="Contoh: 45.900"
+                      placeholderTextColor="#64748B"
+                      className="flex-1 p-0 font-mono text-mono-md text-light-on-surface"
+                    />
+                    <Text className="font-label text-label-md text-light-on-surface-variant pl-1.5">km</Text>
                   </View>
-                  <Text className="font-body text-body-sm text-light-on-surface-variant">
-                    Dari KM akhir pengisian sebelumnya
-                  </Text>
+                  {fieldError('kmStart')}
                 </View>
 
                 <View className="flex flex-1 flex-col gap-1.5">
@@ -229,6 +226,24 @@ export default function InputScreen() {
                 </Text>
               </View>
             </View>
+
+            <PhotoSlotField
+              label="Foto Kilometer Awal"
+              hint="Angka odometer sebelum mengisi BBM."
+              value={photos.start}
+              onPick={(uri) => setPhoto('start', uri)}
+              disabled={saving}
+            />
+            {fieldError('photoStart')}
+
+            <PhotoSlotField
+              label="Foto Kilometer Akhir"
+              hint="Angka odometer setelah mengisi BBM."
+              value={photos.end}
+              onPick={(uri) => setPhoto('end', uri)}
+              disabled={saving}
+            />
+            {fieldError('photoEnd')}
 
             {/* Volume & Biaya BBM */}
             <View className="flex flex-col gap-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg shadow-sm">
@@ -282,45 +297,14 @@ export default function InputScreen() {
               </View>
             </View>
 
-            {/* Bukti Foto Lapangan */}
-            <View className="flex flex-col gap-gutter-md">
-              <View className="flex flex-row items-center justify-between gap-gutter-sm px-1">
-                <View className="flex flex-row items-center gap-gutter-sm">
-                  <Ionicons name="images-outline" size={18} color="#0F172A" />
-                  <Text className="font-title text-title-md text-navy-header">Bukti Foto Lapangan</Text>
-                </View>
-                <Text className="font-label text-label-sm text-light-on-surface-variant">
-                  {attached} Foto Terlampir
-                </Text>
-              </View>
-
-              <PhotoSlotField
-                label="Foto Kilometer Awal"
-                hint="Angka odometer sebelum mengisi BBM."
-                value={photos.start}
-                onPick={(uri) => setPhoto('start', uri)}
-                disabled={saving}
-              />
-              {fieldError('photoStart')}
-
-              <PhotoSlotField
-                label="Foto Kilometer Akhir"
-                hint="Angka odometer setelah mengisi BBM."
-                value={photos.end}
-                onPick={(uri) => setPhoto('end', uri)}
-                disabled={saving}
-              />
-              {fieldError('photoEnd')}
-
-              <PhotoSlotField
-                label="Foto Struk Pengisian"
-                hint="Struk dari SPBU."
-                value={photos.receipt}
-                onPick={(uri) => setPhoto('receipt', uri)}
-                disabled={saving}
-              />
-              {fieldError('photoReceipt')}
-            </View>
+            <PhotoSlotField
+              label="Foto Struk Pengisian"
+              hint="Struk dari SPBU."
+              value={photos.receipt}
+              onPick={(uri) => setPhoto('receipt', uri)}
+              disabled={saving}
+            />
+            {fieldError('photoReceipt')}
           </View>
         </ScrollView>
 
@@ -347,7 +331,7 @@ export default function InputScreen() {
             </Text>
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardSafeArea>
     </SafeAreaView>
   );
 }

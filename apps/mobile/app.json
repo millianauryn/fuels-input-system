@@ -13,6 +13,7 @@
     "android": {
       "package": "id.catatbbm",
       "versionCode": 1,
+      "softwareKeyboardLayoutMode": "pan",
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.REQUEST_INSTALL_PACKAGES",

@@ -278,24 +278,17 @@ describe('GET /vehicles/:id/last-refuel', () => {
   });
 });
 
-describe('POST /refuels — integritas KM awal', () => {
-  test('(d) kmStart salah → 422 KM_START_MISMATCH + expected; kmStart benar → 201', async () => {
-    const badId = randomUUID();
-    const bad = await post(
+describe('POST /refuels — KM awal manual', () => {
+  test('(d) kmStart berbeda dari km_end sebelumnya tetap diterima', async () => {
+    const manual = await post(
       '/refuels',
       tokenA,
-      body({ id: badId, kmStart: 10400, kmEnd: 10900, refuelAt: at(1) }),
+      body({ id: REFUEL_2, kmStart: 10400, kmEnd: 10900, refuelAt: at(1) }),
     );
-    expect(bad.status).toBe(422);
-    expect(await bad.json()).toEqual({ code: 'KM_START_MISMATCH', expected: 10500 });
-    expect((await rowsById(badId)).length).toBe(0);
-
-    const ok = await post(
-      '/refuels',
-      tokenA,
-      body({ id: REFUEL_2, kmStart: 10500, kmEnd: 11000, refuelAt: at(1) }),
-    );
-    expect(ok.status).toBe(201);
+    expect(manual.status).toBe(201);
+    const row = (await manual.json()) as { kmStart: number; kmEnd: number };
+    expect(row.kmStart).toBe(10400);
+    expect(row.kmEnd).toBe(10900);
     expect((await rowsById(REFUEL_2)).length).toBe(1);
   });
 });

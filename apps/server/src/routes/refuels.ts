@@ -59,23 +59,13 @@ export const refuelRoutes = new Elysia()
             }
 
             // Retry yang balapan dengan request pertama: saat kunci kendaraan
-            // diperoleh barisnya sudah ada, jadi balas idempoten, bukan 422 KM.
+            // diperoleh barisnya sudah ada, jadi balas idempoten, bukan 422.
             const [raced] = await tx.select().from(refuels).where(eq(refuels.id, input.id));
             if (raced) return replay(raced);
 
+            // KM awal diisi manual oleh driver. Rantai KM tidak dipaksa server.
             if (input.kmEnd <= input.kmStart) {
               return { http: 422, body: { code: 'KM_END_INVALID' } };
-            }
-
-            const [last] = await tx
-              .select({ kmEnd: refuels.kmEnd })
-              .from(refuels)
-              .where(eq(refuels.vehicleId, vehicle.id))
-              .orderBy(desc(refuels.refuelAt), desc(refuels.createdAt))
-              .limit(1);
-            const expected = last ? last.kmEnd : vehicle.initialKm;
-            if (input.kmStart !== expected) {
-              return { http: 422, body: { code: 'KM_START_MISMATCH', expected } };
             }
 
             await tx.insert(refuels).values({

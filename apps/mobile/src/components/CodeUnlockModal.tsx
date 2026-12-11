@@ -4,9 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -15,6 +13,7 @@ import {
 } from 'react-native';
 import { apiFetch } from '../api/client';
 import { isSixDigitCode } from '../profile/unlock';
+import KeyboardSafeArea from './KeyboardSafeArea';
 
 export type CodeUnlockModalProps = {
   visible: boolean;
@@ -85,10 +84,7 @@ export default function CodeUnlockModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <KeyboardAvoidingView
-        className="flex-1 bg-navy-header/60 p-page-margin"
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
+      <KeyboardSafeArea className="flex-1 bg-navy-header/60 p-page-margin">
         <ScrollView
           className="flex-1"
           contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: 24 }}
@@ -155,7 +151,7 @@ export default function CodeUnlockModal({
           </View>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardSafeArea>
     </Modal>
   );
 }
