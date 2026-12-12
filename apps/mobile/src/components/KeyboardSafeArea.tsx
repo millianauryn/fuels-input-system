@@ -1,7 +1,7 @@
-// Area konten yang menyisihkan ruang setinggi keyboard. Keyboard Android
-// adalah jendela OS; spacer ini memberi batas visual agar input tidak tertutup.
+// Area konten keyboard-safe. Android `adjustResize` mengecilkan layout;
+// iOS memakai spacer, Android memakai pemisah di atas keyboard.
 import { useEffect, useState, type ReactNode } from 'react';
-import { Keyboard, View } from 'react-native';
+import { Keyboard, Platform, View } from 'react-native';
 import { keyboardSpacerStyle } from './keyboardSpacer';
 
 type KeyboardSafeAreaProps = {
@@ -29,7 +29,7 @@ export default function KeyboardSafeArea({ children, className }: KeyboardSafeAr
       {keyboardHeight > 0 ? (
         <View
           className="shrink-0 border-t border-light-outline-variant bg-light-surface-container-low"
-          style={keyboardSpacerStyle(keyboardHeight)}
+          style={keyboardSpacerStyle(Platform.OS === 'ios' ? keyboardHeight : 1)}
         />
       ) : null}
     </View>

@@ -54,10 +54,10 @@ Superadmin creates a driver account together with the vehicle master data in one
 
 ## Additional approved requirements
 ### Keyboard separation
-- Android keyboard is an OS window; it cannot literally become an app container. We can reserve an equal-height spacer drawn above it with a visible border/background, so page and keyboard look separated and inputs never sit under the keyboard.
-- Set `android.softwareKeyboardLayoutMode: "pan"` in `apps/mobile/app.json` so the app root does not shrink silently; JS reserves space explicitly. Regenerate local Android project after change.
-- Add `apps/mobile/src/components/KeyboardSafeArea.tsx` using `Keyboard.addListener` to track `keyboardDidShow`/`keyboardDidHide`. It renders children + optional footer, then a bottom spacer of keyboard height with top border.
-- Replace `KeyboardAvoidingView` wrappers in login, input, profil, and CodeUnlockModal with `KeyboardSafeArea`. Keep ScrollView `keyboardShouldPersistTaps` + `automaticallyAdjustKeyboardInsets`. Remove Android `behavior="height"` so pan + spacer do not double-shift.
+- Android keyboard is an OS window; it cannot literally become an app container. We can render a visible separator at keyboard top while Android shrinks page height; iOS can render an equal-height spacer.
+- Set `android.softwareKeyboardLayoutMode: "resize"` in `apps/mobile/app.json`. Regenerate local Android project after change.
+- Add `apps/mobile/src/components/KeyboardSafeArea.tsx` using `Keyboard.addListener` to track `keyboardDidShow`/`keyboardDidHide`. On Android it renders children + bottom separator + relies on `adjustResize`; on iOS it reserves keyboard height. ScrollView `keyboardShouldPersistTaps` + `automaticallyAdjustKeyboardInsets`.
+- Replace `KeyboardAvoidingView` wrappers in login, input, profil, and CodeUnlockModal with `KeyboardSafeArea`.
 
 ### USB update script
 - Add `apps/mobile/scripts/install-android.mjs` + `apps/mobile/scripts/install-android.test.ts`.
