@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
@@ -27,6 +27,31 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+
+  // Deteksi soft keyboard mobile melalui VisualViewport agar header bisa dikompresi.
+  useEffect(() => {
+    const vp = window.visualViewport;
+    if (!vp) return;
+    const onResize = () => {
+      // Jika tinggi viewport menyusut secara signifikan, soft keyboard terbuka.
+      setIsKeyboardOpen(window.innerHeight - vp.height > 150);
+    };
+    vp.addEventListener('resize', onResize);
+    vp.addEventListener('scroll', onResize);
+    onResize();
+    return () => {
+      vp.removeEventListener('resize', onResize);
+      vp.removeEventListener('scroll', onResize);
+    };
+  }, []);
+
+  const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    // Jeda singkat lalu geser input aktif ke tengah area visible di atas keyboard.
+    setTimeout(() => {
+      e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 150);
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -44,11 +69,14 @@ export default function Login() {
   };
 
   return (
-    <main className="min-h-dvh overflow-y-auto scroll-p-4 flex flex-col lg:flex-row bg-light-surface font-body text-light-on-surface antialiased">
+    <main
+      className="min-h-dvh overflow-y-auto flex flex-col lg:flex-row bg-light-surface font-body text-light-on-surface antialiased"
+      style={{ paddingBottom: isKeyboardOpen ? 'env(keyboard-inset-height, 64px)' : 'pb-64' }}
+    >
       {/* Panel kiri: branding navy (per Stitch masuk_ke_dashboard). */}
       <section
         aria-label="Informasi Platform FleetFuel Monitor"
-        className="w-full lg:w-5/12 bg-sidebar-navy text-on-sidebar-navy navy-grid-pattern px-6 py-10 sm:px-10 lg:px-12 lg:py-14 flex flex-col justify-between gap-gutter-xl"
+        className={`w-full lg:w-5/12 bg-sidebar-navy text-on-sidebar-navy navy-grid-pattern px-6 py-10 sm:px-10 lg:px-12 lg:py-14 flex flex-col justify-between gap-gutter-xl ${isKeyboardOpen ? 'hidden' : ''}`}
       >
         <header className="flex items-center gap-gutter-sm">
           <div className="w-10 h-10 rounded bg-emerald flex items-center justify-center shrink-0">
@@ -62,13 +90,15 @@ export default function Login() {
         </header>
 
         <div className="flex flex-col gap-gutter-md max-w-lg my-auto py-4 lg:py-0">
-          <h1 className="font-headline text-headline-lg text-on-sidebar-navy text-balance">
+          <h1 className={`font-headline text-headline-lg text-on-sidebar-navy text-balance ${isKeyboardOpen ? 'text-headline-sm' : 'text-headline-lg'}`}>
             Pusat Monitoring &amp; Audit Konsumsi BBM Armada
           </h1>
-          <p className="font-body text-body-md text-sidebar-muted text-pretty leading-relaxed">
-            Pantau seluruh inputan pengisian BBM driver dari aplikasi mobile, verifikasi foto odometer dan struk
-            secara berdampingan, serta kelola master kendaraan dalam satu layar.
-          </p>
+          {!isKeyboardOpen && (
+            <p className="font-body text-body-sm text-sidebar-muted text-pretty leading-relaxed">
+              Pantau seluruh inputan pengisian BBM driver dari aplikasi mobile, verifikasi foto odometer dan struk
+              secara berdampingan, serta kelola master kendaraan dalam satu layar.
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-gutter-sm">
@@ -96,11 +126,13 @@ export default function Login() {
         className="w-full lg:w-7/12 bg-light-surface px-4 py-10 sm:px-8 lg:px-12 flex items-center justify-center"
       >
         <article className="w-full max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 sm:p-8 shadow-sm flex flex-col gap-gutter-lg">
-          <header className="flex flex-col gap-gutter-xs">
+          <header className={`flex flex-col gap-gutter-xs ${isKeyboardOpen ? 'pb-2' : 'pb-6'}`}>
             <h2 className="font-headline text-headline-md text-light-on-surface">Masuk ke Dashboard Web</h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant">
-              Gunakan akun super admin terdaftar
-            </p>
+            {!isKeyboardOpen && (
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Gunakan akun super admin terdaftar
+              </p>
+            )}
           </header>
 
           {error && (
@@ -133,9 +165,11 @@ export default function Login() {
                   type="text"
                   placeholder="0812-xxxx-xxxx"
                   autoComplete="username"
+                  enterKeyHint="next"
                   required
                   value={username}
                   onChange={(e) => setPhone(e.target.value)}
+                  onFocus={handleFocus}
                   className="w-full pl-10 pr-3 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-light-secondary"
                 />
               </div>
@@ -158,9 +192,11 @@ export default function Login() {
                   type={showPassword ? 'text' : 'password'}
                   placeholder="Masukkan kata sandi"
                   autoComplete="current-password"
+                  enterKeyHint="done"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  onFocus={handleFocus}
                   className="w-full pl-10 pr-10 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-light-secondary"
                 />
                 <button
@@ -208,4 +244,3 @@ export default function Login() {
     </main>
   );
 }
-
