@@ -20,6 +20,9 @@ export const users = mysqlTable('users', {
   name: varchar('name', { length: 255 }).notNull(),
   username: varchar('username', { length: 32 }).notNull().unique(),
   passwordHash: varchar('password_hash', { length: 255 }).notNull(),
+  // Cabang & area penugasan driver (mis. "PT PULAU BARU JAYA" / "KALIMANTAN SELATAN").
+  branch: varchar('branch', { length: 255 }).notNull().default(''),
+  area: varchar('area', { length: 255 }).notNull().default(''),
   active: boolean('active').notNull().default(true),
   createdAt: datetime('created_at').notNull().$defaultFn(() => new Date()),
   updatedAt: datetime('updated_at')

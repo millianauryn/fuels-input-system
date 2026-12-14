@@ -22,6 +22,8 @@ const publicUser = {
   name: users.name,
   username: users.username,
   role: users.role,
+  branch: users.branch,
+  area: users.area,
   active: users.active,
   createdAt: users.createdAt,
 };
@@ -71,12 +73,16 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
           const passwordHash = await hash(body.password, 10);
 
           const id = randomUUID();
+          const branch = body.branch?.trim() ?? '';
+          const area = body.area?.trim() ?? '';
           await tx.insert(users).values({
             id,
             role,
             name,
             username,
             passwordHash,
+            branch,
+            area,
             active: true,
           });
           await logAudit(
@@ -89,6 +95,8 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
               name: { before: null, after: name },
               username: { before: null, after: username },
               role: { before: null, after: role },
+              branch: { before: null, after: branch },
+              area: { before: null, after: area },
               active: { before: null, after: true },
               // Nilai/hash password tidak pernah dicatat.
               password_changed: { before: null, after: true },
@@ -116,6 +124,8 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
         username: t.String(),
         password: t.String(),
         role: t.String(),
+        branch: t.Optional(t.String()),
+        area: t.Optional(t.String()),
       }),
     },
   )
@@ -180,6 +190,8 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
             role?: Role;
             active?: boolean;
             passwordHash?: string;
+            branch?: string;
+            area?: string;
           } = {};
           if (body.name !== undefined && body.name !== row.name) {
             updates.name = body.name;
@@ -196,6 +208,16 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
           if (body.active !== undefined && body.active !== row.active) {
             updates.active = body.active;
             changes.active = { before: row.active, after: body.active };
+          }
+          const branch = body.branch?.trim();
+          if (branch !== undefined && branch !== row.branch) {
+            updates.branch = branch;
+            changes.branch = { before: row.branch, after: branch };
+          }
+          const area = body.area?.trim();
+          if (area !== undefined && area !== row.area) {
+            updates.area = area;
+            changes.area = { before: row.area, after: area };
           }
           if (passwordHash !== undefined) {
             updates.passwordHash = passwordHash;
@@ -231,6 +253,8 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
         role: t.Optional(t.String()),
         active: t.Optional(t.Boolean()),
         password: t.Optional(t.String()),
+        branch: t.Optional(t.String()),
+        area: t.Optional(t.String()),
       }),
     },
   );

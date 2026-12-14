@@ -11,6 +11,8 @@ const DEMO = {
   name: 'Budi Santoso',
   username: 'DRIVER1',
   password: 'driver123',
+  branch: 'PT PULAU BARU JAYA',
+  area: 'KALIMANTAN SELATAN',
   plateNumber: 'B 1234 XYZ',
   brand: 'Toyota',
   year: 2020,
@@ -31,12 +33,22 @@ if (!driver) {
     name: DEMO.name,
     username: DEMO.username,
     passwordHash: await hash(DEMO.password, 10),
+    branch: DEMO.branch,
+    area: DEMO.area,
     active: true,
   });
   console.log(`driver demo ${DEMO.username} dibuat`);
 } else {
   driverId = driver.id;
-  console.log(`driver demo ${DEMO.username} sudah ada, dilewati`);
+  if (!driver.branch || !driver.area) {
+    await db
+      .update(users)
+      .set({ branch: DEMO.branch, area: DEMO.area })
+      .where(eq(users.id, driverId));
+    console.log(`driver demo ${DEMO.username} dilengkapi cabang & area`);
+  } else {
+    console.log(`driver demo ${DEMO.username} sudah ada, dilewati`);
+  }
 }
 
 const [existingVehicle] = await db

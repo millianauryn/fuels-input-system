@@ -162,7 +162,7 @@ describe('GET /me', () => {
     const res = await me(token);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
-      user: { id: DRIVER_ID, name: 'Driver Fixture', username: DRIVER_PHONE, role: 'driver' },
+      user: { id: DRIVER_ID, name: 'Driver Fixture', username: DRIVER_PHONE, role: 'driver', branch: '', area: '' },
       vehicle: {
         id: VEHICLE_ID,
         plateNumber: PLATE,
