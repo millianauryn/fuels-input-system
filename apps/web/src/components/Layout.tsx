@@ -51,9 +51,9 @@ export default function Layout() {
   };
 
   return (
-    <div className="flex min-h-dvh bg-workspace-slate font-body text-light-on-surface antialiased">
+    <div className="flex h-dvh overflow-hidden bg-workspace-slate font-body text-light-on-surface antialiased">
       {/* Sidebar navy statis 256px (per Stitch ringkasan_armada). */}
-      <aside className="w-64 shrink-0 bg-sidebar-navy text-on-sidebar-navy flex flex-col justify-between">
+      <aside className="w-64 shrink-0 h-full overflow-y-auto bg-sidebar-navy text-on-sidebar-navy flex flex-col justify-between">
         <div>
           <div className="flex items-center gap-gutter-sm px-4 py-5 border-b border-sidebar-active">
             <div className="w-9 h-9 rounded bg-emerald flex items-center justify-center shrink-0">
@@ -118,7 +118,7 @@ export default function Layout() {
         </div>
       </aside>
 
-      <div className="flex-1 min-w-0 flex flex-col bg-light-surface">
+      <div className="flex-1 min-w-0 flex flex-col overflow-y-auto bg-light-surface">
         <Outlet />
       </div>
     </div>
