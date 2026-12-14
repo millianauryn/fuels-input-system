@@ -230,8 +230,57 @@ describe('GET /me', () => {
   });
 });
 
-describe('requireAdmin', () => {
-  test('(l) token driver → 403 FORBIDDEN', async () => {
+describe('POST /me/password', () => {
+  const changePassword = (token: string | undefined, body: unknown) =>
+    app.handle(
+      new Request('http://localhost/me/password', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(body),
+      }),
+    );
+
+  test('(o) kata sandi lama salah → 401 WRONG_PASSWORD', async () => {
+    const { token } = (await (await login(DRIVER_PHONE, DRIVER_PASSWORD)).json()) as LoginBody;
+    const res = await changePassword(token, {
+      currentPassword: 'salah',
+      newPassword: 'password-baru',
+    });
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ code: 'WRONG_PASSWORD' });
+  });
+
+  test('(p) kata sandi baru kurang dari 6 karakter → 422 VALIDATION_ERROR', async () => {
+    const { token } = (await (await login(DRIVER_PHONE, DRIVER_PASSWORD)).json()) as LoginBody;
+    const res = await changePassword(token, { currentPassword: DRIVER_PASSWORD, newPassword: '123' });
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ code: 'VALIDATION_ERROR' });
+  });
+
+  test('(q) ganti kata sandi → 200; login memakai kata sandi baru berhasil', async () => {
+    const { token } = (await (await login(DRIVER_PHONE, DRIVER_PASSWORD)).json()) as LoginBody;
+    const res = await changePassword(token, {
+      currentPassword: DRIVER_PASSWORD,
+      newPassword: 'password-baru',
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+
+    expect((await login(DRIVER_PHONE, 'password-baru')).status).toBe(200);
+    expect((await login(DRIVER_PHONE, DRIVER_PASSWORD)).status).toBe(401);
+
+    // Kembalikan agar fixture lain tetap memakai kata sandi semula.
+    await db
+      .update(users)
+      .set({ passwordHash: await hash(DRIVER_PASSWORD, 10) })
+      .where(eq(users.id, DRIVER_ID));
+  });
+});
+
+describe('requireAdmin', () => {  test('(l) token driver → 403 FORBIDDEN', async () => {
     const { token } = (await (await login(DRIVER_PHONE, DRIVER_PASSWORD)).json()) as LoginBody;
     const res = await adminProbeRequest(token);
     expect(res.status).toBe(403);
