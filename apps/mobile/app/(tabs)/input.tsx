@@ -19,6 +19,7 @@ import PhotoSlotField from '../../src/components/PhotoSlot';
 import { getLocalRefuels } from '../../src/db/client';
 import {
   fmtKm,
+  formatThousandsInput,
   jarakTempuh,
   nextRefuelAt,
   parseDecimalInput,
@@ -76,7 +77,14 @@ export default function InputScreen() {
   };
 
   const onSubmit = async () => {
-    if (saving || !vehicle) return;
+    if (saving) return;
+    if (!vehicle) {
+      Alert.alert(
+        'Belum ada mobil',
+        'Akun ini belum ditugaskan kendaraan. Hubungi admin untuk penugasan.',
+      );
+      return;
+    }
     const values = {
       kmStart: kmStartNumber,
       kmEnd: kmEndNumber,
@@ -195,7 +203,7 @@ export default function InputScreen() {
 
                 <View className="flex flex-1 flex-col gap-1.5">
                   <Text className="font-label text-label-md text-navy-header">
-                    KM Akhir (Saat Pengisian)
+                    KM Akhir
                   </Text>
                   <View
                     className={`flex flex-row items-center rounded border bg-light-surface-container-lowest px-gutter-md py-gutter-sm ${
@@ -285,7 +293,7 @@ export default function InputScreen() {
                     <Text className="font-label text-label-md text-light-on-surface-variant pr-1.5">Rp</Text>
                     <TextInput
                       value={cost}
-                      onChangeText={setCost}
+                      onChangeText={(text) => setCost(formatThousandsInput(text))}
                       keyboardType="number-pad"
                       placeholder="321.500"
                       placeholderTextColor="#64748B"
@@ -311,22 +319,18 @@ export default function InputScreen() {
         <View className="border-t border-light-outline-variant bg-light-surface-container-lowest px-page-margin pb-gutter-sm pt-gutter-md">
           <Pressable
             accessibilityRole="button"
-            disabled={!vehicle || saving}
+            disabled={saving}
             onPress={() => void onSubmit()}
             className={`flex w-full flex-row items-center justify-center gap-2 rounded px-gutter-lg py-gutter-md ${
-              !vehicle || saving ? 'bg-light-surface-container' : 'bg-light-primary active:opacity-90'
+              saving ? 'bg-light-surface-container' : 'bg-light-primary active:opacity-90'
             }`}
           >
             {saving ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
-              <Ionicons name="save-outline" size={18} color={!vehicle ? '#475569' : '#FFFFFF'} />
+              <Ionicons name="save-outline" size={18} color="#FFFFFF" />
             )}
-            <Text
-              className={`font-label text-label-lg ${
-                !vehicle ? 'text-light-on-surface-variant' : 'text-light-on-primary'
-              }`}
-            >
+            <Text className="font-label text-label-lg text-light-on-primary">
               Simpan Data Pengisian
             </Text>
           </Pressable>

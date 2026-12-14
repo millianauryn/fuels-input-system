@@ -68,6 +68,12 @@ export function parseIntInput(raw: string): number {
   return digits === '' ? Number.NaN : Number.parseInt(digits, 10);
 }
 
+/** "321500" → "321.500": tampilan ribuan untuk input biaya; parseIntInput membaca balik. */
+export function formatThousandsInput(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  return digits === '' ? '' : digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
 /**
  * Waktu refuel berikutnya yang monoton terhadap record lokal terakhir:
  * FIFO sync memakai refuel_at, jadi record baru tidak boleh mendahuluinya.

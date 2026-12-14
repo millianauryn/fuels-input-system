@@ -1,10 +1,11 @@
 // Profil kendaraan driver: data baca-saja, buka kunci dengan kode Super Admin,
 // lalu edit field yang diizinkan server. Data dimuat ulang setiap layar fokus.
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useReducer, useState } from 'react';
 import {
   ActivityIndicator,
+  Modal,
   Pressable,
   ScrollView,
   Text,
@@ -86,6 +87,7 @@ function Field({
   multiline = false,
   placeholder,
   error,
+  secure = false,
 }: {
   label: string;
   value: string;
@@ -94,6 +96,7 @@ function Field({
   multiline?: boolean;
   placeholder?: string;
   error?: string;
+  secure?: boolean;
 }) {
   return (
     <View className="flex flex-col gap-1.5">
@@ -103,6 +106,9 @@ function Field({
         onChangeText={onChangeText}
         keyboardType={keyboardType}
         multiline={multiline}
+        secureTextEntry={secure}
+        autoCapitalize="none"
+        autoCorrect={false}
         placeholder={placeholder}
         placeholderTextColor="#64748B"
         accessibilityLabel={label}
@@ -117,8 +123,19 @@ function Field({
 }
 
 export default function ProfilScreen() {
+  const router = useRouter();
   const vehicle = useAuthStore((s) => s.vehicle);
   const user = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
+
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwError, setPwError] = useState<string | null>(null);
+  const [pwNotice, setPwNotice] = useState<string | null>(null);
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [passwordModalVisible, setPasswordModalVisible] = useState(false);
 
   const [unlock, dispatch] = useReducer(unlockReducer, INITIAL_UNLOCK_STATE);
   const [modalVisible, setModalVisible] = useState(false);
@@ -238,6 +255,49 @@ export default function ProfilScreen() {
   };
 
   const unlocked = unlock.status === 'unlocked';
+
+  const changePassword = async () => {
+    if (pwSaving) return;
+    setPwError(null);
+    setPwNotice(null);
+    if (newPassword.length < 6) {
+      setPwError('Kata sandi baru minimal 6 karakter.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwError('Konfirmasi kata sandi tidak sama.');
+      return;
+    }
+    setPwSaving(true);
+    try {
+      await apiFetch('/me/password', {
+        method: 'POST',
+        body: { currentPassword, newPassword },
+      });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPwNotice('Kata sandi berhasil diubah.');
+    } catch (err) {
+      const errCode = (err as { code?: string }).code;
+      setPwError(
+        errCode === 'WRONG_PASSWORD'
+          ? 'Kata sandi lama salah.'
+          : errCode === 'VALIDATION_ERROR'
+            ? 'Kata sandi baru minimal 6 karakter.'
+            : errCode === 'NETWORK_ERROR'
+              ? 'Koneksi bermasalah. Coba lagi.'
+              : 'Gagal mengubah kata sandi.',
+      );
+    } finally {
+      setPwSaving(false);
+    }
+  };
+
+  const doLogout = async () => {
+    await logout();
+    router.replace('/(auth)/login');
+  };
   const lockedBadge =
     unlock.status === 'validating'
       ? { icon: 'hourglass-outline' as const, label: 'Memeriksa Kode', className: 'bg-amber-tint border-amber-border', text: 'text-on-amber-tint' }
@@ -286,6 +346,42 @@ export default function ProfilScreen() {
                 <Text className="flex-1 font-body text-body-sm text-light-error">{saveError}</Text>
               </View>
             ) : null}
+
+            {/* Kartu akun: nama user + nomor polisi kendaraan. */}
+            <View className="flex flex-col gap-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg shadow-sm">
+              <View className="flex flex-row items-center gap-gutter-md">
+                <View className="h-11 w-11 items-center justify-center rounded-full bg-emerald-tint">
+                  <Ionicons name="person" size={22} color="#065F46" />
+                </View>
+                <View className="flex min-w-0 flex-1 flex-col">
+                  <Text className="font-title text-title-sm text-navy-header" numberOfLines={1}>
+                    {user?.name ?? 'Pengguna'}
+                  </Text>
+                  <Text
+                    className="font-body text-body-sm text-light-on-surface-variant"
+                    numberOfLines={1}
+                  >
+                    @{user?.username ?? '-'}
+                  </Text>
+                </View>
+                {vehicle ? (
+                  <View className="rounded bg-navy-header px-2.5 py-0.5">
+                    <Text className="font-mono text-label-md text-on-navy-header">
+                      {vehicle.plateNumber}
+                    </Text>
+                  </View>
+                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Menu akun"
+                  hitSlop={8}
+                  onPress={() => setMenuVisible(true)}
+                  className="h-9 w-9 items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-lowest active:bg-light-surface-container-low"
+                >
+                  <Ionicons name="ellipsis-vertical" size={18} color="#0F172A" />
+                </Pressable>
+              </View>
+            </View>
 
             {!vehicle ? (
               <View className="flex flex-col items-center gap-gutter-sm rounded-md border border-amber-border bg-amber-tint p-gutter-lg">
@@ -527,6 +623,133 @@ export default function ProfilScreen() {
           </View>
         </ScrollView>
       </KeyboardSafeArea>
+
+      {/* Menu akun: ikon titik tiga → ubah kata sandi / keluar. */}
+      <Modal
+        visible={menuVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMenuVisible(false)}
+      >
+        <Pressable className="flex-1 justify-end bg-black/40" onPress={() => setMenuVisible(false)}>
+          <Pressable className="flex flex-col gap-gutter-sm rounded-t-xl bg-light-surface-container-lowest p-gutter-lg">
+            <Text className="text-center font-title text-title-md text-navy-header">
+              Menu Akun
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setMenuVisible(false);
+                setPwError(null);
+                setPwNotice(null);
+                setPasswordModalVisible(true);
+              }}
+              className="flex flex-row items-center gap-gutter-sm rounded border border-light-outline-variant px-gutter-md py-gutter-md active:bg-light-surface-container-low"
+            >
+              <Ionicons name="key-outline" size={18} color="#047857" />
+              <Text className="font-label text-label-lg text-navy-header">Ubah Kata Sandi</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setMenuVisible(false);
+                void doLogout();
+              }}
+              className="flex flex-row items-center gap-gutter-sm rounded border border-light-error px-gutter-md py-gutter-md active:bg-light-surface-container-low"
+            >
+              <Ionicons name="log-out-outline" size={18} color="#DC2626" />
+              <Text className="font-label text-label-lg text-light-error">Keluar Akun</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setMenuVisible(false)}
+              className="flex items-center rounded px-gutter-md py-gutter-sm active:bg-light-surface-container-low"
+            >
+              <Text className="font-label text-label-lg text-light-on-surface-variant">Batal</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Pop-up form ganti kata sandi. */}
+      <Modal
+        visible={passwordModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPasswordModalVisible(false)}
+      >
+        <Pressable
+          className="flex-1 justify-end bg-black/40"
+          onPress={() => setPasswordModalVisible(false)}
+        >
+          <Pressable className="flex flex-col gap-gutter-md rounded-t-xl bg-light-surface-container-lowest p-gutter-lg">
+            <View className="flex flex-row items-center justify-between">
+              <Text className="font-title text-title-md text-navy-header">Ubah Kata Sandi</Text>
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={() => setPasswordModalVisible(false)}
+                className="h-8 w-8 items-center justify-center rounded-full active:bg-light-surface-container-low"
+              >
+                <Ionicons name="close" size={18} color="#0F172A" />
+              </Pressable>
+            </View>
+
+            {pwNotice ? (
+              <View className="flex flex-row items-center gap-gutter-sm rounded border border-emerald-border bg-emerald-tint p-gutter-sm">
+                <Ionicons name="checkmark-circle-outline" size={16} color="#065F46" />
+                <Text className="flex-1 font-body text-body-sm text-on-emerald-tint">{pwNotice}</Text>
+              </View>
+            ) : null}
+            {pwError ? (
+              <View className="flex flex-row items-center gap-gutter-sm rounded border border-light-error bg-light-surface-container-lowest p-gutter-sm">
+                <Ionicons name="alert-circle-outline" size={16} color="#DC2626" />
+                <Text className="flex-1 font-body text-body-sm text-light-error">{pwError}</Text>
+              </View>
+            ) : null}
+
+            <Field
+              label="Kata Sandi Lama"
+              value={currentPassword}
+              onChangeText={setCurrentPassword}
+              placeholder="Kata sandi saat ini"
+              secure
+            />
+            <Field
+              label="Kata Sandi Baru"
+              value={newPassword}
+              onChangeText={setNewPassword}
+              placeholder="Minimal 6 karakter"
+              secure
+            />
+            <Field
+              label="Konfirmasi Kata Sandi Baru"
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              placeholder="Ulangi kata sandi baru"
+              secure
+            />
+
+            <Pressable
+              accessibilityRole="button"
+              disabled={pwSaving}
+              onPress={() => void changePassword()}
+              className={`flex w-full flex-row items-center justify-center gap-2 rounded px-gutter-lg py-gutter-md ${
+                pwSaving ? 'bg-light-surface-container' : 'bg-light-primary active:opacity-90'
+              }`}
+            >
+              {pwSaving ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Ionicons name="save-outline" size={18} color="#FFFFFF" />
+              )}
+              <Text className="font-label text-label-lg text-light-on-primary">
+                Simpan Kata Sandi
+              </Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {vehicle ? (
         <CodeUnlockModal

@@ -5,6 +5,7 @@ import {
   fmtKm,
   fmtLiter,
   fmtRp,
+  formatThousandsInput,
   jarakTempuh,
   nextRefuelAt,
   parseDecimalInput,
@@ -131,6 +132,14 @@ describe('input parsing', () => {
     expect(parseIntInput('321.500')).toBe(321500);
     expect(parseIntInput('45.580')).toBe(45580);
     expect(parseIntInput('')).toBeNaN();
+  });
+
+  it('formatThousandsInput groups digits and round-trips through parseIntInput', () => {
+    expect(formatThousandsInput('321500')).toBe('321.500');
+    expect(formatThousandsInput('1500')).toBe('1.500');
+    expect(formatThousandsInput('999')).toBe('999');
+    expect(formatThousandsInput('')).toBe('');
+    expect(parseIntInput(formatThousandsInput('1234567'))).toBe(1234567);
   });
 });
 
