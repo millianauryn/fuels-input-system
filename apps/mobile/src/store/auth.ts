@@ -12,6 +12,8 @@ export type AuthUser = {
   name: string;
   username: string;
   role: 'superadmin' | 'driver';
+  branch?: string;
+  area?: string;
 };
 
 // Bentuk kartu kendaraan sesuai GET /me (Task 3).

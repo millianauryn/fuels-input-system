@@ -7,13 +7,15 @@ import { validateUserForm, userErrorMessage, type UserFormErrors, type UserFormV
 // Error server (USERNAME_TAKEN dsb.) tampil inline; NETWORK_ERROR/DB_ERROR
 // menambah tombol Coba Lagi yang mengulang submit.
 
-const EMPTY_FORM: UserFormValues = { name: '', username: '', password: '', role: 'driver' };
+const EMPTY_FORM: UserFormValues = { name: '', username: '', password: '', role: 'driver', branch: '', area: '' };
 
 const fromUser = (u: UserRow): UserFormValues => ({
   name: u.name,
   username: u.username,
   password: '',
   role: u.role,
+  branch: u.branch ?? '',
+  area: u.area ?? '',
 });
 
 const INPUT_CLASS =
@@ -53,6 +55,8 @@ export default function UserFormModal({
       name: form.name.trim(),
       username: form.username.trim(),
       role: form.role,
+      branch: form.branch.trim(),
+      area: form.area.trim(),
     };
     if (form.password !== '') body.password = form.password;
     try {
@@ -176,6 +180,36 @@ export default function UserFormModal({
               <option value="superadmin">Super Admin</option>
             </select>
             <FieldError message={errors.role} />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <div className="flex flex-col gap-gutter-xs">
+              <label htmlFor="user-branch" className="font-label text-label-md text-light-on-surface">
+                Cabang
+              </label>
+              <input
+                id="user-branch"
+                type="text"
+                value={form.branch}
+                onChange={setField('branch')}
+                placeholder="PT PULAU BARU JAYA"
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div className="flex flex-col gap-gutter-xs">
+              <label htmlFor="user-area" className="font-label text-label-md text-light-on-surface">
+                Area / Region
+              </label>
+              <input
+                id="user-area"
+                type="text"
+                value={form.area}
+                onChange={setField('area')}
+                placeholder="KALIMANTAN SELATAN"
+                className={INPUT_CLASS}
+              />
+            </div>
           </div>
         </form>
 

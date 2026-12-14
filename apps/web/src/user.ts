@@ -7,6 +7,8 @@ export type UserRow = {
   name: string;
   username: string;
   role: 'superadmin' | 'driver';
+  branch: string;
+  area: string;
   active: boolean;
   createdAt: string;
 };
@@ -17,6 +19,8 @@ export type UserFormValues = {
   username: string;
   password: string;
   role: string;
+  branch: string;
+  area: string;
 };
 
 export type UserFormErrors = {

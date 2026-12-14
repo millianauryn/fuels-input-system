@@ -6,6 +6,8 @@ const VALID: UserFormValues = {
   username: '0812-3456-7890',
   password: 'rahasia123',
   role: 'driver',
+  branch: 'PT PULAU BARU JAYA',
+  area: 'KALIMANTAN SELATAN',
 };
 
 describe('validateUserForm', () => {

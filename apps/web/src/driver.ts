@@ -11,6 +11,8 @@ export const EMPTY_DRIVER_FORM: DriverFormValues = {
   username: '',
   password: '',
   role: 'driver',
+  branch: '',
+  area: '',
   plateNumber: '',
   brand: '',
   year: '',

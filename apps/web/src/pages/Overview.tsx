@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../api';
 import ErrorState from '../components/ErrorState';
@@ -12,6 +13,8 @@ type PerDriver = {
   vehicleId: string;
   driverId: string | null;
   driverName: string | null;
+  driverBranch: string | null;
+  driverArea: string | null;
   plateNumber: string | null;
   vehicleBrand: string | null;
   vehicleType: string | null;
@@ -38,12 +41,33 @@ export default function Overview() {
     () => apiFetch<OverviewBody>('/admin/overview'),
     [],
   );
+  const [areaFilter, setAreaFilter] = useState('');
+  const [branchFilter, setBranchFilter] = useState('');
 
   // Subjudul: bulan berjalan, mis. "Desember 2026".
   const monthLabel = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(new Date());
 
   // Baris tabel → riwayat pengisian kendaraan itu (param dibaca Task 19).
   const goRefuels = (vehicleId: string) => navigate(`/refuels?vehicleId=${encodeURIComponent(vehicleId)}`);
+
+  const unique = (values: (string | null)[]) =>
+    [...new Set(values.filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b));
+  const areas = unique((data?.perDriver ?? []).map((row) => row.driverArea));
+  const branches = unique(
+    (data?.perDriver ?? [])
+      .filter((row) => !areaFilter || row.driverArea === areaFilter)
+      .map((row) => row.driverBranch),
+  );
+  const rows = (data?.perDriver ?? []).filter(
+    (row) =>
+      (!areaFilter || row.driverArea === areaFilter) &&
+      (!branchFilter || row.driverBranch === branchFilter),
+  );
+  // KPI mengikuti filter: jumlah dari baris yang tampil.
+  const shownSpend = rows.reduce((sum, row) => sum + row.totalSpend, 0);
+  const shownLiters = rows.reduce((sum, row) => sum + row.totalLiters, 0);
+  const shownKm = rows.reduce((sum, row) => sum + row.totalKm, 0);
+  const shownEfficiency = shownLiters > 0 ? Math.round((shownKm / shownLiters) * 100) / 100 : null;
 
   return (
     <PageShell title={TITLE} description={monthLabel}>
@@ -58,12 +82,65 @@ export default function Overview() {
         <ErrorState error={error} onRetry={refetch} />
       ) : data ? (
         <>
+          <section
+            aria-label="Filter Area dan Cabang"
+            className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm px-5 py-4 flex flex-wrap items-end gap-gutter-md"
+          >
+            <div className="flex flex-col gap-1 min-w-52">
+              <label htmlFor="filter-area" className="font-label text-label-md text-light-on-surface">
+                Area / Region
+              </label>
+              <select
+                id="filter-area"
+                value={areaFilter}
+                onChange={(e) => {
+                  setAreaFilter(e.target.value);
+                  setBranchFilter('');
+                }}
+                className="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-secondary"
+              >
+                <option value="">Semua Area</option>
+                {areas.map((area) => (
+                  <option key={area} value={area}>{area}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1 min-w-52">
+              <label htmlFor="filter-branch" className="font-label text-label-md text-light-on-surface">
+                Cabang
+              </label>
+              <select
+                id="filter-branch"
+                value={branchFilter}
+                onChange={(e) => setBranchFilter(e.target.value)}
+                className="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-secondary"
+              >
+                <option value="">Semua Cabang</option>
+                {branches.map((branch) => (
+                  <option key={branch} value={branch}>{branch}</option>
+                ))}
+              </select>
+            </div>
+            {(areaFilter || branchFilter) && (
+              <button
+                type="button"
+                onClick={() => { setAreaFilter(''); setBranchFilter(''); }}
+                className="px-3 py-2 rounded border border-light-outline-variant font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors"
+              >
+                Reset Filter
+              </button>
+            )}
+            <p className="font-body text-body-sm text-light-on-surface-variant ml-auto">
+              {rows.length} driver ditampilkan
+            </p>
+          </section>
+
           <section aria-label="Ringkasan KPI Utama" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-gutter-md items-stretch">
-            <KpiCard label="Total Pengeluaran BBM (bulan ini)" value={fmtRp(data.monthSpend)} icon="payments" />
-            <KpiCard label="Total Liter" value={fmtLiter(data.monthLiters)} icon="local_gas_station" />
+            <KpiCard label="Total Pengeluaran BBM (bulan ini)" value={fmtRp(shownSpend)} icon="payments" />
+            <KpiCard label="Total Liter" value={fmtLiter(shownLiters)} icon="local_gas_station" />
             <KpiCard
               label="Efisiensi Rata-rata"
-              value={fmtKmPerLiter(data.avgEfficiency)}
+              value={fmtKmPerLiter(shownEfficiency)}
               icon="speed"
               iconClassName="text-emerald"
             />
@@ -84,12 +161,12 @@ export default function Overview() {
               <table className="w-full text-left border-collapse">
                 <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
                   <tr>
-                    {['Driver', 'Kendaraan', 'Jenis', 'Total KM', 'Total Liter', 'Total Pengeluaran', 'Efisiensi', 'Pengisian Terakhir Bulan Ini', 'Foto Pending'].map(
+                    {['Driver', 'Cabang', 'Area', 'Kendaraan', 'Jenis', 'Total KM', 'Total Liter', 'Total Pengeluaran', 'Efisiensi', 'Pengisian Terakhir Bulan Ini', 'Foto Pending'].map(
                       (label, i) => (
                         <th
                           key={label}
                           scope="col"
-                          className={`px-4 py-3 text-light-on-surface-variant whitespace-nowrap ${i >= 3 && i <= 6 ? 'text-right' : ''}`}
+                          className={`px-4 py-3 text-light-on-surface-variant whitespace-nowrap ${i >= 5 && i <= 8 ? 'text-right' : ''}`}
                         >
                           <span className="font-label text-label-md uppercase tracking-wider">{label}</span>
                         </th>
@@ -98,16 +175,16 @@ export default function Overview() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-light-outline-variant">
-                  {data.perDriver.length === 0 ? (
+                  {rows.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="px-4 py-6 text-center">
+                      <td colSpan={11} className="px-4 py-6 text-center">
                         <p className="font-body text-body-md text-light-on-surface-variant">
-                          Belum ada kendaraan dengan driver ter-assign.
+                          Tidak ada driver yang cocok dengan filter.
                         </p>
                       </td>
                     </tr>
                   ) : (
-                    data.perDriver.map((row) => (
+                    rows.map((row) => (
                       <tr
                         key={row.vehicleId}
                         onClick={() => goRefuels(row.vehicleId)}
@@ -121,6 +198,12 @@ export default function Overview() {
                           >
                             {row.driverName ?? '—'}
                           </button>
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <span className="font-body text-body-sm text-light-on-surface">{row.driverBranch || '—'}</span>
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <span className="font-body text-body-sm text-light-on-surface">{row.driverArea || '—'}</span>
                         </td>
                         <td className="px-4 py-3.5 whitespace-nowrap">
                           <p className="font-mono text-mono-sm text-light-on-surface">{row.plateNumber ?? '—'}</p>

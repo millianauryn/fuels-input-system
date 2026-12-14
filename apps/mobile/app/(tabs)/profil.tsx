@@ -55,16 +55,14 @@ function Spec({
   label,
   value,
   mono = false,
-  full = false,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   value: string;
   mono?: boolean;
-  full?: boolean;
 }) {
   return (
-    <View className={`flex flex-row items-start gap-gutter-sm ${full ? 'col-span-2' : 'flex-1'}`}>
+    <View className="flex w-full flex-row items-start gap-gutter-sm">
       <Ionicons name={icon} size={18} color="#047857" style={{ marginTop: 2 }} />
       <View className="flex min-w-0 flex-col">
         <Text className="font-label text-label-sm text-light-on-surface-variant">{label}</Text>
@@ -363,6 +361,16 @@ export default function ProfilScreen() {
                   >
                     @{user?.username ?? '-'}
                   </Text>
+                  {user?.branch ? (
+                    <Text className="font-label text-label-sm text-light-on-surface-variant" numberOfLines={1}>
+                      {user.branch}
+                    </Text>
+                  ) : null}
+                  {user?.area ? (
+                    <Text className="font-label text-label-sm text-light-on-surface-variant" numberOfLines={1}>
+                      {user.area}
+                    </Text>
+                  ) : null}
                 </View>
                 {vehicle ? (
                   <View className="rounded bg-navy-header px-2.5 py-0.5">
@@ -547,7 +555,7 @@ export default function ProfilScreen() {
                     </View>
                   </View>
 
-                  <View className="flex flex-row flex-wrap gap-gutter-md">
+                  <View className="flex flex-col gap-gutter-md">
                     <Spec icon="car-outline" label="Merk Kendaraan" value={vehicle.brand} />
                     <Spec icon="calendar-outline" label="Tahun Pembuatan" value={String(vehicle.year)} />
                     <Spec icon="pricetag-outline" label="No. Polisi" value={vehicle.plateNumber} mono />
@@ -563,7 +571,6 @@ export default function ProfilScreen() {
                       icon="settings-outline"
                       label="Transmisi"
                       value={vehicle.transmission === 'manual' ? 'Manual' : 'Matic'}
-                      full
                     />
                   </View>
 

@@ -6,6 +6,8 @@ const VALID: DriverFormValues = {
   username: 'DRIVER1',
   password: 'rahasia123',
   role: 'driver',
+  branch: '',
+  area: '',
   plateNumber: 'B 1234 ABC',
   brand: 'Toyota',
   year: '2024',
