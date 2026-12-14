@@ -13,6 +13,7 @@ type PerDriver = {
   vehicleId: string;
   driverId: string | null;
   driverName: string | null;
+  driverUsername: string | null;
   driverBranch: string | null;
   driverArea: string | null;
   plateNumber: string | null;
@@ -43,6 +44,7 @@ export default function Overview() {
   );
   const [areaFilter, setAreaFilter] = useState('');
   const [branchFilter, setBranchFilter] = useState('');
+  const [search, setSearch] = useState('');
 
   // Subjudul: bulan berjalan, mis. "Desember 2026".
   const monthLabel = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(new Date());
@@ -61,7 +63,11 @@ export default function Overview() {
   const rows = (data?.perDriver ?? []).filter(
     (row) =>
       (!areaFilter || row.driverArea === areaFilter) &&
-      (!branchFilter || row.driverBranch === branchFilter),
+      (!branchFilter || row.driverBranch === branchFilter) &&
+      (!search.trim() ||
+        `${row.driverName ?? ''} ${row.driverUsername ?? ''}`
+          .toLowerCase()
+          .includes(search.trim().toLowerCase())),
   );
   // KPI mengikuti filter: jumlah dari baris yang tampil.
   const shownSpend = rows.reduce((sum, row) => sum + row.totalSpend, 0);
@@ -86,6 +92,19 @@ export default function Overview() {
             aria-label="Filter Area dan Cabang"
             className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm px-5 py-4 flex flex-wrap items-end gap-gutter-md"
           >
+            <div className="flex flex-col gap-1 min-w-56 flex-1 max-w-sm">
+              <label htmlFor="filter-search" className="font-label text-label-md text-light-on-surface">
+                Cari Driver
+              </label>
+              <input
+                id="filter-search"
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Nama atau username, mis. DRILIB201"
+                className="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-light-secondary"
+              />
+            </div>
             <div className="flex flex-col gap-1 min-w-52">
               <label htmlFor="filter-area" className="font-label text-label-md text-light-on-surface">
                 Area / Region
@@ -121,10 +140,10 @@ export default function Overview() {
                 ))}
               </select>
             </div>
-            {(areaFilter || branchFilter) && (
+            {(areaFilter || branchFilter || search) && (
               <button
                 type="button"
-                onClick={() => { setAreaFilter(''); setBranchFilter(''); }}
+                onClick={() => { setAreaFilter(''); setBranchFilter(''); setSearch(''); }}
                 className="px-3 py-2 rounded border border-light-outline-variant font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors"
               >
                 Reset Filter
@@ -198,6 +217,11 @@ export default function Overview() {
                           >
                             {row.driverName ?? '—'}
                           </button>
+                          {row.driverUsername ? (
+                            <p className="font-label text-label-sm text-light-on-surface-variant">
+                              @{row.driverUsername}
+                            </p>
+                          ) : null}
                         </td>
                         <td className="px-4 py-3.5 whitespace-nowrap">
                           <span className="font-body text-body-sm text-light-on-surface">{row.driverBranch || '—'}</span>
