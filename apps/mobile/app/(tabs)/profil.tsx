@@ -345,40 +345,26 @@ export default function ProfilScreen() {
               </View>
             ) : null}
 
-            {/* Kartu akun: nama user + nomor polisi kendaraan. */}
+            {/* Kartu akun: nama user, cabang, dan area (vertikal). */}
             <View className="flex flex-col gap-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg shadow-sm">
-              <View className="flex flex-row items-center gap-gutter-md">
+              <View className="flex flex-row items-start gap-gutter-md">
                 <View className="h-11 w-11 items-center justify-center rounded-full bg-emerald-tint">
                   <Ionicons name="person" size={22} color="#065F46" />
                 </View>
-                <View className="flex min-w-0 flex-1 flex-col">
-                  <Text className="font-title text-title-sm text-navy-header" numberOfLines={1}>
+                <View className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <Text className="font-title text-title-sm text-navy-header" numberOfLines={2}>
                     {user?.name ?? 'Pengguna'}
                   </Text>
-                  <Text
-                    className="font-body text-body-sm text-light-on-surface-variant"
-                    numberOfLines={1}
-                  >
+                  <Text className="font-body text-body-sm text-light-on-surface-variant" numberOfLines={2}>
+                    {user?.branch || 'Cabang belum diisi'}
+                  </Text>
+                  <Text className="font-body text-body-sm text-light-on-surface-variant" numberOfLines={2}>
+                    {user?.area || 'Area belum diisi'}
+                  </Text>
+                  <Text className="font-label text-label-sm text-light-on-surface-variant" numberOfLines={1}>
                     @{user?.username ?? '-'}
                   </Text>
-                  {user?.branch ? (
-                    <Text className="font-label text-label-sm text-light-on-surface-variant" numberOfLines={1}>
-                      {user.branch}
-                    </Text>
-                  ) : null}
-                  {user?.area ? (
-                    <Text className="font-label text-label-sm text-light-on-surface-variant" numberOfLines={1}>
-                      {user.area}
-                    </Text>
-                  ) : null}
                 </View>
-                {vehicle ? (
-                  <View className="rounded bg-navy-header px-2.5 py-0.5">
-                    <Text className="font-mono text-label-md text-on-navy-header">
-                      {vehicle.plateNumber}
-                    </Text>
-                  </View>
-                ) : null}
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Menu akun"
