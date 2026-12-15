@@ -82,6 +82,7 @@ export default function RefuelDetailDrawer({
   const [editError, setEditError] = useState<string | null>(null);
   const [archiving, setArchiving] = useState(false);
   const [archiveError, setArchiveError] = useState<string | null>(null);
+  const [confirmArchive, setConfirmArchive] = useState(false);
   // Lightbox: klik foto / kartunya untuk melihat ukuran penuh.
   const [zoom, setZoom] = useState<{ url: string; label: string } | null>(null);
   // Zoom di lightbox: scroll naik memperbesar, scroll turun memperkecil.
@@ -172,17 +173,8 @@ export default function RefuelDetailDrawer({
     }
   };
 
-  const toggleArchive = async () => {
+  const performArchive = async () => {
     const next = !record.archivedAt;
-    if (
-      !window.confirm(
-        next
-          ? 'Arsipkan transaksi ini? Data dan foto tetap tersimpan dan bisa diaktifkan kembali.'
-          : 'Aktifkan kembali transaksi ini?',
-      )
-    ) {
-      return;
-    }
     setArchiving(true);
     setArchiveError(null);
     try {
@@ -191,6 +183,7 @@ export default function RefuelDetailDrawer({
         body: { archived: next },
       });
       onSaved(updated);
+      setConfirmArchive(false);
     } catch (err) {
       setArchiveError(refuelErrorMessage(err instanceof ApiError ? err.code : 'UNKNOWN'));
     } finally {
@@ -325,22 +318,59 @@ export default function RefuelDetailDrawer({
           </div>
 
           {canEdit ? (
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-2">
               <button
                 type="button"
-                onClick={() => void toggleArchive()}
+                onClick={() => setConfirmArchive((value) => !value)}
                 disabled={archiving}
                 className="self-start inline-flex items-center gap-1.5 rounded border border-light-outline-variant px-3 py-1.5 font-label text-label-md text-light-on-surface hover:bg-light-surface-container disabled:opacity-60"
               >
                 <span className="material-symbols-outlined text-body-md" aria-hidden="true">
                   {record.archivedAt ? 'unarchive' : 'archive'}
                 </span>
-                {archiving
-                  ? 'Memproses...'
-                  : record.archivedAt
-                    ? 'Aktifkan Kembali'
-                    : 'Arsipkan Transaksi'}
+                {record.archivedAt ? 'Aktifkan Kembali' : 'Arsipkan Transaksi'}
               </button>
+
+              {confirmArchive ? (
+                <div
+                  role="alertdialog"
+                  aria-label="Konfirmasi arsip"
+                  className="flex flex-col gap-2 rounded border border-light-outline-variant bg-light-surface-container-low p-3"
+                >
+                  <p className="font-body text-body-sm text-light-on-surface">
+                    {record.archivedAt
+                      ? 'Aktifkan kembali transaksi ini?'
+                      : 'Arsipkan transaksi ini? Data dan foto tetap tersimpan dan bisa diaktifkan kembali.'}
+                  </p>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmArchive(false)}
+                      disabled={archiving}
+                      className="rounded border border-light-outline-variant px-3 py-1 font-label text-label-md text-light-on-surface hover:bg-light-surface-container disabled:opacity-60"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void performArchive()}
+                      disabled={archiving}
+                      className={`rounded px-3 py-1 font-label text-label-md disabled:opacity-60 ${
+                        record.archivedAt
+                          ? 'bg-emerald text-on-emerald'
+                          : 'bg-amber text-on-amber'
+                      }`}
+                    >
+                      {archiving
+                        ? 'Memproses...'
+                        : record.archivedAt
+                          ? 'Ya, Aktifkan'
+                          : 'Ya, Arsipkan'}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
               {archiveError ? (
                 <p role="alert" className="font-body text-body-sm text-light-error">
                   {archiveError}
