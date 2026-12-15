@@ -19,15 +19,7 @@ import type { UserRow } from '../user';
 import type { VehicleRow } from '../vehicle';
 
 // shortcut: tanpa paginasi dan export — server membatasi GET /refuels ke 50
-// record terbaru; filter status diterapkan di klien (tanpa param server).
-
-type StatusFilter = 'all' | 'normal' | 'perlu_cek';
-
-const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
-  { value: 'all', label: 'Semua' },
-  { value: 'normal', label: 'Normal' },
-  { value: 'perlu_cek', label: 'Perlu Cek' },
-];
+// record terbaru.
 
 const INPUT_CLASS =
   'w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-light-secondary';
@@ -43,7 +35,6 @@ export default function Refuels() {
     to: '',
   }));
   const [applied, setApplied] = useState(form);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   // Filter ala Ringkasan Armada: cari driver, area, cabang.
   const [driverSearch, setDriverSearch] = useState('');
   const [areaFilter, setAreaFilter] = useState('');
@@ -82,16 +73,14 @@ export default function Refuels() {
   );
 
   const rows = data ?? [];
-  const filtered = rows
-    .filter((r) => statusFilter === 'all' || r.status === statusFilter)
-    .filter((r) => {
-      const u = userById.get(r.driverId);
-      if (areaFilter && u?.area !== areaFilter) return false;
-      if (branchFilter && u?.branch !== branchFilter) return false;
-      const term = driverSearch.trim().toLowerCase();
-      if (term && !`${u?.name ?? ''} ${u?.username ?? ''}`.toLowerCase().includes(term)) return false;
-      return true;
-    });
+  const filtered = rows.filter((r) => {
+    const u = userById.get(r.driverId);
+    if (areaFilter && u?.area !== areaFilter) return false;
+    if (branchFilter && u?.branch !== branchFilter) return false;
+    const term = driverSearch.trim().toLowerCase();
+    if (term && !`${u?.name ?? ''} ${u?.username ?? ''}`.toLowerCase().includes(term)) return false;
+    return true;
+  });
   const hasClientFilter = driverSearch !== '' || areaFilter !== '' || branchFilter !== '';
 
   return (
@@ -115,7 +104,7 @@ export default function Refuels() {
             className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-4 shadow-sm"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-gutter-sm items-end">
-              <div className="lg:col-span-4 flex flex-col gap-gutter-xs">
+              <div className="lg:col-span-6 flex flex-col gap-gutter-xs">
                 <label htmlFor="filter-vehicle" className="font-label text-label-md text-light-on-surface-variant">
                   Kendaraan
                 </label>
@@ -156,23 +145,6 @@ export default function Refuels() {
                   onChange={(e) => setForm({ ...form, to: e.target.value })}
                   className={INPUT_CLASS}
                 />
-              </div>
-              <div className="lg:col-span-2 flex flex-col gap-gutter-xs">
-                <label htmlFor="filter-status" className="font-label text-label-md text-light-on-surface-variant">
-                  Status
-                </label>
-                <select
-                  id="filter-status"
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-                  className={INPUT_CLASS}
-                >
-                  {STATUS_FILTERS.map(({ value, label }) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
               </div>
               <div className="lg:col-span-2 flex flex-col gap-gutter-xs">
                 <button
