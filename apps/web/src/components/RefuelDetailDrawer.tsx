@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, apiFetch, clearSession, TOKEN_KEY } from '../api';
+import { ApiError, clearSession, TOKEN_KEY } from '../api';
 import { fmtDateTime, fmtKm, fmtKmPerLiter, fmtLiter, fmtRp } from '../format';
 import {
   photosMissingCount,
   refuelDistance,
   refuelEfficiency,
-  refuelErrorMessage,
-  REFUEL_STATUS_BADGE,
-  REFUEL_STATUS_LABEL,
   type RefuelRow,
 } from '../refuelsTable';
 
-// Drawer kanan detail pengisian: semua field + 3 foto + toggle Perlu Cek.
+// Drawer kanan detail pengisian: semua field + 3 foto. Read-only.
 // Foto di-fetch sebagai blob dengan header bearer lalu jadi objectURL —
 // token tidak pernah ditempel di URL <img src>; objectURL di-revoke saat
 // drawer ditutup (cleanup efek).
@@ -49,22 +46,17 @@ export default function RefuelDetailDrawer({
   plateNumber,
   driverName,
   onClose,
-  onStatusChange,
 }: {
   record: RefuelRow;
   plateNumber: string | null;
   driverName: string | null;
   onClose: () => void;
-  onStatusChange: () => void;
 }) {
-  const [status, setStatus] = useState<RefuelRow['status']>(record.status);
   const [photos, setPhotos] = useState<Record<PhotoSlotKey, PhotoState | null>>({
     photoStart: null,
     photoEnd: null,
     photoReceipt: null,
   });
-  const [toggling, setToggling] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
   // Lightbox: klik foto / kartunya untuk melihat ukuran penuh.
   const [zoom, setZoom] = useState<{ url: string; label: string } | null>(null);
   // Zoom di lightbox: scroll naik memperbesar, scroll turun memperkecil.
@@ -120,25 +112,6 @@ export default function RefuelDetailDrawer({
     };
   }, [record]);
 
-  // Toggle langsung tanpa konfirmasi; audit 'flag' tercatat server-side.
-  const toggleStatus = async () => {
-    const next = status === 'normal' ? 'perlu_cek' : 'normal';
-    setToggling(true);
-    setActionError(null);
-    try {
-      const row = await apiFetch<RefuelRow>(`/admin/refuels/${record.id}/status`, {
-        method: 'PATCH',
-        body: { status: next },
-      });
-      setStatus(row.status);
-      onStatusChange();
-    } catch (err) {
-      setActionError(refuelErrorMessage(err instanceof ApiError ? err.code : 'UNKNOWN'));
-    } finally {
-      setToggling(false);
-    }
-  };
-
   const distance = refuelDistance(record.kmStart, record.kmEnd);
   const efficiency = refuelEfficiency(distance, Number(record.liters));
   const missing = photosMissingCount(record);
@@ -180,11 +153,6 @@ export default function RefuelDetailDrawer({
 
         <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-gutter-md">
           <div className="flex items-center gap-gutter-sm">
-            <span
-              className={`font-label text-label-md px-2.5 py-1 rounded-full whitespace-nowrap ${REFUEL_STATUS_BADGE[status]}`}
-            >
-              {REFUEL_STATUS_LABEL[status]}
-            </span>
             <span
               className={`font-label text-label-md px-2.5 py-1 rounded-full whitespace-nowrap ${
                 missing === 0
@@ -343,37 +311,6 @@ export default function RefuelDetailDrawer({
             })}
           </div>
         </div>
-
-        <footer className="px-6 py-4 border-t border-light-outline-variant bg-light-surface-container-low flex flex-col gap-gutter-sm">
-          {actionError && (
-            <div
-              role="alert"
-              className="flex items-start gap-gutter-sm p-3.5 rounded bg-light-error-container text-light-on-error-container"
-            >
-              <span className="material-symbols-outlined text-headline-sm shrink-0" aria-hidden="true">
-                error
-              </span>
-              <p className="font-body text-body-sm">{actionError}</p>
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={() => void toggleStatus()}
-            disabled={toggling}
-            className={`inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded transition-colors duration-state-change disabled:opacity-60 ${
-              status === 'normal'
-                ? 'bg-amber text-on-amber hover:opacity-90'
-                : 'bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container'
-            }`}
-          >
-            <span className="material-symbols-outlined text-headline-sm" aria-hidden="true">
-              flag
-            </span>
-            <span className="font-label text-label-lg whitespace-nowrap">
-              {status === 'normal' ? 'Tandai Perlu Cek' : 'Batalkan Tanda'}
-            </span>
-          </button>
-        </footer>
       </div>
 
       {zoom && (

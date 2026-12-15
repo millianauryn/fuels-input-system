@@ -299,7 +299,6 @@ export default function Refuels() {
           plateNumber={plateById.get(detail.vehicleId) ?? null}
           driverName={nameById.get(detail.driverId) ?? null}
           onClose={() => setDetail(null)}
-          onStatusChange={refetch}
         />
       )}
     </PageShell>
