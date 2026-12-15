@@ -34,6 +34,37 @@ export type UserFormErrors = {
   role?: string;
 };
 
+export type BranchOption = { branch: string; area: string };
+
+// Urutan area yang dipakai form observer; area lain menyusul alfabetis.
+const AREA_ORDER = [
+  'KALIMANTAN SELATAN',
+  'KALIMANTAN TENGAH',
+  'KALIMANTAN TIMUR',
+  'KALIMANTAN UTARA',
+];
+
+/** Kelompokkan cabang per area, empat Kalimantan dulu. */
+export function groupBranchesByArea(
+  options: BranchOption[],
+): { area: string; branches: string[] }[] {
+  const groups = new Map<string, string[]>();
+  for (const option of options) {
+    const area = option.area.trim() || 'Tanpa Area';
+    groups.set(area, [...(groups.get(area) ?? []), option.branch]);
+  }
+  const rank = (area: string) => {
+    const index = AREA_ORDER.indexOf(area.toUpperCase());
+    return index === -1 ? AREA_ORDER.length : index;
+  };
+  return [...groups.entries()]
+    .map(([area, branches]) => ({
+      area,
+      branches: [...new Set(branches)].sort((a, b) => a.localeCompare(b)),
+    }))
+    .sort((a, b) => rank(a.area) - rank(b.area) || a.area.localeCompare(b.area));
+}
+
 const isBlank = (value: string): boolean => value.trim() === '';
 
 // isCreate: password wajib saat membuat user; saat edit kosong = tidak diubah.

@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { ApiError, apiFetch } from '../api';
-import { validateUserForm, userErrorMessage, type UserFormErrors, type UserFormValues, type UserRow } from '../user';
+import { groupBranchesByArea, validateUserForm, userErrorMessage, type BranchOption, type UserFormErrors, type UserFormValues, type UserRow } from '../user';
 
 // Modal tambah/edit user: validasi client dulu, lalu POST/PATCH.
 // Edit tidak menampilkan hash; password kosong = tidak dikirim (tidak diubah).
@@ -45,7 +45,7 @@ export default function UserFormModal({
   onSaved,
 }: {
   user: UserRow | null; // null → mode tambah
-  branchOptions: string[];
+  branchOptions: BranchOption[];
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -223,38 +223,47 @@ export default function UserFormModal({
                   Belum ada cabang. Isi cabang pada driver dulu.
                 </p>
               ) : (
-                <div className="flex flex-wrap gap-1.5">
-                  {branchOptions.map((branch) => {
-                    const checked = form.branches.includes(branch);
-                    return (
-                      <label
-                        key={branch}
-                        className={`flex max-w-full cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 font-label text-label-sm ${
-                          checked
-                            ? 'border-emerald bg-emerald-tint text-on-emerald-tint'
-                            : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          className="sr-only"
-                          checked={checked}
-                          onChange={(e) =>
-                            setForm((f) => ({
-                              ...f,
-                              branches: e.target.checked
-                                ? [...f.branches, branch]
-                                : f.branches.filter((item) => item !== branch),
-                            }))
-                          }
-                        />
-                        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                          {checked ? 'check_box' : 'check_box_outline_blank'}
-                        </span>
-                        <span className="truncate">{branch}</span>
-                      </label>
-                    );
-                  })}
+                <div className="flex flex-col gap-2">
+                  {groupBranchesByArea(branchOptions).map((group) => (
+                    <div key={group.area} className="flex flex-col gap-1">
+                      <span className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">
+                        {group.area}
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {group.branches.map((branch) => {
+                          const checked = form.branches.includes(branch);
+                          return (
+                            <label
+                              key={branch}
+                              className={`flex max-w-full cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 font-label text-label-sm ${
+                                checked
+                                  ? 'border-emerald bg-emerald-tint text-on-emerald-tint'
+                                  : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                className="sr-only"
+                                checked={checked}
+                                onChange={(e) =>
+                                  setForm((f) => ({
+                                    ...f,
+                                    branches: e.target.checked
+                                      ? [...f.branches, branch]
+                                      : f.branches.filter((item) => item !== branch),
+                                  }))
+                                }
+                              />
+                              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                                {checked ? 'check_box' : 'check_box_outline_blank'}
+                              </span>
+                              <span className="truncate">{branch}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

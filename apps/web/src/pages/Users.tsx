@@ -68,14 +68,15 @@ export default function Users() {
 
   const users = data ?? [];
   const filtered = roleFilter === 'all' ? users : users.filter((u) => u.role === roleFilter);
-  // Opsi cabang untuk scope observer: gabungan cabang user + cabang yang sudah ditugaskan.
-  const branchOptions = [
-    ...new Set(
-      users
-        .flatMap((u) => [u.branch, ...(u.branches ?? [])])
-        .filter((branch): branch is string => Boolean(branch)),
-    ),
-  ].sort((a, b) => a.localeCompare(b));
+  // Opsi cabang untuk scope observer: area diambil dari driver pemilik cabang.
+  const areaByBranch = new Map<string, string>();
+  for (const u of users) {
+    if (u.branch) areaByBranch.set(u.branch, u.area);
+    for (const branch of u.branches ?? []) {
+      if (!areaByBranch.has(branch)) areaByBranch.set(branch, '');
+    }
+  }
+  const branchOptions = [...areaByBranch.entries()].map(([branch, area]) => ({ branch, area }));
 
   return (
     <PageShell

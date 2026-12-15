@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { validateUserForm, userErrorMessage, type UserFormValues } from './user';
+import { groupBranchesByArea, validateUserForm, userErrorMessage, type UserFormValues } from './user';
 
 const VALID: UserFormValues = {
   name: 'Budi Santoso',
@@ -66,5 +66,26 @@ describe('userErrorMessage', () => {
 
   test('kode tak dikenal → pesan fallback', () => {
     expect(userErrorMessage('UNKNOWN')).toBe('Gagal menyimpan user. Coba lagi.');
+  });
+});
+
+describe('groupBranchesByArea', () => {
+  test('empat Kalimantan dulu, lalu area lain; cabang unik dan terurut', () => {
+    const groups = groupBranchesByArea([
+      { branch: 'PT A', area: 'KALIMANTAN TIMUR' },
+      { branch: 'PT B', area: 'KALIMANTAN SELATAN' },
+      { branch: 'PT C', area: 'KALIMANTAN TENGAH' },
+      { branch: 'PT D', area: 'KALIMANTAN UTARA' },
+      { branch: 'PT E', area: '' },
+      { branch: 'PT B', area: 'KALIMANTAN SELATAN' },
+    ]);
+    expect(groups.map((g) => g.area)).toEqual([
+      'KALIMANTAN SELATAN',
+      'KALIMANTAN TENGAH',
+      'KALIMANTAN TIMUR',
+      'KALIMANTAN UTARA',
+      'Tanpa Area',
+    ]);
+    expect(groups[0].branches).toEqual(['PT B']);
   });
 });
