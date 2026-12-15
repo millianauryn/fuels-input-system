@@ -19,6 +19,8 @@ const ROW: RefuelRow = {
   photoStart: 'refuels/r1/start.jpg',
   photoEnd: 'refuels/r1/end.jpg',
   photoReceipt: 'refuels/r1/receipt.jpg',
+  latitude: '-3.3166700',
+  longitude: '114.5900000',
   refuelAt: '2026-12-07T07:20:00.000Z',
   status: 'normal',
   createdAt: '2026-12-07T07:25:00.000Z',

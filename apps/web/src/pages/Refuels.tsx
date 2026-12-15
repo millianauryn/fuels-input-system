@@ -181,7 +181,7 @@ export default function Refuels() {
               <table className="w-full text-left border-collapse">
                 <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
                   <tr>
-                    {['Tanggal', 'Kendaraan', 'Driver', 'KM Awal', 'KM Akhir', 'Jarak', 'Liter', 'Biaya', 'Efisiensi', 'Foto', 'Status'].map(
+                    {['Tanggal', 'Kendaraan', 'Driver', 'KM Awal', 'KM Akhir', 'Jarak', 'Liter', 'Biaya', 'Efisiensi', 'Foto'].map(
                       (label) => (
                         <th
                           key={label}
@@ -189,7 +189,7 @@ export default function Refuels() {
                           className={`px-4 py-3 text-light-on-surface-variant whitespace-nowrap ${
                             label === 'KM Awal' || label === 'KM Akhir' || label === 'Jarak' || label === 'Liter'
                               ? 'text-right'
-                              : label === 'Efisiensi' || label === 'Foto' || label === 'Status'
+                              : label === 'Efisiensi' || label === 'Foto'
                                 ? 'text-center'
                                 : ''
                           }`}
@@ -198,15 +198,12 @@ export default function Refuels() {
                         </th>
                       ),
                     )}
-                    <th scope="col" className="px-4 py-3 text-right text-light-on-surface-variant whitespace-nowrap">
-                      <span className="font-label text-label-md uppercase tracking-wider">Aksi</span>
-                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-light-outline-variant">
                   {filtered.length === 0 ? (
                     <tr>
-                      <td colSpan={12} className="px-4 py-6 text-center">
+                      <td colSpan={10} className="px-4 py-6 text-center">
                         <p className="font-body text-body-md text-light-on-surface-variant">
                           {rows.length === 0 ? 'Belum ada transaksi.' : 'Tidak ada transaksi pada filter ini.'}
                         </p>
@@ -284,22 +281,6 @@ export default function Refuels() {
                                 {missing} belum lengkap
                               </span>
                             )}
-                          </td>
-                          <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                            <span
-                              className={`font-label text-label-md px-2.5 py-1 rounded-full whitespace-nowrap ${REFUEL_STATUS_BADGE[r.status]}`}
-                            >
-                              {REFUEL_STATUS_LABEL[r.status]}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                            <button
-                              type="button"
-                              onClick={() => setDetail(r)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change"
-                            >
-                              <span className="font-label text-label-md">Detail</span>
-                            </button>
                           </td>
                         </tr>
                       );

@@ -17,7 +17,7 @@ export default function Vehicles() {
   );
   const [formVehicle, setFormVehicle] = useState<VehicleRow | null | undefined>(undefined);
   // undefined = modal tertutup; null = tambah; VehicleRow = edit.
-  const [issueVehicle, setIssueVehicle] = useState<VehicleRow | null>(null);
+  const [issueGlobal, setIssueGlobal] = useState(false);
   const [deactivateTarget, setDeactivateTarget] = useState<VehicleRow | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [toggleError, setToggleError] = useState<string | null>(null);
@@ -65,13 +65,25 @@ export default function Vehicles() {
               Menampilkan <span className="font-semibold text-light-on-surface tabular-nums">{vehicles.length}</span>{' '}
               unit kendaraan
             </p>
-            <button
-              type="button"
-              onClick={() => setFormVehicle(null)}
-              className="inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-emerald text-on-emerald hover:bg-emerald-container hover:text-on-emerald-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary transition-colors duration-state-change shrink-0"
-            >
-              <span className="font-label text-label-lg whitespace-nowrap">+ Tambah Kendaraan</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              <button
+                type="button"
+                onClick={() => setIssueGlobal(true)}
+                className="inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-amber-container text-on-amber-container hover:bg-amber hover:text-on-amber focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary transition-colors duration-state-change shrink-0"
+              >
+                <span className="material-symbols-outlined text-body-md" aria-hidden="true">
+                  key
+                </span>
+                <span className="font-label text-label-lg whitespace-nowrap">Kode Edit Profil (Semua Driver)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFormVehicle(null)}
+                className="inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-emerald text-on-emerald hover:bg-emerald-container hover:text-on-emerald-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary transition-colors duration-state-change shrink-0"
+              >
+                <span className="font-label text-label-lg whitespace-nowrap">+ Tambah Kendaraan</span>
+              </button>
+            </div>
           </div>
 
           {toggleError && (
@@ -161,16 +173,6 @@ export default function Vehicles() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => setIssueVehicle(v)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-amber-container text-on-amber-container hover:bg-amber hover:text-on-amber transition-colors duration-state-change"
-                            >
-                              <span className="material-symbols-outlined text-body-md" aria-hidden="true">
-                                key
-                              </span>
-                              <span className="font-label text-label-md">Kode Edit Profil</span>
-                            </button>
-                            <button
-                              type="button"
                               role="switch"
                               aria-checked={v.active}
                               aria-label={v.active ? `Nonaktifkan ${v.plateNumber}` : `Aktifkan ${v.plateNumber}`}
@@ -209,7 +211,7 @@ export default function Vehicles() {
         />
       )}
 
-      {issueVehicle && <IssueCodeModal vehicle={issueVehicle} onClose={() => setIssueVehicle(null)} />}
+      {issueGlobal && <IssueCodeModal vehicle={null} onClose={() => setIssueGlobal(false)} />}
 
       {deactivateTarget && (
         <div className="fixed inset-0 z-50 bg-sidebar-navy/70 flex items-center justify-center p-4">

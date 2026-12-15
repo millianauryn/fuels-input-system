@@ -19,7 +19,7 @@ function errorText(code: string): string {
   }
 }
 
-export default function IssueCodeModal({ vehicle, onClose }: { vehicle: VehicleRow; onClose: () => void }) {
+export default function IssueCodeModal({ vehicle, onClose }: { vehicle: VehicleRow | null; onClose: () => void }) {
   const [code, setCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +33,8 @@ export default function IssueCodeModal({ vehicle, onClose }: { vehicle: VehicleR
     try {
       const res = await apiFetch<{ code: string }>('/admin/profile-codes', {
         method: 'POST',
-        body: { vehicleId: vehicle.id },
+        // Tanpa vehicleId = kode global untuk semua driver.
+        body: vehicle ? { vehicleId: vehicle.id } : {},
       });
       setCode(res.code);
     } catch (err) {
@@ -41,7 +42,7 @@ export default function IssueCodeModal({ vehicle, onClose }: { vehicle: VehicleR
     } finally {
       setLoading(false);
     }
-  }, [vehicle.id]);
+  }, [vehicle]);
 
   useEffect(() => {
     void issue();
@@ -89,7 +90,9 @@ export default function IssueCodeModal({ vehicle, onClose }: { vehicle: VehicleR
               Kode Edit Profil
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
-              {vehicle.plateNumber} • {vehicle.brand} (Driver: {vehicle.driverName ?? '—'})
+              {vehicle
+                ? `${vehicle.plateNumber} • ${vehicle.brand} (Driver: ${vehicle.driverName ?? '—'})`
+                : 'Berlaku untuk semua driver & kendaraan'}
             </p>
           </div>
           <button

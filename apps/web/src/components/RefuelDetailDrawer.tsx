@@ -114,6 +114,11 @@ export default function RefuelDetailDrawer({
   const distance = refuelDistance(record.kmStart, record.kmEnd);
   const efficiency = refuelEfficiency(distance, Number(record.liters));
   const missing = photosMissingCount(record);
+  // Number(null) = 0, jadi null harus dicek dulu agar tidak jadi titik (0,0).
+  const hasLocation = record.latitude != null && record.longitude != null;
+  const latNum = hasLocation ? Number(record.latitude) : Number.NaN;
+  const lngNum = hasLocation ? Number(record.longitude) : Number.NaN;
+  const fmtCoord = (n: number) => n.toFixed(5);
 
   return (
     <div className="fixed inset-0 z-50 bg-sidebar-navy/70 flex justify-end" onClick={onClose}>
@@ -211,6 +216,54 @@ export default function RefuelDetailDrawer({
               </p>
             </div>
           </div>
+
+          {/* Lokasi saat input: peta + koordinat (opsional). */}
+          <section aria-label="Lokasi Input" className="flex flex-col gap-gutter-sm">
+            <div className="flex items-center gap-gutter-sm">
+              <span className="material-symbols-outlined text-headline-sm text-emerald" aria-hidden="true">
+                location_on
+              </span>
+              <h3 className="font-title text-title-md text-light-on-surface">Lokasi Input</h3>
+            </div>
+
+            {hasLocation ? (
+              <>
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="font-mono text-mono-sm text-light-on-surface">
+                    {fmtCoord(latNum)}°, {fmtCoord(lngNum)}°
+                  </p>
+                  <a
+                    href={`https://www.google.com/maps?q=${latNum},${lngNum}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-label text-label-md text-emerald hover:underline"
+                  >
+                    <span className="material-symbols-outlined text-body-md" aria-hidden="true">
+                      open_in_new
+                    </span>
+                    Buka di Google Maps
+                  </a>
+                </div>
+                <div className="rounded border border-light-outline-variant overflow-hidden bg-light-surface-container-low">
+                  <iframe
+                    title="Peta lokasi pengisian"
+                    loading="lazy"
+                    className="w-full h-56 border-0"
+                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${lngNum - 0.004}%2C${latNum - 0.003}%2C${lngNum + 0.004}%2C${latNum + 0.003}&layer=mapnik&marker=${latNum}%2C${lngNum}`}
+                  />
+                </div>
+              </>
+            ) : (
+              <div className="rounded border border-light-outline-variant bg-light-surface-container-low p-3.5 flex items-start gap-gutter-sm">
+                <span className="material-symbols-outlined text-headline-sm text-light-on-surface-variant" aria-hidden="true">
+                  location_off
+                </span>
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  Lokasi tidak tersedia (izin lokasi ditolak atau GPS tidak aktif saat input).
+                </p>
+              </div>
+            )}
+          </section>
 
           <div className="grid grid-cols-1 gap-gutter-md">
             {SLOTS.map((slot) => {

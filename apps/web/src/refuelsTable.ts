@@ -16,6 +16,9 @@ export type RefuelRow = {
   photoStart: string | null;
   photoEnd: string | null;
   photoReceipt: string | null;
+  // decimal Drizzle → string; null saat lokasi tidak tersedia.
+  latitude: string | null;
+  longitude: string | null;
   refuelAt: string;
   status: RefuelStatus;
   createdAt: string;
