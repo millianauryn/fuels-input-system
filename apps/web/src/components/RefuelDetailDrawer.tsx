@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError, apiFetch, clearSession, TOKEN_KEY } from '../api';
 import { fmtDateTime, fmtKm, fmtKmPerLiter, fmtLiter, fmtRp } from '../format';
 import {
@@ -67,14 +67,31 @@ export default function RefuelDetailDrawer({
   const [actionError, setActionError] = useState<string | null>(null);
   // Lightbox: klik foto / kartunya untuk melihat ukuran penuh.
   const [zoom, setZoom] = useState<{ url: string; label: string } | null>(null);
+  // Zoom di lightbox: scroll naik memperbesar, scroll turun memperkecil.
+  const [scale, setScale] = useState(1);
+  const lightboxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!zoom) return;
+    setScale(1);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setZoom(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+  }, [zoom]);
+
+  useEffect(() => {
+    const el = lightboxRef.current;
+    if (!zoom || !el) return;
+    // Listener native non-passive supaya preventDefault berhenti di sini,
+    // bukan ikut menggulir isi drawer di belakangnya.
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      setScale((s) => Math.min(5, Math.max(0.5, s + (e.deltaY < 0 ? 0.25 : -0.25))));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
   }, [zoom]);
 
   useEffect(() => {
@@ -361,6 +378,7 @@ export default function RefuelDetailDrawer({
 
       {zoom && (
         <div
+          ref={lightboxRef}
           role="dialog"
           aria-modal="true"
           aria-label={zoom.label}
@@ -369,7 +387,7 @@ export default function RefuelDetailDrawer({
             e.stopPropagation();
             setZoom(null);
           }}
-          className="fixed inset-0 z-[60] bg-sidebar-navy/90 flex items-center justify-center p-6 cursor-zoom-out"
+          className="fixed inset-0 z-[60] bg-sidebar-navy/90 flex items-center justify-center p-6 cursor-zoom-out overflow-hidden"
         >
           <button
             type="button"
@@ -388,8 +406,12 @@ export default function RefuelDetailDrawer({
             src={zoom.url}
             alt={zoom.label}
             onClick={(e) => e.stopPropagation()}
-            className="max-h-full max-w-full object-contain rounded shadow-2xl cursor-default"
+            style={{ transform: `scale(${scale})` }}
+            className="max-h-full max-w-full object-contain rounded shadow-2xl cursor-default transition-transform duration-100"
           />
+          <p className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/10 px-4 py-1.5 font-label text-label-md text-white pointer-events-none">
+            Scroll untuk zoom • {Math.round(scale * 100)}%
+          </p>
         </div>
       )}
     </div>
