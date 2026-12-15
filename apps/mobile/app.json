@@ -18,7 +18,9 @@
         "android.permission.CAMERA",
         "android.permission.REQUEST_INSTALL_PACKAGES",
         "android.permission.READ_MEDIA_IMAGES",
-        "android.permission.READ_EXTERNAL_STORAGE"
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#F8FAFC",
@@ -39,6 +41,12 @@
         }
       ],
       "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Lokasi dipakai untuk mencatat titik pengisian BBM."
+        }
+      ],
       [
         "expo-image-picker",
         {

@@ -54,8 +54,9 @@ export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> 
       headers,
       signal: controller.signal,
     });
-  } catch {
+  } catch (err) {
     // Offline/timeout bukan bukti sesi tidak sah: jangan logout.
+    console.warn('[api] fetch gagal', API_URL, path, err);
     throw new ApiError('NETWORK_ERROR', 0);
   } finally {
     clearTimeout(timeout);

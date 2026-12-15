@@ -34,4 +34,9 @@ export const MIGRATIONS: string[] = [
     value TEXT
   );
   `,
+  // v2: lokasi saat input (nullable; izin ditolak tetap boleh menyimpan).
+  `
+  ALTER TABLE refuels ADD COLUMN latitude REAL;
+  ALTER TABLE refuels ADD COLUMN longitude REAL;
+  `,
 ];

@@ -2,9 +2,11 @@
 // Record tetap pending saat gagal koneksi; tidak ada data yang dihapus.
 import NetInfo from '@react-native-community/netinfo';
 import type { PhotoSlot, RefuelInput } from '@catat/shared';
-import { Directory, File, Paths } from 'expo-file-system';
+import { File, Directory, Paths } from 'expo-file-system';
+import { fetch as expoFetch } from 'expo/fetch';
 import { AppState } from 'react-native';
 import { ApiError, apiFetch } from '../api/client';
+import { API_URL } from '../config';
 import {
   getDb,
   getOutboxPhoto,
@@ -76,8 +78,8 @@ export async function saveRefuel(
   db.withTransactionSync(() => {
     db.runSync(
       `INSERT OR IGNORE INTO refuels
-        (id, vehicle_id, driver_id, km_start, km_end, liters, cost, refuel_at, sync_status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
+        (id, vehicle_id, driver_id, km_start, km_end, liters, cost, refuel_at, latitude, longitude, sync_status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
       [
         input.id,
         input.vehicleId,
@@ -87,6 +89,8 @@ export async function saveRefuel(
         input.liters,
         input.cost,
         input.refuelAt,
+        input.latitude ?? null,
+        input.longitude ?? null,
         createdAt,
       ],
     );
@@ -168,22 +172,46 @@ function asRefuelInput(row: RefuelRow): RefuelInput {
     liters: row.liters,
     cost: row.cost,
     refuelAt: row.refuelAt,
+    latitude: row.latitude,
+    longitude: row.longitude,
   };
 }
 
 async function uploadPhoto(photo: OutboxPhotoRow): Promise<{ path?: string }> {
+  // RN 0.88 menolak objek legacy {uri, name, type} ("Unsupported FormDataPart
+  // implementation"): kirim File asli lewat fetch dari expo/fetch.
   const form = new FormData();
-  // Bentuk file khusus React Native; fetch mengisi boundary multipart sendiri.
-  // shortcut: selalu image/jpeg; Task 11 mengompresi foto ke jpeg sebelum disimpan.
-  form.append('file', {
-    uri: photo.localUri,
-    name: `${photo.slot}.jpg`,
-    type: 'image/jpeg',
-  } as unknown as Blob);
-  return apiFetch<{ path?: string }>(`/refuels/${photo.refuelId}/photos/${photo.slot}`, {
-    method: 'POST',
-    body: form,
-  });
+  // File expo-file-system diterima expo/fetch saat runtime; tipe DOM Blob
+  // belum mencakupnya, jadi cast sempit di sini.
+  form.append('file', new File(photo.localUri) as unknown as Blob);
+  const token = useAuthStore.getState().token;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30_000);
+  try {
+    const res = await expoFetch(
+      `${API_URL.replace(/\/+$/, '')}/refuels/${photo.refuelId}/photos/${photo.slot}`,
+      {
+        method: 'POST',
+        body: form,
+        headers: token ? { authorization: `Bearer ${token}` } : undefined,
+        signal: controller.signal,
+      },
+    );
+    const text = await res.text();
+    let parsed: { code?: string; path?: string } | null = null;
+    try {
+      parsed = text ? JSON.parse(text) : null;
+    } catch {
+      parsed = null;
+    }
+    if (!res.ok) throw new ApiError(parsed?.code ?? 'UNKNOWN', res.status);
+    return parsed ?? {};
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    throw new ApiError('NETWORK_ERROR', 0);
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 /**

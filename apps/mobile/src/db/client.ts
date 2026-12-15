@@ -17,6 +17,8 @@ export type RefuelRow = {
   photoStart: string | null;
   photoEnd: string | null;
   photoReceipt: string | null;
+  latitude: number | null;
+  longitude: number | null;
   status: string;
   syncStatus: SyncStatus;
   createdAt: string;
@@ -33,6 +35,7 @@ export type OutboxPhotoRow = {
 const REFUEL_COLUMNS = `id, vehicle_id AS vehicleId, driver_id AS driverId,
   km_start AS kmStart, km_end AS kmEnd, liters, cost, refuel_at AS refuelAt,
   photo_start AS photoStart, photo_end AS photoEnd, photo_receipt AS photoReceipt,
+  latitude, longitude,
   status, sync_status AS syncStatus, created_at AS createdAt`;
 
 let db: SQLiteDatabase | null = null;

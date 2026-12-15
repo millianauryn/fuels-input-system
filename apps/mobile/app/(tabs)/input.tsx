@@ -2,6 +2,7 @@
 // Simpan ke antrean lokal lewat saveRefuel, lalu buka detail record.
 import type { PhotoSlot, RefuelInput } from '@catat/shared';
 import { Ionicons } from '@expo/vector-icons';
+import * as Location from 'expo-location';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
@@ -35,6 +36,20 @@ const PHOTO_ERROR_KEYS: Record<PhotoSlot, string> = {
   end: 'photoEnd',
   receipt: 'photoReceipt',
 };
+
+/** Titik lokasi saat input; izin ditolak/GPS mati → null, pengisian tetap tersimpan. */
+async function readLocation(): Promise<{ latitude: number | null; longitude: number | null }> {
+  try {
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status !== 'granted') return { latitude: null, longitude: null };
+    const pos = await Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.Balanced,
+    });
+    return { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+  } catch {
+    return { latitude: null, longitude: null };
+  }
+}
 
 export default function InputScreen() {
   const router = useRouter();
@@ -104,6 +119,9 @@ export default function InputScreen() {
     setSaving(true);
     try {
       const id = uuid4();
+      // Lokasi diambil setelah validasi lolos supaya izin tidak diminta untuk
+      // input yang bakal ditolak.
+      const location = await readLocation();
       // FIFO sync memakai refuel_at: jaga urutan terhadap record lokal terakhir.
       const lastRefuelAt = getLocalRefuels(1)[0]?.refuelAt ?? null;
       const input: RefuelInput = {
@@ -114,6 +132,8 @@ export default function InputScreen() {
         liters: values.liters,
         cost: values.cost,
         refuelAt: nextRefuelAt(lastRefuelAt, new Date()),
+        latitude: location.latitude,
+        longitude: location.longitude,
       };
       await saveRefuel(input, {
         start: photos.start!,
