@@ -6,7 +6,8 @@
     "packages/*"
   ],
   "scripts": {
-    "test": "bun test"
+    "test": "bun test",
+    "dev:all": "bun scripts/dev-all.mjs"
   },
   "devDependencies": {
     "bun-types": "^1.4.5"

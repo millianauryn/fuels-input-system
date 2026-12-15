@@ -62,7 +62,12 @@ export function createAutoRestart(command, args = [], options = {}) {
       if (shuttingDown || intentionalRestart) return;
 
       if (code === 0 && !signal) {
-        log('Vite exited cleanly');
+        if (!options.restartOnCleanExit) {
+          log('Vite exited cleanly');
+          return;
+        }
+        // Server/dev-all: proses yang berhenti normal juga dijalankan ulang.
+        scheduleRestart('exited', restartDelayMs);
         return;
       }
 
