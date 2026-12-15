@@ -1,7 +1,8 @@
 # Catat BBM
 
 Aplikasi pencatatan konsumsi BBM armada. Driver mencatat pengisian lewat aplikasi
-mobile (tetap jalan offline), super admin memantau dan mengelola lewat dashboard web.
+mobile (tetap jalan offline), super admin mengelola dan memantau lewat dashboard
+web, observer hanya membaca ringkasan dan riwayat.
 
 Monorepo Bun workspaces:
 
@@ -13,7 +14,43 @@ apps/
 packages/
   shared/   # Schema zod + tipe bersama
 uploads/    # Foto pengisian, APK, dan rilis OTA (gitignored)
+scripts/    # Supervisor dev (dev:all) dan autostart Windows
+docs/       # Desain, rencana, dan catatan implementasi
 ```
+
+## Fitur
+
+- **Mobile driver (offline-first)**: input pengisian BBM (KM awal/akhir, liter,
+  biaya, 3 foto wajib), preview foto, lokasi GPS opsional, antrean lokal SQLite
+  yang disinkronkan otomatis saat online, riwayat, profil kendaraan, kode edit
+  profil, ganti kata sandi.
+- **Dashboard web**:
+  - Ringkasan Armada: KPI bulan berjalan, tabel per driver/kendaraan, filter
+    area/cabang/cari driver.
+  - Riwayat Transaksi BBM: filter kendaraan, tanggal, area, cabang, cari driver;
+    detail transaksi (termasuk peta lokasi dan foto ukuran penuh + zoom scroll);
+    koreksi angka dan tanggal oleh super admin.
+  - Data Master Kendaraan, Manajemen Driver/User, Log Audit Profil dan
+    Transaksi, Pengaturan Update.
+- **Update aplikasi**: gate versi native (`/config`), OTA JS, unduh + install APK
+  dari dalam aplikasi.
+- **Keamanan**: JWT 7 hari, rate limit login dan kode profil, audit log
+  before/after, role dicek ulang dari DB setiap request.
+
+## Role dan akses
+
+| Role | Akses |
+|------|-------|
+| `driver` | Aplikasi mobile: kendaraannya sendiri, input/riwayat/photo. Tidak bisa memakai dashboard web. |
+| `superadmin` | Dashboard web penuh: semua data, kelola user/kendaraan, edit transaksi, log audit, pengaturan update. |
+| `observer` | Dashboard web read-only: Ringkasan Armada + Riwayat Transaksi BBM, dibatasi cabang yang ditugaskan (satu, beberapa, atau semua). Tidak bisa menulis apa pun. |
+
+Observer dibuat di **Manajemen Driver**: pilih role `Observer`, centang cabangnya
+(dikelompokkan per area) atau **Semua cabang**. Scope cabang dibaca dari database
+setiap request, jadi pencabutan langsung berlaku. Observer tetap bisa melihat
+detail per driver, foto, dan lokasi untuk cabangnya; server yang menegakkan
+batas, bukan hanya menu.
+
 
 ## Persiapan lokal
 
@@ -75,6 +112,46 @@ hanya jika ingin build APK.
    `http://10.0.2.2:3000`, iOS simulator `http://localhost:3000`, atau IP LAN
    mesin ini untuk perangkat fisik.
 
+   Untuk perangkat fisik lewat USB (tanpa IP LAN): jalankan API di 3003 lalu
+   `adb reverse tcp:3000 tcp:3003`, sehingga `http://localhost:3000` di HP
+   menuju server laptop. `adb reverse` hilang saat kabel dicabut.
+
+   **Alamat server runtime (build trial):** build dengan
+   `EXPO_PUBLIC_ALLOW_SERVER_CONFIG=1` menampilkan **Pengaturan Server** di
+   layar login dan menu akun Profil. URL disimpan di SecureStore dan dipakai
+   semua panggilan API, jadi satu APK bisa menunjuk tunnel/LAN/domain tanpa
+   rebuild. Build produksi tidak menampilkan pengaturan ini. Lihat
+   `docs/superpowers/specs/2026-12-15-mobile-remote-server-trial-design.md`.
+
+
+### Menjalankan semua service sekaligus
+
+Dari root repo:
+
+```sh
+bun run dev:all    # API server (auto-restart) + web Vite (auto-restart)
+```
+
+Supervisor memantau folder `apps/server` dan `apps/web`: perubahan file memicu
+restart, proses yang crash/berhenti juga dijalankan ulang. Satu instance saja
+(dijaga `.dev-all.lock`). Ctrl+C menghentikan semuanya.
+
+Untuk autostart saat login Windows (dipakai di mesin dev):
+
+```sh
+bun run autostart  # Kiri engine + MariaDB + SeaweedFS, tunggu port, lalu dev:all
+```
+
+Entri Startup: `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\catat-bbm-dev.vbs`
+(menjalankan `bun run autostart` tersembunyi, log di `.logs\dev-all.log`).
+
+Database dev berjalan di container Docker lewat Kiri:
+
+```powershell
+kiri engine start          # backend Docker
+kiri start catat-mariadb   # MariaDB 3306
+kiri start catat-seaweed   # SeaweedFS 8333 (object storage foto)
+```
 
 ### Buat akun web → masuk di mobile
 
@@ -244,6 +321,31 @@ konfirmasi sistem tetap diperlukan. iOS punya aturan berbeda; di luar target ini
 mekanisme update production. `adb uninstall` hanya jika keystore sama-sama boleh
 diganti + data pengisian sudah tersinkron + user setuju hapus data lokal.
 
+## Object storage (SeaweedFS)
+
+Foto pengisian bisa disimpan di SeaweedFS (S3 API) alih-alih folder lokal.
+Tanpa env di bawah, server memakai `uploads/` seperti biasa; file lama di disk
+tetap dilayani.
+
+```sh
+# lokal (Docker/Kiri)
+docker run -d --name catat-seaweed -p 8333:8333 -v catat-seaweed-data:/data \
+  chrislusf/seaweedfs server -s3 -dir=/data
+curl -X PUT http://localhost:8333/catat-bbm   # bucket sekali saja
+```
+
+Isi `.env`:
+
+```sh
+S3_ENDPOINT=http://localhost:8333
+S3_BUCKET=catat-bbm
+S3_ACCESS_KEY_ID=catat
+S3_SECRET_ACCESS_KEY=catat-secret
+```
+
+Server menulis unggahan baru ke bucket dan menyajikan `/uploads/*` dari bucket
+dulu, lalu jatuh ke file disk. SeaweedFS tidak membuat bucket otomatis.
+
 ## Deployment satu VPS (Docker Compose)
 
 Compose menjalankan MariaDB + server Bun, menjalankan migrasi dan seed saat
@@ -323,10 +425,72 @@ uji restore bulanan. Backup DB saja tanpa `uploads/` berarti foto hilang.
 - No real-device verification in docs means no real-device verification on your
   release; test Android device/emulator + photo + offline + update in staging.
 
+## Ringkasan API
+
+Semua butuh header `Authorization: Bearer <token>` kecuali yang publik.
+
+- **Publik**: `POST /auth/login`, `GET /config`, `GET /ota/manifest`,
+  `GET /ota/assets/*`, `GET /public/apk/:file`.
+- **Driver**: `GET /me`, `POST /me/password`, `POST /refuels`,
+  `POST /refuels/:id/photos/:slot`, `GET /refuels`,
+  `GET /vehicles/:id/last-refuel`, `PATCH /vehicles/:id`,
+  `POST /profile-codes/validate`.
+- **Dashboard baca (superadmin + observer)**: `GET /admin/overview`,
+  `GET /refuels`, `GET /admin/users`, `GET /admin/vehicles`, `GET /uploads/*`
+  (observer dibatasi cabangnya).
+- **Superadmin saja**: `POST/PATCH /admin/users`, `POST/PATCH /admin/vehicles`,
+  `POST /admin/drivers`, `POST /admin/profile-codes`,
+  `PATCH /admin/refuels/:id/status`, `PATCH /admin/refuels/:id`,
+  `GET /admin/audit-logs`, `PATCH /admin/app-config`.
+
+## Model data
+
+- `users` — id, role (`superadmin`/`driver`/`observer`), nama, username, hash
+  sandi, cabang, area, `all_branches`, aktif.
+- `user_branches` — penugasan observer ke cabang (unik per user+cabang).
+- `vehicles` — nomor polisi, merek, tahun, rangka, jenis, transmisi, catatan,
+  KM awal, driver (unik), aktif.
+- `refuels` — kendaraan, driver, KM awal/akhir, liter, biaya, tanggal isi,
+  path 3 foto, lintang/bujur, status, waktu dibuat.
+- `profile_edit_codes` — kode 6 digit sekali pakai (kendaraan opsional = global),
+  penerbit, kedaluwarsa, waktu dipakai.
+- `audit_logs` — aktor, entitas (`user`/`vehicle`/`refuel`), aksi, perubahan
+  before/after.
+- `app_config` — `minNativeVersion`, `latestNativeVersion`, `apkUrl`.
+
+## Troubleshooting
+
+- **HP tidak bisa konek ke API**: cek `adb reverse --list` (USB), atau isi
+  alamat server di Pengaturan Server; pastikan HP dan PC satu jaringan dan
+  firewall mengizinkan port 3003/3000.
+- **"Menunggu sinkron" lama**: lihat `adb logcat -s ReactNativeJS` untuk
+  `[sync]`/`[api]`; tarik ke bawah di Beranda untuk memicu ulang; data tidak
+  pernah dihapus saat gagal.
+- **MariaDB/SeaweedFS mati**: `kiri engine start`, lalu
+  `kiri start catat-mariadb` dan `kiri start catat-seaweed`.
+- **Dua supervisor dev:all**: lock `.dev-all.lock` membuat instance kedua
+  keluar sendiri.
+- **Test gagal karena DB**: pastikan `DATABASE_URL` di `.env`, jalankan
+  `bun run db:migrate` + `bun run seed`, dan jangan pakai DB yang berisi data
+  produksi.
+
 ## Uji
 
 ```sh
 bun test        # dari root; butuh MariaDB dev + .env
+```
+
+Per aplikasi:
+
+```sh
+cd apps/server && bun test --env-file=../../.env
+cd apps/web && bun test
+cd apps/mobile && bun test
+
+# typecheck
+cd apps/server && bunx tsc --noEmit
+cd apps/web && bunx tsc --noEmit
+cd apps/mobile && bunx tsc -p tsconfig.json --noEmit
 ```
 
 CI (`.github/workflows/ci.yml`) menjalankan test dengan service MariaDB,
