@@ -29,6 +29,20 @@
       "when": 1797215050205,
       "tag": "0003_living_warstar",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1797229691733,
+      "tag": "0004_condemned_lester",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1797235794104,
+      "tag": "0005_equal_khan",
+      "breakpoints": true
     }
   ]
 }

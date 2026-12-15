@@ -78,6 +78,8 @@ export const refuelRoutes = new Elysia()
               liters: String(input.liters),
               cost: String(input.cost),
               refuelAt: new Date(input.refuelAt),
+              latitude: input.latitude != null ? String(input.latitude) : null,
+              longitude: input.longitude != null ? String(input.longitude) : null,
             });
             const [row] = await tx.select().from(refuels).where(eq(refuels.id, input.id));
             return { http: 201, body: row };

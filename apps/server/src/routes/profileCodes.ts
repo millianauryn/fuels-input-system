@@ -1,7 +1,7 @@
 // POST /profile-codes/validate — cek kode edit profil sebelum form dibuka.
 // Kode TIDAK dikonsumsi di sini: used_at diisi hanya saat PATCH kendaraan sukses.
 import { Elysia } from 'elysia';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull, or } from 'drizzle-orm';
 import { db } from '../db';
 import { profileEditCodes, vehicles } from '../db/schema';
 import { authPlugin } from '../plugins/auth';
@@ -55,7 +55,11 @@ export const profileCodeRoutes = new Elysia()
         .select()
         .from(profileEditCodes)
         .where(
-          and(eq(profileEditCodes.code, body.code), eq(profileEditCodes.vehicleId, vehicle.id)),
+          and(
+            eq(profileEditCodes.code, body.code),
+            // Kode global (vehicle_id NULL) berlaku untuk semua kendaraan.
+            or(eq(profileEditCodes.vehicleId, vehicle.id), isNull(profileEditCodes.vehicleId)),
+          ),
         );
       const now = new Date();
       // Salah / kedaluwarsa / sudah dipakai semua dibalas sama, tanpa alasan.

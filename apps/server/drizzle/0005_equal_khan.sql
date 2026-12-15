@@ -1,0 +1,1 @@
+ALTER TABLE `profile_edit_codes` MODIFY COLUMN `vehicle_id` varchar(36);

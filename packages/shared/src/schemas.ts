@@ -9,6 +9,9 @@ export const RefuelInputSchema = z.object({
   liters: z.number().positive(),
   cost: z.int().nonnegative(),
   refuelAt: z.iso.datetime({ offset: true }),
+  // Lokasi input; opsional agar sync lama tetap valid.
+  latitude: z.number().min(-90).max(90).nullable().optional(),
+  longitude: z.number().min(-180).max(180).nullable().optional(),
 });
 
 export type RefuelInput = z.infer<typeof RefuelInputSchema>;

@@ -69,6 +69,9 @@ export const refuels = mysqlTable('refuels', {
   photoStart: varchar('photo_start', { length: 255 }),
   photoEnd: varchar('photo_end', { length: 255 }),
   photoReceipt: varchar('photo_receipt', { length: 255 }),
+  // Lokasi saat input diisi (nullable: lama/izin ditolak tetap tersimpan).
+  latitude: decimal('latitude', { precision: 10, scale: 7 }),
+  longitude: decimal('longitude', { precision: 10, scale: 7 }),
   refuelAt: datetime('refuel_at').notNull(),
   status: varchar('status', { length: 16 })
     .$type<RefuelStatus>()
@@ -79,9 +82,8 @@ export const refuels = mysqlTable('refuels', {
 
 export const profileEditCodes = mysqlTable('profile_edit_codes', {
   id: varchar('id', { length: 36 }).primaryKey(),
-  vehicleId: varchar('vehicle_id', { length: 36 })
-    .notNull()
-    .references(() => vehicles.id),
+  // NULL = kode global yang berlaku untuk semua kendaraan.
+  vehicleId: varchar('vehicle_id', { length: 36 }).references(() => vehicles.id),
   code: varchar('code', { length: 6 }).notNull(),
   issuedBy: varchar('issued_by', { length: 36 })
     .notNull()
