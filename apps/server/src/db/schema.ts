@@ -93,6 +93,8 @@ export const refuels = mysqlTable('refuels', {
     .$type<RefuelStatus>()
     .notNull()
     .default('normal'),
+  // Arsip menggantikan hapus fisik: record disembunyikan, data + foto tetap.
+  archivedAt: datetime('archived_at'),
   createdAt: datetime('created_at').notNull().$defaultFn(() => new Date()),
 });
 

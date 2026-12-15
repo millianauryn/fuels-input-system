@@ -40,6 +40,8 @@ export default function Refuels() {
   const [areaFilter, setAreaFilter] = useState('');
   const [branchFilter, setBranchFilter] = useState('');
   const [detail, setDetail] = useState<RefuelRow | null>(null);
+  // Superadmin bisa menampilkan record terarsip; role lain tidak.
+  const [showArchived, setShowArchived] = useState(false);
 
   const { data, error, loading, refetch } = useApi<RefuelRow[]>(
     () => {
@@ -50,10 +52,11 @@ export default function Refuels() {
       // Tanpa suffix Z, batas hari bergeser untuk pengguna UTC+7.
       if (applied.from) qs.set('from', `${applied.from}T00:00:00.000Z`);
       if (applied.to) qs.set('to', `${applied.to}T23:59:59.999Z`);
+      if (showArchived) qs.set('includeArchived', '1');
       const s = qs.toString();
       return apiFetch<RefuelRow[]>(`/refuels${s ? `?${s}` : ''}`);
     },
-    [applied.vehicleId, applied.from, applied.to],
+    [applied.vehicleId, applied.from, applied.to, showArchived],
   );
 
   // Nopol dan nama driver tidak ada di record pengisian: resolve lewat map
@@ -236,6 +239,16 @@ export default function Refuels() {
               <p className="font-body text-body-sm text-light-on-surface-variant">
                 Menampilkan maks. 50 transaksi terbaru.
               </p>
+              {user?.role === 'superadmin' ? (
+                <label className="flex items-center gap-2 font-body text-body-sm text-light-on-surface cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showArchived}
+                    onChange={(e) => setShowArchived(e.target.checked)}
+                  />
+                  Tampilkan arsip
+                </label>
+              ) : null}
             </div>
 
             <div className="overflow-x-auto">
@@ -285,6 +298,11 @@ export default function Refuels() {
                             <span className="font-body text-body-sm text-light-on-surface tabular-nums">
                               {fmtDateTime(r.refuelAt)}
                             </span>
+                            {r.archivedAt ? (
+                              <span className="ml-2 rounded-full bg-light-surface-container px-2 py-0.5 font-label text-label-sm text-light-on-surface-variant">
+                                Arsip
+                              </span>
+                            ) : null}
                           </td>
                           <td className="px-4 py-3.5 whitespace-nowrap">
                             <span className="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-light-surface-container-low text-light-on-surface border border-light-outline-variant">

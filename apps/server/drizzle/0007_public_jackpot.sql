@@ -1,0 +1,1 @@
+ALTER TABLE `refuels` ADD `archived_at` datetime;

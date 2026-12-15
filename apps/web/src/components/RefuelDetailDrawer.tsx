@@ -80,6 +80,8 @@ export default function RefuelDetailDrawer({
   });
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const [archiving, setArchiving] = useState(false);
+  const [archiveError, setArchiveError] = useState<string | null>(null);
   // Lightbox: klik foto / kartunya untuk melihat ukuran penuh.
   const [zoom, setZoom] = useState<{ url: string; label: string } | null>(null);
   // Zoom di lightbox: scroll naik memperbesar, scroll turun memperkecil.
@@ -167,6 +169,32 @@ export default function RefuelDetailDrawer({
       setEditError(refuelErrorMessage(err instanceof ApiError ? err.code : 'UNKNOWN'));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const toggleArchive = async () => {
+    const next = !record.archivedAt;
+    if (
+      !window.confirm(
+        next
+          ? 'Arsipkan transaksi ini? Data dan foto tetap tersimpan dan bisa diaktifkan kembali.'
+          : 'Aktifkan kembali transaksi ini?',
+      )
+    ) {
+      return;
+    }
+    setArchiving(true);
+    setArchiveError(null);
+    try {
+      const updated = await apiFetch<RefuelRow>(`/admin/refuels/${record.id}/archive`, {
+        method: 'PATCH',
+        body: { archived: next },
+      });
+      onSaved(updated);
+    } catch (err) {
+      setArchiveError(refuelErrorMessage(err instanceof ApiError ? err.code : 'UNKNOWN'));
+    } finally {
+      setArchiving(false);
     }
   };
 
@@ -295,6 +323,31 @@ export default function RefuelDetailDrawer({
               {missing === 0 ? 'Foto lengkap' : `${missing} foto belum lengkap`}
             </span>
           </div>
+
+          {canEdit ? (
+            <div className="flex flex-col gap-1">
+              <button
+                type="button"
+                onClick={() => void toggleArchive()}
+                disabled={archiving}
+                className="self-start inline-flex items-center gap-1.5 rounded border border-light-outline-variant px-3 py-1.5 font-label text-label-md text-light-on-surface hover:bg-light-surface-container disabled:opacity-60"
+              >
+                <span className="material-symbols-outlined text-body-md" aria-hidden="true">
+                  {record.archivedAt ? 'unarchive' : 'archive'}
+                </span>
+                {archiving
+                  ? 'Memproses...'
+                  : record.archivedAt
+                    ? 'Aktifkan Kembali'
+                    : 'Arsipkan Transaksi'}
+              </button>
+              {archiveError ? (
+                <p role="alert" className="font-body text-body-sm text-light-error">
+                  {archiveError}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
             <div className="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-xs">

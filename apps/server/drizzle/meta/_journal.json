@@ -50,6 +50,13 @@
       "when": 1797308135414,
       "tag": "0006_past_ultimates",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1797319994933,
+      "tag": "0007_public_jackpot",
+      "breakpoints": true
     }
   ]
 }

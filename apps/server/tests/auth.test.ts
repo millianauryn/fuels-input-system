@@ -17,7 +17,7 @@ const SUPERADMIN_PASSWORD = process.env.SUPERADMIN_PASSWORD ?? '';
 
 type LoginBody = {
   token: string;
-  user: { id: string; name: string; username: string; role: string };
+  user: { id: string; name: string; username: string; role: string; allBranches?: boolean; branches?: string[] };
 };
 
 // Sufiks acak per run: dua `bun test` paralel tidak berebut fixture yang sama.

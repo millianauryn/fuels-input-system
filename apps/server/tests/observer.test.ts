@@ -250,6 +250,23 @@ describe('superadmin edit transaksi', () => {
     expect(log?.changes.kmEnd).toEqual({ before: 1100, after: 1150 });
   });
 
+  test('arsip menyembunyikan transaksi, bisa dikembalikan, observer ditolak', async () => {
+    const archive = (id: string, token: string, archived: boolean) =>
+      patch(`/admin/refuels/${id}/archive`, token, { archived });
+    const ids = async (path: string, token: string) =>
+      ((await (await get(path, token)).json()) as { id: string }[]).map((r) => r.id);
+
+    expect((await archive(REFUEL_B, tokenAdmin, true)).status).toBe(200);
+    expect(await ids('/refuels', tokenObserverAll)).not.toContain(REFUEL_B);
+    // Hanya superadmin yang boleh meminta arsip.
+    expect(await ids('/refuels?includeArchived=1', tokenAdmin)).toContain(REFUEL_B);
+    expect(await ids('/refuels?includeArchived=1', tokenObserverAll)).not.toContain(REFUEL_B);
+    expect((await archive(REFUEL_B, tokenObserverOne, true)).status).toBe(403);
+
+    expect((await archive(REFUEL_B, tokenAdmin, false)).status).toBe(200);
+    expect(await ids('/refuels', tokenObserverAll)).toContain(REFUEL_B);
+  });
+
   test('km akhir <= km awal ditolak, driver juga ditolak', async () => {
     expect(
       (await patch(`/admin/refuels/${REFUEL_A}`, tokenAdmin, { kmEnd: 900 })).status,

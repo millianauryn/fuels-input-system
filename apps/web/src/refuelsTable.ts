@@ -21,6 +21,8 @@ export type RefuelRow = {
   longitude: string | null;
   refuelAt: string;
   status: RefuelStatus;
+  // Arsip: record disembunyikan dari daftar default, data tetap ada.
+  archivedAt?: string | null;
   createdAt: string;
 };
 

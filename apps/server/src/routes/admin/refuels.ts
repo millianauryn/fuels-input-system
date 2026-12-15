@@ -60,6 +60,46 @@ export const adminRefuelRoutes = new Elysia({ prefix: '/refuels' })
     { body: t.Object({ status: t.String() }) },
   )
   .patch(
+    '/:id/archive',
+    async ({ user, params, body, set }) => {
+      try {
+        const outcome = await db.transaction(async (tx) => {
+          const [row] = await tx
+            .select()
+            .from(refuels)
+            .where(eq(refuels.id, params.id))
+            .for('update');
+          if (!row) return { http: 404, body: { code: 'NOT_FOUND' } };
+
+          const next = body.archived ? new Date() : null;
+          if (body.archived === (row.archivedAt !== null)) {
+            return { http: 200, body: row };
+          }
+
+          await tx.update(refuels).set({ archivedAt: next }).where(eq(refuels.id, row.id));
+          const [updated] = await tx.select().from(refuels).where(eq(refuels.id, row.id));
+          await logAudit(
+            user.id,
+            user.role,
+            'refuel',
+            row.id,
+            'update',
+            { archived_at: { before: row.archivedAt, after: next } },
+            tx,
+          );
+          return { http: 200, body: updated };
+        });
+        set.status = outcome.http;
+        return outcome.body;
+      } catch (err) {
+        logError('admin/refuels', err);
+        set.status = 500;
+        return { code: 'DB_ERROR' };
+      }
+    },
+    { body: t.Object({ archived: t.Boolean() }) },
+  )
+  .patch(
     '/:id',
     async ({ user, params, body, set }) => {
       const entries = Object.entries(body).filter(([, value]) => value !== undefined);

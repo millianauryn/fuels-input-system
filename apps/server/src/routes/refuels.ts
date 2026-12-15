@@ -1,7 +1,7 @@
 // Endpoint pengisian: POST /refuels (idempoten by id + integritas KM awal),
 // POST /refuels/:id/photos/:slot (satu foto per slot), GET /refuels (milik driver).
 import { Elysia, t } from 'elysia';
-import { and, desc, eq, gte, inArray, lte } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lte } from 'drizzle-orm';
 import { PhotoSlotSchema, RefuelInputSchema } from '@catat/shared';
 import { db, type Refuel } from '../db';
 import { refuels, vehicles } from '../db/schema';
@@ -193,6 +193,11 @@ export const refuelRoutes = new Elysia()
               : driverIds
                 ? inArray(refuels.driverId, driverIds)
                 : undefined,
+            // Arsip disembunyikan; superadmin boleh memintanya lewat
+            // ?includeArchived=1. Role lain tidak pernah melihat arsip.
+            user.role === 'superadmin' && query.includeArchived === '1'
+              ? undefined
+              : isNull(refuels.archivedAt),
             query.vehicleId ? eq(refuels.vehicleId, query.vehicleId) : undefined,
             from ? gte(refuels.refuelAt, from) : undefined,
             to ? lte(refuels.refuelAt, to) : undefined,

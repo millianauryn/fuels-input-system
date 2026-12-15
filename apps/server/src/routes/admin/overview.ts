@@ -2,7 +2,7 @@
 // Semua agregasi dihitung dari pengisian bulan ini; baris per driver-vehicle
 // menyertakan kendaraan ter-assign walau belum ada pengisian (angka nol).
 import { Elysia } from 'elysia';
-import { and, eq, gte, inArray, isNotNull, lt } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, isNull, lt } from 'drizzle-orm';
 import { db } from '../../db';
 import { refuels, users, vehicles } from '../../db/schema';
 import { authPlugin, requireDashboard } from '../../plugins/auth';
@@ -44,6 +44,7 @@ export const adminOverviewRoutes = new Elysia({ prefix: '/overview' })
             and(
               gte(refuels.refuelAt, start),
               lt(refuels.refuelAt, end),
+              isNull(refuels.archivedAt),
               driverIds ? inArray(refuels.driverId, driverIds) : undefined,
             ),
           ),

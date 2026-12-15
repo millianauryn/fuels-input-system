@@ -29,7 +29,8 @@ docs/       # Desain, rencana, dan catatan implementasi
     area/cabang/cari driver.
   - Riwayat Transaksi BBM: filter kendaraan, tanggal, area, cabang, cari driver;
     detail transaksi (termasuk peta lokasi dan foto ukuran penuh + zoom scroll);
-    koreksi angka dan tanggal oleh super admin.
+    koreksi angka dan tanggal oleh super admin; arsip transaksi (bukan hapus
+    fisik, bisa diaktifkan kembali).
   - Data Master Kendaraan, Manajemen Driver/User, Log Audit Profil dan
     Transaksi, Pengaturan Update.
 - **Update aplikasi**: gate versi native (`/config`), OTA JS, unduh + install APK
@@ -451,7 +452,7 @@ Semua butuh header `Authorization: Bearer <token>` kecuali yang publik.
 - `vehicles` — nomor polisi, merek, tahun, rangka, jenis, transmisi, catatan,
   KM awal, driver (unik), aktif.
 - `refuels` — kendaraan, driver, KM awal/akhir, liter, biaya, tanggal isi,
-  path 3 foto, lintang/bujur, status, waktu dibuat.
+  path 3 foto, lintang/bujur, status, waktu arsip, waktu dibuat.
 - `profile_edit_codes` — kode 6 digit sekali pakai (kendaraan opsional = global),
   penerbit, kedaluwarsa, waktu dipakai.
 - `audit_logs` — aktor, entitas (`user`/`vehicle`/`refuel`), aksi, perubahan
