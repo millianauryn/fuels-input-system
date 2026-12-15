@@ -5,6 +5,7 @@ import { useAuth } from '../auth';
 import ErrorState from '../components/ErrorState';
 import { PageShell } from '../components/Layout';
 import RefuelDetailDrawer from '../components/RefuelDetailDrawer';
+import SearchableSelect from '../components/SearchableSelect';
 import { fmtDateTime, fmtKm, fmtKmPerLiter, fmtLiter, fmtRp } from '../format';
 import { useApi } from '../hooks/useApi';
 import {
@@ -71,6 +72,13 @@ export default function Refuels() {
   const branches = unique(
     (users ?? []).filter((u) => !areaFilter || u.area === areaFilter).map((u) => u.branch),
   );
+  const vehicleOptions = [
+    { value: '', label: 'Semua Kendaraan / Driver' },
+    ...(vehicles ?? []).map((v) => ({
+      value: v.id,
+      label: `${v.plateNumber}${v.driverName ? ` • ${v.driverName}` : ''}`,
+    })),
+  ];
 
   const rows = data ?? [];
   const filtered = rows.filter((r) => {
@@ -111,19 +119,14 @@ export default function Refuels() {
                 <label htmlFor="filter-vehicle" className="font-label text-label-md text-light-on-surface-variant">
                   Kendaraan / Driver
                 </label>
-                <select
+                <SearchableSelect
                   id="filter-vehicle"
                   value={applied.vehicleId}
-                  onChange={(e) => setApplied({ ...applied, vehicleId: e.target.value })}
-                  className={INPUT_CLASS}
-                >
-                  <option value="">Semua Kendaraan / Driver</option>
-                  {(vehicles ?? []).map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.plateNumber}{v.driverName ? ` • ${v.driverName}` : ''}
-                    </option>
-                  ))}
-                </select>
+                  options={vehicleOptions}
+                  onChange={(vehicleId) => setApplied({ ...applied, vehicleId })}
+                  placeholder="Cari kendaraan atau driver..."
+                  inputClassName={INPUT_CLASS}
+                />
               </div>
               <div className="lg:col-span-3 flex flex-col gap-gutter-xs">
                 <label htmlFor="filter-from" className="font-label text-label-md text-light-on-surface-variant">
