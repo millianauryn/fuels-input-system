@@ -73,4 +73,11 @@ describe('server config store', () => {
     expect(() => store.getState().setBaseUrl('not a url')).toThrow('INVALID_SERVER_URL');
     expect(store.getState().baseUrl).toBe('https://ok.trycloudflare.com');
   });
+
+  it('ignores a stored URL when the trial flag is off', () => {
+    const stored = 'https://abc.trycloudflare.com';
+    // Build produksi tidak boleh mewarisi URL tunnel dari build trial.
+    expect(mod.resolveApiBaseUrl(stored, false)).toBe(defaultUrl);
+    expect(mod.resolveApiBaseUrl(stored, true)).toBe(stored);
+  });
 });

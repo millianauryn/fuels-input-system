@@ -45,29 +45,28 @@ export default function RootLayout() {
   }, [fontsLoaded, fontError]);
 
   useEffect(() => {
-    void hydrate();
-  }, [hydrate]);
+    // Server dulu: panggilan API (/config, /me, sync) tidak boleh memakai
+    // URL default sebelum URL tersimpan selesai dibaca.
+    void hydrateServer().then(() => hydrate());
+  }, [hydrateServer, hydrate]);
 
-  // URL server tersimpan harus siap sebelum panggilan API pertama.
+  // Siapkan database lokal + pemicu sync (koneksi kembali, app aktif) setelah
+  // URL server siap.
   useEffect(() => {
-    void hydrateServer();
-  }, [hydrateServer]);
-
-  // Siapkan database lokal + pemicu sync (koneksi kembali, app aktif).
-  useEffect(() => {
+    if (!serverHydrated) return;
     initDb();
     return startSyncTriggers();
-  }, []);
+  }, [serverHydrated]);
 
   // Segarkan kartu kendaraan dari /me saat app dibuka dan setiap kembali aktif.
   useEffect(() => {
-    if (!hydrated || !token) return;
+    if (!serverHydrated || !hydrated || !token) return;
     void refreshMe();
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') void refreshMe();
     });
     return () => sub.remove();
-  }, [hydrated, token, refreshMe]);
+  }, [serverHydrated, hydrated, token, refreshMe]);
 
   // Gate auth: belum login → login, sudah login → tabs.
   useEffect(() => {

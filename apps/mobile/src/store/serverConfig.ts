@@ -21,9 +21,16 @@ export function normalizeServerUrl(raw: string): string | null {
   }
 }
 
-/** URL API aktif: pengaturan runtime bila ada, selain itu default build. */
-export function resolveApiBaseUrl(baseUrl: string | null): string {
-  return (baseUrl ?? API_URL).replace(/\/+$/, '');
+/**
+ * URL API aktif: pengaturan runtime bila diizinkan build ini, selain itu
+ * default build. URL tunnel dari build trial tidak boleh terbawa ke produksi.
+ */
+export function resolveApiBaseUrl(
+  baseUrl: string | null,
+  allowRuntime = ALLOW_SERVER_CONFIG,
+): string {
+  const active = allowRuntime ? baseUrl : null;
+  return (active ?? API_URL).replace(/\/+$/, '');
 }
 
 export type ServerConfigState = {
