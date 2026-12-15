@@ -65,6 +65,17 @@ export default function RefuelDetailDrawer({
   });
   const [toggling, setToggling] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  // Lightbox: klik foto / kartunya untuk melihat ukuran penuh.
+  const [zoom, setZoom] = useState<{ url: string; label: string } | null>(null);
+
+  useEffect(() => {
+    if (!zoom) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setZoom(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [zoom]);
 
   useEffect(() => {
     let cancelled = false;
@@ -292,7 +303,19 @@ export default function RefuelDetailDrawer({
                         <span className="font-body text-body-sm">Gagal memuat foto.</span>
                       </div>
                     ) : (
-                      <img src={photo.url} alt={slot.label} className="w-full h-44 object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setZoom({ url: photo.url, label: slot.label })}
+                        aria-label={`Perbesar ${slot.label}`}
+                        className="relative w-full h-44 group cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary"
+                      >
+                        <img src={photo.url} alt={slot.label} className="w-full h-44 object-cover" />
+                        <span className="absolute inset-0 flex items-center justify-center bg-sidebar-navy/0 group-hover:bg-sidebar-navy/30 transition-colors duration-state-change">
+                          <span className="material-symbols-outlined text-headline-sm text-white opacity-0 group-hover:opacity-100 transition-opacity duration-state-change" aria-hidden="true">
+                            zoom_in
+                          </span>
+                        </span>
+                      </button>
                     )}
                   </div>
                   <figcaption className="p-3 border-t border-light-outline-variant">
@@ -335,6 +358,40 @@ export default function RefuelDetailDrawer({
           </button>
         </footer>
       </div>
+
+      {zoom && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={zoom.label}
+          onClick={(e) => {
+            // Jangan teruskan ke overlay drawer: hanya lightbox yang menutup.
+            e.stopPropagation();
+            setZoom(null);
+          }}
+          className="fixed inset-0 z-[60] bg-sidebar-navy/90 flex items-center justify-center p-6 cursor-zoom-out"
+        >
+          <button
+            type="button"
+            aria-label="Tutup foto"
+            onClick={(e) => {
+              e.stopPropagation();
+              setZoom(null);
+            }}
+            className="absolute top-4 right-4 inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/10 text-white hover:bg-white/20"
+          >
+            <span className="material-symbols-outlined text-headline-sm" aria-hidden="true">
+              close
+            </span>
+          </button>
+          <img
+            src={zoom.url}
+            alt={zoom.label}
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-full max-w-full object-contain rounded shadow-2xl cursor-default"
+          />
+        </div>
+      )}
     </div>
   );
 }
