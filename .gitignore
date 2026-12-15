@@ -3,3 +3,6 @@ node_modules/
 uploads/
 .env
 dist/
+
+.dev-all.lock
+.logs/

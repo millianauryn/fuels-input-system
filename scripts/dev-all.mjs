@@ -1,6 +1,7 @@
 // Jalankan API server + web dashboard sekaligus dengan auto-restart saat
 // crash atau berhenti. Ctrl+C menghentikan keduanya.
 import { createRequire } from 'node:module';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAutoRestart } from '../apps/web/scripts/dev-auto-restart.mjs';
@@ -8,6 +9,35 @@ import { createAutoRestart } from '../apps/web/scripts/dev-auto-restart.mjs';
 const scriptPath = fileURLToPath(import.meta.url);
 const repoRoot = resolve(dirname(scriptPath), '..');
 const requireWeb = createRequire(resolve(repoRoot, 'apps/web/package.json'));
+
+// Satu supervisor saja: instance kedua (mis. dari Startup + terminal) keluar
+// diam-diam supaya tidak rebutan port 3003/5173. Lock basi (pid mati) ditimpa.
+const lockPath = resolve(repoRoot, '.dev-all.lock');
+if (existsSync(lockPath)) {
+  const pid = Number(readFileSync(lockPath, 'utf8').trim());
+  let alive = false;
+  if (Number.isInteger(pid) && pid > 0) {
+    try {
+      process.kill(pid, 0);
+      alive = true;
+    } catch {
+      alive = false;
+    }
+  }
+  if (alive) {
+    console.log(`[dev-all] sudah berjalan (pid ${pid}), keluar.`);
+    process.exit(0);
+  }
+}
+writeFileSync(lockPath, String(process.pid));
+const releaseLock = () => {
+  try {
+    if (readFileSync(lockPath, 'utf8').trim() === String(process.pid)) rmSync(lockPath);
+  } catch {
+    // lock sudah hilang
+  }
+};
+process.on('exit', releaseLock);
 
 function findViteBin() {
   const vitePackageJson = requireWeb.resolve('vite/package.json');
@@ -45,6 +75,7 @@ function main() {
   async function shutdown(signal) {
     console.log(`[dev-all] shutting down (${signal})`);
     await Promise.all([server.stop(), web.stop()]);
+    releaseLock();
     process.exit(0);
   }
 
