@@ -91,7 +91,9 @@ hanya jika ingin build APK.
 4. Di mobile, login `username` + `password`. Username `fixed uppercase` saat
    mengetik dan di-check case-insensitive server; password tetap case-sensitive.
    Akun `active`, `role=driver`, dan kendaraan `active` + ter-assign menentukan
-   apa yang bisa diakses.
+   apa yang bisa diakses. Role `observer` hanya untuk dashboard web: pilih
+   cabangnya (satu/beberapa) atau centang **Semua cabang**; observer tidak bisa
+   masuk aplikasi mobile.
 5. Superadmin tidak perlu dibuat manual jika `SUPERADMIN_USERNAME` +
    `SUPERADMIN_PASSWORD` diisi sebelum `bun run seed`.
 
