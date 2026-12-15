@@ -6,7 +6,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { API_URL } from '../../src/config';
+import { getApiBaseUrl } from '../../src/store/serverConfig';
 import { getLocalRefuel, getOutboxPhoto, type RefuelRow } from '../../src/db/client';
 import { fmtKm, fmtLiter, fmtRp, jarakTempuh } from '../../src/form/refuelForm';
 import {
@@ -164,7 +164,7 @@ export default function DetailPengisianScreen() {
     source: photoSource({
       serverPath: serverPathFor(row, slot),
       localUri: localPhotos[slot] ?? null,
-      apiUrl: API_URL,
+      apiUrl: getApiBaseUrl(),
       token,
     }),
   }));

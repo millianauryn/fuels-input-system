@@ -1,6 +1,6 @@
 // apiFetch: fetch wrapper dengan bearer token, timeout 15 detik, dan
 // ApiError {code, status} yang mengutamakan kode error dari server.
-import { API_URL } from '../config';
+import { getApiBaseUrl } from '../store/serverConfig';
 import { useAuthStore } from '../store/auth';
 
 export class ApiError extends Error {
@@ -46,9 +46,10 @@ export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> 
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const baseUrl = getApiBaseUrl();
   let response: Response;
   try {
-    response = await fetch(`${API_URL.replace(/\/+$/, '')}${path}`, {
+    response = await fetch(`${baseUrl}${path}`, {
       ...rest,
       body: payload,
       headers,
@@ -56,7 +57,7 @@ export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> 
     });
   } catch (err) {
     // Offline/timeout bukan bukti sesi tidak sah: jangan logout.
-    console.warn('[api] fetch gagal', API_URL, path, err);
+    console.warn('[api] fetch gagal', baseUrl, path, err);
     throw new ApiError('NETWORK_ERROR', 0);
   } finally {
     clearTimeout(timeout);

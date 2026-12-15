@@ -6,7 +6,7 @@ import { File, Directory, Paths } from 'expo-file-system';
 import { fetch as expoFetch } from 'expo/fetch';
 import { AppState } from 'react-native';
 import { ApiError, apiFetch } from '../api/client';
-import { API_URL } from '../config';
+import { getApiBaseUrl } from '../store/serverConfig';
 import {
   getDb,
   getOutboxPhoto,
@@ -208,7 +208,7 @@ async function uploadPhoto(photo: OutboxPhotoRow): Promise<{ path?: string }> {
   const timeout = setTimeout(() => controller.abort(), 30_000);
   try {
     const res = await expoFetch(
-      `${API_URL.replace(/\/+$/, '')}/refuels/${photo.refuelId}/photos/${photo.slot}`,
+      `${getApiBaseUrl()}/refuels/${photo.refuelId}/photos/${photo.slot}`,
       {
         method: 'POST',
         body: form,
