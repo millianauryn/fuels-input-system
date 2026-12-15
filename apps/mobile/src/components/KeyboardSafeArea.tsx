@@ -1,7 +1,8 @@
-// Area konten keyboard-safe. Android `adjustResize` mengecilkan layout;
-// iOS memakai spacer, Android memakai pemisah di atas keyboard.
+// Area konten keyboard-safe. Edge-to-edge (SDK 54) membuat Android tidak lagi
+// mengecilkan window saat keyboard muncul (adjustResize diabaikan), jadi semua
+// platform memakai spacer setinggi keyboard agar konten tetap bisa discroll.
 import { useEffect, useState, type ReactNode } from 'react';
-import { Keyboard, Platform, View } from 'react-native';
+import { Keyboard, View } from 'react-native';
 import { keyboardSpacerStyle } from './keyboardSpacer';
 
 type KeyboardSafeAreaProps = {
@@ -29,7 +30,7 @@ export default function KeyboardSafeArea({ children, className }: KeyboardSafeAr
       {keyboardHeight > 0 ? (
         <View
           className="shrink-0 border-t border-light-outline-variant bg-light-surface-container-low"
-          style={keyboardSpacerStyle(Platform.OS === 'ios' ? keyboardHeight : 1)}
+          style={keyboardSpacerStyle(keyboardHeight)}
         />
       ) : null}
     </View>
