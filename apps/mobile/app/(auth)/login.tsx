@@ -25,6 +25,8 @@ function loginErrorMessage(err: unknown): string {
       return 'Koneksi bermasalah. Periksa jaringan, coba lagi.';
     case 'DB_ERROR':
       return 'Server bermasalah. Coba lagi.';
+    case 'FORBIDDEN_ROLE':
+      return 'Akun ini bukan akun driver. Observer dan admin memakai dashboard web.';
     default:
       return 'Gagal masuk. Coba lagi.';
   }

@@ -140,6 +140,20 @@ describe('auth store', () => {
     expect(store.getState().error).toBe('WRONG_CREDENTIALS');
   });
 
+  it('rejects non-driver roles without storing a token', async () => {
+    apiHandler = async () => ({ token: 'tok-x', user: { ...user, role: 'observer' as const } });
+    const store = createAuthStore(memoryBackend);
+
+    await expect(store.getState().login('OBSERVER1', 'pw')).rejects.toMatchObject({
+      code: 'FORBIDDEN_ROLE',
+    });
+
+    expect(store.getState().token).toBeNull();
+    expect(store.getState().user).toBeNull();
+    // State kosong boleh dipersist, tapi token ditolak tidak boleh ikut tersimpan.
+    expect(memory.get(AUTH_KEY) ?? '').not.toContain('tok-x');
+  });
+
   it('logout clears state and removes the persisted key', async () => {
     apiHandler = async (path) =>
       path === '/auth/login' ? { token: 'tok-2', user } : { user, vehicle };

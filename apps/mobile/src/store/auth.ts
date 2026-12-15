@@ -2,7 +2,7 @@
 // Password tidak pernah disimpan.
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { apiFetch } from '../api/client';
+import { ApiError, apiFetch } from '../api/client';
 import { secureStoreBackend, type StorageBackend } from '../lib/storage';
 
 export const AUTH_STORAGE_KEY = 'catat-bbm-auth';
@@ -11,7 +11,7 @@ export type AuthUser = {
   id: string;
   name: string;
   username: string;
-  role: 'superadmin' | 'driver';
+  role: 'superadmin' | 'driver' | 'observer';
   branch?: string;
   area?: string;
 };
@@ -65,6 +65,8 @@ export function createAuthStore(backend: StorageBackend = secureStoreBackend) {
               method: 'POST',
               body: { username: username.trim().toUpperCase(), password },
             });
+            // Observer/superadmin memakai dashboard web, bukan aplikasi driver.
+            if (session.user.role !== 'driver') throw new ApiError('FORBIDDEN_ROLE', 403);
             // Token harus sudah di store sebelum /me agar bearer terkirim.
             set({ token: session.token, user: session.user });
             const me = await apiFetch<MeResponse>('/me');
