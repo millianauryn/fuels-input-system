@@ -209,6 +209,23 @@ describe('observer scope', () => {
   });
 });
 
+describe('kelola observer', () => {
+  test('superadmin bisa menyimpan form edit observer', async () => {
+    const res = await patch(`/admin/users/${OBSERVER_ONE}`, tokenAdmin, {
+      name: 'Observer A',
+      username: OBSERVER_ONE_USERNAME,
+      role: 'observer',
+      branch: '',
+      area: '',
+      branches: [BRANCH_A],
+      allBranches: false,
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { allBranches: boolean };
+    expect(body.allBranches).toBe(false);
+  });
+});
+
 describe('superadmin edit transaksi', () => {
   test('koreksi angka + tanggal tercatat di audit', async () => {
     const refuelAt = new Date('2026-12-01T03:00:00.000Z').toISOString();
