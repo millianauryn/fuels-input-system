@@ -26,17 +26,14 @@ const INPUT_CLASS =
 
 export default function Refuels() {
   const { user } = useAuth();
-  // Prefill dari link Ringkasan Armada (Task 16): ?vehicleId= mengisi dropdown
-  // dan langsung dipakai pada fetch pertama.
+  // Prefill dari link Ringkasan Armada: ?vehicleId= langsung dipakai.
   const [searchParams] = useSearchParams();
-  const [form, setForm] = useState(() => ({
+  // Semua filter langsung berlaku saat diubah (tanpa tombol Terapkan).
+  const [applied, setApplied] = useState(() => ({
     vehicleId: searchParams.get('vehicleId') ?? '',
     from: '',
     to: '',
   }));
-  const [applied, setApplied] = useState(form);
-  // Filter ala Ringkasan Armada: cari driver, area, cabang.
-  const [driverSearch, setDriverSearch] = useState('');
   const [areaFilter, setAreaFilter] = useState('');
   const [branchFilter, setBranchFilter] = useState('');
   const [detail, setDetail] = useState<RefuelRow | null>(null);
@@ -80,11 +77,14 @@ export default function Refuels() {
     const u = userById.get(r.driverId);
     if (areaFilter && u?.area !== areaFilter) return false;
     if (branchFilter && u?.branch !== branchFilter) return false;
-    const term = driverSearch.trim().toLowerCase();
-    if (term && !`${u?.name ?? ''} ${u?.username ?? ''}`.toLowerCase().includes(term)) return false;
     return true;
   });
-  const hasClientFilter = driverSearch !== '' || areaFilter !== '' || branchFilter !== '';
+  const hasFilter =
+    applied.vehicleId !== '' ||
+    applied.from !== '' ||
+    applied.to !== '' ||
+    areaFilter !== '' ||
+    branchFilter !== '';
 
   return (
     <PageShell
@@ -109,72 +109,50 @@ export default function Refuels() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-gutter-sm items-end">
               <div className="lg:col-span-6 flex flex-col gap-gutter-xs">
                 <label htmlFor="filter-vehicle" className="font-label text-label-md text-light-on-surface-variant">
-                  Kendaraan
+                  Kendaraan / Driver
                 </label>
                 <select
                   id="filter-vehicle"
-                  value={form.vehicleId}
-                  onChange={(e) => setForm({ ...form, vehicleId: e.target.value })}
+                  value={applied.vehicleId}
+                  onChange={(e) => setApplied({ ...applied, vehicleId: e.target.value })}
                   className={INPUT_CLASS}
                 >
-                  <option value="">Semua</option>
+                  <option value="">Semua Kendaraan / Driver</option>
                   {(vehicles ?? []).map((v) => (
                     <option key={v.id} value={v.id}>
-                      {v.plateNumber}
+                      {v.plateNumber}{v.driverName ? ` • ${v.driverName}` : ''}
                     </option>
                   ))}
                 </select>
               </div>
-              <div className="lg:col-span-2 flex flex-col gap-gutter-xs">
+              <div className="lg:col-span-3 flex flex-col gap-gutter-xs">
                 <label htmlFor="filter-from" className="font-label text-label-md text-light-on-surface-variant">
                   Dari
                 </label>
                 <input
                   id="filter-from"
                   type="date"
-                  value={form.from}
-                  onChange={(e) => setForm({ ...form, from: e.target.value })}
+                  value={applied.from}
+                  onChange={(e) => setApplied({ ...applied, from: e.target.value })}
                   className={INPUT_CLASS}
                 />
               </div>
-              <div className="lg:col-span-2 flex flex-col gap-gutter-xs">
+              <div className="lg:col-span-3 flex flex-col gap-gutter-xs">
                 <label htmlFor="filter-to" className="font-label text-label-md text-light-on-surface-variant">
                   Sampai
                 </label>
                 <input
                   id="filter-to"
                   type="date"
-                  value={form.to}
-                  onChange={(e) => setForm({ ...form, to: e.target.value })}
+                  value={applied.to}
+                  onChange={(e) => setApplied({ ...applied, to: e.target.value })}
                   className={INPUT_CLASS}
                 />
-              </div>
-              <div className="lg:col-span-2 flex flex-col gap-gutter-xs">
-                <button
-                  type="button"
-                  onClick={() => setApplied(form)}
-                  className="inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-emerald text-on-emerald hover:bg-emerald-container hover:text-on-emerald-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary transition-colors duration-state-change"
-                >
-                  <span className="font-label text-label-lg whitespace-nowrap">Terapkan</span>
-                </button>
               </div>
             </div>
 
             <div className="mt-gutter-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-gutter-sm items-end">
-              <div className="lg:col-span-4 flex flex-col gap-gutter-xs">
-                <label htmlFor="filter-driver-search" className="font-label text-label-md text-light-on-surface-variant">
-                  Cari Driver
-                </label>
-                <input
-                  id="filter-driver-search"
-                  type="search"
-                  value={driverSearch}
-                  onChange={(e) => setDriverSearch(e.target.value)}
-                  placeholder="Nama atau username driver"
-                  className={INPUT_CLASS}
-                />
-              </div>
-              <div className="lg:col-span-3 flex flex-col gap-gutter-xs">
+              <div className="lg:col-span-5 flex flex-col gap-gutter-xs">
                 <label htmlFor="filter-area" className="font-label text-label-md text-light-on-surface-variant">
                   Area / Region
                 </label>
@@ -193,7 +171,7 @@ export default function Refuels() {
                   ))}
                 </select>
               </div>
-              <div className="lg:col-span-3 flex flex-col gap-gutter-xs">
+              <div className="lg:col-span-5 flex flex-col gap-gutter-xs">
                 <label htmlFor="filter-branch" className="font-label text-label-md text-light-on-surface-variant">
                   Cabang
                 </label>
@@ -212,9 +190,9 @@ export default function Refuels() {
               <div className="lg:col-span-2 flex flex-col gap-gutter-xs">
                 <button
                   type="button"
-                  disabled={!hasClientFilter}
+                  disabled={!hasFilter}
                   onClick={() => {
-                    setDriverSearch('');
+                    setApplied({ vehicleId: '', from: '', to: '' });
                     setAreaFilter('');
                     setBranchFilter('');
                   }}
