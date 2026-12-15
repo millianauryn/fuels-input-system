@@ -12,14 +12,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import KeyboardSafeArea from '../../src/components/KeyboardSafeArea';
+import ServerSettings from '../../src/components/ServerSettings';
 import { ApiError } from '../../src/api/client';
 import { useAuthStore } from '../../src/store/auth';
-import {
-  ALLOW_SERVER_CONFIG,
-  getApiBaseUrl,
-  normalizeServerUrl,
-  useServerConfigStore,
-} from '../../src/store/serverConfig';
 
 function loginErrorMessage(err: unknown): string {
   const code = err instanceof ApiError ? err.code : 'UNKNOWN';
@@ -44,28 +39,6 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const setBaseUrl = useServerConfigStore((s) => s.setBaseUrl);
-  const resetBaseUrl = useServerConfigStore((s) => s.reset);
-  const [showServer, setShowServer] = useState(false);
-  const [serverUrl, setServerUrl] = useState(() => getApiBaseUrl());
-  const [serverError, setServerError] = useState<string | null>(null);
-
-  const saveServer = () => {
-    const normalized = normalizeServerUrl(serverUrl);
-    if (!normalized) {
-      setServerError('Alamat server tidak valid (http:// atau https://).');
-      return;
-    }
-    setBaseUrl(normalized);
-    setServerUrl(normalized);
-    setServerError(null);
-  };
-
-  const resetServer = async () => {
-    await resetBaseUrl();
-    setServerUrl(getApiBaseUrl());
-    setServerError(null);
-  };
 
   const canSubmit = !loading && username.trim().length > 0 && password.length > 0;
 
@@ -204,75 +177,7 @@ export default function LoginScreen() {
                   <Text className="font-label text-label-lg text-light-on-primary">Masuk</Text>
                 </Pressable>
 
-                {ALLOW_SERVER_CONFIG ? (
-                  <View className="gap-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md">
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Pengaturan Server"
-                      onPress={() => setShowServer((value) => !value)}
-                      className="flex-row items-center justify-between gap-gutter-sm active:opacity-60"
-                    >
-                      <View className="flex-row items-center gap-gutter-sm">
-                        <Ionicons name="server-outline" size={18} color="#64748B" />
-                        <Text className="font-label text-label-md text-navy-header">
-                          Pengaturan Server
-                        </Text>
-                      </View>
-                      <Text
-                        numberOfLines={1}
-                        className="flex-1 text-right font-mono text-label-sm text-light-on-surface-variant"
-                      >
-                        {getApiBaseUrl()}
-                      </Text>
-                    </Pressable>
-
-                    {showServer ? (
-                      <View className="gap-gutter-sm">
-                        <TextInput
-                          value={serverUrl}
-                          onChangeText={setServerUrl}
-                          placeholder="https://contoh.trycloudflare.com"
-                          placeholderTextColor="#64748B"
-                          autoCapitalize="none"
-                          autoCorrect={false}
-                          keyboardType="url"
-                          accessibilityLabel="Alamat Server"
-                          className="min-h-11 rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface"
-                        />
-                        {serverError ? (
-                          <Text
-                            accessibilityRole="alert"
-                            className="font-body text-body-sm text-light-error"
-                          >
-                            {serverError}
-                          </Text>
-                        ) : null}
-                        <View className="flex-row gap-gutter-sm">
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel="Simpan Server"
-                            onPress={saveServer}
-                            className="flex-1 items-center rounded bg-light-primary px-gutter-md py-gutter-sm active:opacity-90"
-                          >
-                            <Text className="font-label text-label-md text-light-on-primary">
-                              Simpan
-                            </Text>
-                          </Pressable>
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel="Reset Server"
-                            onPress={() => void resetServer()}
-                            className="flex-1 items-center rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm active:bg-light-surface-container-low"
-                          >
-                            <Text className="font-label text-label-md text-light-on-surface">
-                              Reset
-                            </Text>
-                          </Pressable>
-                        </View>
-                      </View>
-                    ) : null}
-                  </View>
-                ) : null}
+                <ServerSettings />
               </View>
             </View>
 

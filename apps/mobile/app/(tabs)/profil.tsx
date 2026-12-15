@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiFetch } from '../../src/api/client';
 import CodeUnlockModal from '../../src/components/CodeUnlockModal';
 import KeyboardSafeArea from '../../src/components/KeyboardSafeArea';
+import ServerSettings from '../../src/components/ServerSettings';
 import { fmtKm } from '../../src/form/refuelForm';
 import {
   changedFields,
@@ -642,6 +643,7 @@ export default function ProfilScreen() {
               <Ionicons name="key-outline" size={18} color="#047857" />
               <Text className="font-label text-label-lg text-navy-header">Ubah Kata Sandi</Text>
             </Pressable>
+            <ServerSettings />
             <Pressable
               accessibilityRole="button"
               onPress={() => {
