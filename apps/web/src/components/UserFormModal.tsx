@@ -7,7 +7,16 @@ import { validateUserForm, userErrorMessage, type UserFormErrors, type UserFormV
 // Error server (USERNAME_TAKEN dsb.) tampil inline; NETWORK_ERROR/DB_ERROR
 // menambah tombol Coba Lagi yang mengulang submit.
 
-const EMPTY_FORM: UserFormValues = { name: '', username: '', password: '', role: 'driver', branch: '', area: '' };
+const EMPTY_FORM: UserFormValues = {
+  name: '',
+  username: '',
+  password: '',
+  role: 'driver',
+  branch: '',
+  area: '',
+  branches: [],
+  allBranches: false,
+};
 
 const fromUser = (u: UserRow): UserFormValues => ({
   name: u.name,
@@ -16,6 +25,8 @@ const fromUser = (u: UserRow): UserFormValues => ({
   role: u.role,
   branch: u.branch ?? '',
   area: u.area ?? '',
+  branches: u.branches ?? [],
+  allBranches: u.allBranches ?? false,
 });
 
 const INPUT_CLASS =
@@ -29,10 +40,12 @@ function FieldError({ message }: { message: string | undefined }) {
 
 export default function UserFormModal({
   user,
+  branchOptions,
   onClose,
   onSaved,
 }: {
   user: UserRow | null; // null → mode tambah
+  branchOptions: string[];
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -57,6 +70,9 @@ export default function UserFormModal({
       role: form.role,
       branch: form.branch.trim(),
       area: form.area.trim(),
+      // Hanya dipakai server untuk role observer.
+      branches: form.branches,
+      allBranches: form.allBranches,
     };
     if (form.password !== '') body.password = form.password;
     try {
@@ -177,40 +193,87 @@ export default function UserFormModal({
             </label>
             <select id="user-role" value={form.role} onChange={setField('role')} className={INPUT_CLASS}>
               <option value="driver">Driver</option>
+              <option value="observer">Observer</option>
               <option value="superadmin">Super Admin</option>
             </select>
             <FieldError message={errors.role} />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-            <div className="flex flex-col gap-gutter-xs">
-              <label htmlFor="user-branch" className="font-label text-label-md text-light-on-surface">
-                Cabang
-              </label>
-              <input
-                id="user-branch"
-                type="text"
-                value={form.branch}
-                onChange={setField('branch')}
-                placeholder="PT PULAU BARU JAYA"
-                className={INPUT_CLASS}
-              />
+          {form.role === 'observer' ? (
+            <div className="flex flex-col gap-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md">
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <span className="font-label text-label-md text-light-on-surface">Akses Cabang</span>
+                <label htmlFor="observer-all-branches" className="flex items-center gap-2 font-label text-label-md text-light-on-surface">
+                  <input
+                    id="observer-all-branches"
+                    type="checkbox"
+                    checked={form.allBranches}
+                    onChange={(e) => setForm((f) => ({ ...f, allBranches: e.target.checked }))}
+                  />
+                  Semua cabang
+                </label>
+              </div>
+              {form.allBranches ? (
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  Observer dapat melihat seluruh cabang.
+                </p>
+              ) : branchOptions.length === 0 ? (
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  Belum ada cabang. Isi cabang pada driver dulu.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {branchOptions.map((branch) => (
+                    <label key={branch} className="flex items-center gap-2 font-body text-body-sm text-light-on-surface">
+                      <input
+                        type="checkbox"
+                        checked={form.branches.includes(branch)}
+                        onChange={(e) =>
+                          setForm((f) => ({
+                            ...f,
+                            branches: e.target.checked
+                              ? [...f.branches, branch]
+                              : f.branches.filter((item) => item !== branch),
+                          }))
+                        }
+                      />
+                      <span className="truncate">{branch}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
             </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div className="flex flex-col gap-gutter-xs">
+                <label htmlFor="user-branch" className="font-label text-label-md text-light-on-surface">
+                  Cabang
+                </label>
+                <input
+                  id="user-branch"
+                  type="text"
+                  value={form.branch}
+                  onChange={setField('branch')}
+                  placeholder="PT PULAU BARU JAYA"
+                  className={INPUT_CLASS}
+                />
+              </div>
 
-            <div className="flex flex-col gap-gutter-xs">
-              <label htmlFor="user-area" className="font-label text-label-md text-light-on-surface">
-                Area / Region
-              </label>
-              <input
-                id="user-area"
-                type="text"
-                value={form.area}
-                onChange={setField('area')}
-                placeholder="KALIMANTAN SELATAN"
-                className={INPUT_CLASS}
-              />
+              <div className="flex flex-col gap-gutter-xs">
+                <label htmlFor="user-area" className="font-label text-label-md text-light-on-surface">
+                  Area / Region
+                </label>
+                <input
+                  id="user-area"
+                  type="text"
+                  value={form.area}
+                  onChange={setField('area')}
+                  placeholder="KALIMANTAN SELATAN"
+                  className={INPUT_CLASS}
+                />
+              </div>
             </div>
-          </div>
+          )}
         </form>
 
         <footer className="shrink-0 flex items-center justify-end gap-gutter-sm px-6 py-4 bg-light-surface-container-low border-t border-light-outline-variant rounded-b-md">

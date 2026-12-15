@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../api';
+import { useAuth } from '../auth';
 import ErrorState from '../components/ErrorState';
 import { PageShell } from '../components/Layout';
 import RefuelDetailDrawer from '../components/RefuelDetailDrawer';
@@ -32,6 +33,7 @@ const INPUT_CLASS =
   'w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-sm focus:outline-none focus:ring-2 focus:ring-light-secondary';
 
 export default function Refuels() {
+  const { user } = useAuth();
   // Prefill dari link Ringkasan Armada (Task 16): ?vehicleId= mengisi dropdown
   // dan langsung dipakai pada fetch pertama.
   const [searchParams] = useSearchParams();
@@ -298,6 +300,11 @@ export default function Refuels() {
           record={detail}
           plateNumber={plateById.get(detail.vehicleId) ?? null}
           driverName={nameById.get(detail.driverId) ?? null}
+          canEdit={user?.role === 'superadmin'}
+          onSaved={(updated) => {
+            setDetail(updated);
+            refetch();
+          }}
           onClose={() => setDetail(null)}
         />
       )}

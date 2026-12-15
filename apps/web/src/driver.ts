@@ -13,6 +13,8 @@ export const EMPTY_DRIVER_FORM: DriverFormValues = {
   role: 'driver',
   branch: '',
   area: '',
+  branches: [],
+  allBranches: false,
   plateNumber: '',
   brand: '',
   year: '',

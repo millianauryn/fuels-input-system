@@ -8,6 +8,8 @@ const VALID: DriverFormValues = {
   role: 'driver',
   branch: '',
   area: '',
+  branches: [],
+  allBranches: false,
   plateNumber: 'B 1234 ABC',
   brand: 'Toyota',
   year: '2024',

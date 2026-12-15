@@ -8,6 +8,8 @@ const VALID: UserFormValues = {
   role: 'driver',
   branch: 'PT PULAU BARU JAYA',
   area: 'KALIMANTAN SELATAN',
+  branches: [],
+  allBranches: false,
 };
 
 describe('validateUserForm', () => {

@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { canAccessPath } from './access';
 import { AuthProvider, useAuth } from './auth';
 import Layout from './components/Layout';
 import AuditProfile from './pages/AuditProfile';
@@ -10,10 +11,13 @@ import Settings from './pages/Settings';
 import Users from './pages/Users';
 import Vehicles from './pages/Vehicles';
 
-// Guard: token ada → lanjut ke layout; tidak → /login.
+// Guard: token ada → lanjut ke layout; tidak → /login. Observer hanya boleh
+// membuka halaman yang ada di allow-list-nya.
 function RequireAuth() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const location = useLocation();
   if (!token) return <Navigate to="/login" replace />;
+  if (!canAccessPath(user?.role, location.pathname)) return <Navigate to="/" replace />;
   return <Layout />;
 }
 

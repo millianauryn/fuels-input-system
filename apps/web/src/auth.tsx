@@ -1,6 +1,7 @@
 // AuthProvider: token + user di localStorage (catat-bbm-web-token/user).
-// Web dashboard khusus superadmin — login role lain ditolak tanpa menyimpan token.
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+// Web dashboard untuk superadmin dan observer (read-only) — driver ditolak
+// tanpa menyimpan token.
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiError, apiFetch, clearSession, TOKEN_KEY, USER_KEY } from './api';
 
 export type AuthUser = {
@@ -8,6 +9,9 @@ export type AuthUser = {
   name: string;
   username: string;
   role: string;
+  // Scope observer; kosong untuk role lain.
+  branches?: string[];
+  allBranches?: boolean;
 };
 
 type LoginResponse = { token: string; user: AuthUser };
@@ -39,8 +43,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       method: 'POST',
       body: { username: username.trim(), password },
     });
-    // Driver boleh login di endpoint, tapi dashboard web hanya superadmin.
-    if (session.user.role !== 'superadmin') {
+    // Driver boleh login di endpoint, tapi dashboard web hanya superadmin/observer.
+    if (session.user.role !== 'superadmin' && session.user.role !== 'observer') {
       throw new ApiError('FORBIDDEN_ROLE', 403);
     }
     localStorage.setItem(TOKEN_KEY, session.token);
@@ -54,6 +58,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(null);
     setUser(null);
   }, []);
+
+  // Segarkan scope cabang dari /me saat dashboard dibuka: perubahan dari
+  // superadmin langsung berlaku tanpa login ulang.
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    void apiFetch<{ user: AuthUser }>('/me')
+      .then((me) => {
+        if (!active) return;
+        localStorage.setItem(USER_KEY, JSON.stringify(me.user));
+        setUser(me.user);
+      })
+      .catch(() => {
+        // Offline: data tersimpan tetap dipakai; 401 sudah menangani sesi.
+      });
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   const value = useMemo(() => ({ token, user, login, logout }), [token, user, login, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

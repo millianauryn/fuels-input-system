@@ -6,14 +6,16 @@ export type UserRow = {
   id: string;
   name: string;
   username: string;
-  role: 'superadmin' | 'driver';
+  role: 'superadmin' | 'driver' | 'observer';
   branch: string;
   area: string;
+  allBranches: boolean;
+  branches: string[];
   active: boolean;
   createdAt: string;
 };
 
-// Semua nilai form sebagai string (isi input mentah).
+// Semua nilai form sebagai string (isi input mentah), kecuali pilihan cabang.
 export type UserFormValues = {
   name: string;
   username: string;
@@ -21,6 +23,8 @@ export type UserFormValues = {
   role: string;
   branch: string;
   area: string;
+  branches: string[];
+  allBranches: boolean;
 };
 
 export type UserFormErrors = {
@@ -45,7 +49,9 @@ export function validateUserForm(form: UserFormValues, isCreate: boolean): UserF
     errors.password = 'Kata sandi minimal 6 karakter.';
   }
 
-  if (form.role !== 'driver' && form.role !== 'superadmin') errors.role = 'Pilih role.';
+  if (form.role !== 'driver' && form.role !== 'superadmin' && form.role !== 'observer') {
+    errors.role = 'Pilih role.';
+  }
 
   return errors;
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../api';
+import { useAuth } from '../auth';
 import ErrorState from '../components/ErrorState';
 import KpiCard from '../components/KpiCard';
 import { PageShell } from '../components/Layout';
@@ -38,6 +39,7 @@ const TITLE = 'Monitoring Konsumsi BBM Armada';
 
 export default function Overview() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { data, error, loading, refetch } = useApi<OverviewBody>(
     () => apiFetch<OverviewBody>('/admin/overview'),
     [],
@@ -54,6 +56,8 @@ export default function Overview() {
 
   const unique = (values: (string | null)[]) =>
     [...new Set(values.filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b));
+  // Observer yang dibatasi cabang tidak boleh memilih "Semua Cabang".
+  const showAllBranches = user?.role !== 'observer' || user.allBranches === true;
   const areas = unique((data?.perDriver ?? []).map((row) => row.driverArea));
   const branches = unique(
     (data?.perDriver ?? [])
@@ -134,7 +138,7 @@ export default function Overview() {
                 onChange={(e) => setBranchFilter(e.target.value)}
                 className="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-secondary"
               >
-                <option value="">Semua Cabang</option>
+                {showAllBranches ? <option value="">Semua Cabang</option> : null}
                 {branches.map((branch) => (
                   <option key={branch} value={branch}>{branch}</option>
                 ))}

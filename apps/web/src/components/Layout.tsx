@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { canSeeMenu } from '../access';
 import { useAuth } from '../auth';
 
 const MENU = [
@@ -68,7 +69,7 @@ export default function Layout() {
           </div>
 
           <nav aria-label="Navigasi Utama" className="p-3 flex flex-col gap-gutter-xs">
-            {MENU.map((item) => (
+            {MENU.filter((item) => canSeeMenu(user?.role, item.to)).map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -100,7 +101,9 @@ export default function Layout() {
               </div>
               <div className="min-w-0">
                 <p className="font-label text-label-md text-on-sidebar-navy truncate">{user?.name ?? 'Super Admin'}</p>
-                <p className="font-label text-label-sm text-sidebar-muted truncate">Operasional</p>
+                <p className="font-label text-label-sm text-sidebar-muted truncate">
+                  {user?.role === 'observer' ? 'Observer' : 'Operasional'}
+                </p>
               </div>
             </div>
             <button

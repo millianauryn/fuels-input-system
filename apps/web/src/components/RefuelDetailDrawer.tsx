@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, clearSession, TOKEN_KEY } from '../api';
+import { ApiError, apiFetch, clearSession, TOKEN_KEY } from '../api';
 import { fmtDateTime, fmtKm, fmtKmPerLiter, fmtLiter, fmtRp } from '../format';
 import {
   photosMissingCount,
   refuelDistance,
   refuelEfficiency,
+  refuelErrorMessage,
   type RefuelRow,
 } from '../refuelsTable';
 
@@ -41,22 +42,44 @@ async function fetchPhoto(path: string): Promise<Blob> {
 
 type PhotoState = { state: 'loading' } | { state: 'error' } | { state: 'loaded'; url: string };
 
+// ISO → nilai input datetime-local (waktu lokal browser).
+function toLocalInput(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 export default function RefuelDetailDrawer({
   record,
   plateNumber,
   driverName,
+  canEdit,
   onClose,
+  onSaved,
 }: {
   record: RefuelRow;
   plateNumber: string | null;
   driverName: string | null;
+  canEdit: boolean;
   onClose: () => void;
+  onSaved: (updated: RefuelRow) => void;
 }) {
   const [photos, setPhotos] = useState<Record<PhotoSlotKey, PhotoState | null>>({
     photoStart: null,
     photoEnd: null,
     photoReceipt: null,
   });
+  // Form koreksi angka + tanggal, hanya untuk superadmin.
+  const [editing, setEditing] = useState(false);
+  const [editForm, setEditForm] = useState({
+    kmStart: String(record.kmStart),
+    kmEnd: String(record.kmEnd),
+    liters: String(Number(record.liters)),
+    cost: String(Number(record.cost)),
+    refuelAt: toLocalInput(record.refuelAt),
+  });
+  const [saving, setSaving] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
   // Lightbox: klik foto / kartunya untuk melihat ukuran penuh.
   const [zoom, setZoom] = useState<{ url: string; label: string } | null>(null);
   // Zoom di lightbox: scroll naik memperbesar, scroll turun memperkecil.
@@ -112,6 +135,41 @@ export default function RefuelDetailDrawer({
     };
   }, [record]);
 
+  const startEdit = () => {
+    setEditForm({
+      kmStart: String(record.kmStart),
+      kmEnd: String(record.kmEnd),
+      liters: String(Number(record.liters)),
+      cost: String(Number(record.cost)),
+      refuelAt: toLocalInput(record.refuelAt),
+    });
+    setEditError(null);
+    setEditing(true);
+  };
+
+  const saveEdit = async () => {
+    setSaving(true);
+    setEditError(null);
+    try {
+      const updated = await apiFetch<RefuelRow>(`/admin/refuels/${record.id}`, {
+        method: 'PATCH',
+        body: {
+          kmStart: Number(editForm.kmStart),
+          kmEnd: Number(editForm.kmEnd),
+          liters: Number(editForm.liters),
+          cost: Number(editForm.cost),
+          refuelAt: new Date(editForm.refuelAt).toISOString(),
+        },
+      });
+      onSaved(updated);
+      setEditing(false);
+    } catch (err) {
+      setEditError(refuelErrorMessage(err instanceof ApiError ? err.code : 'UNKNOWN'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const distance = refuelDistance(record.kmStart, record.kmEnd);
   const efficiency = refuelEfficiency(distance, Number(record.liters));
   const missing = photosMissingCount(record);
@@ -139,19 +197,93 @@ export default function RefuelDetailDrawer({
               {plateNumber ?? '—'} • {driverName ?? '—'}
             </p>
           </div>
-          <button
-            type="button"
-            aria-label="Tutup detail"
-            onClick={onClose}
-            className="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface shrink-0"
-          >
-            <span className="material-symbols-outlined text-headline-sm" aria-hidden="true">
-              close
-            </span>
-          </button>
+          <div className="flex items-center gap-gutter-xs shrink-0">
+            {canEdit && !editing ? (
+              <button
+                type="button"
+                aria-label="Edit transaksi"
+                onClick={startEdit}
+                className="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface"
+              >
+                <span className="material-symbols-outlined text-headline-sm" aria-hidden="true">
+                  edit
+                </span>
+              </button>
+            ) : null}
+            <button
+              type="button"
+              aria-label="Tutup detail"
+              onClick={onClose}
+              className="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface"
+            >
+              <span className="material-symbols-outlined text-headline-sm" aria-hidden="true">
+                close
+              </span>
+            </button>
+          </div>
         </header>
 
         <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-gutter-md">
+          {editing ? (
+            <section className="rounded border border-light-outline-variant bg-light-surface-container-low p-4 flex flex-col gap-gutter-sm">
+              <h3 className="font-title text-title-sm text-light-on-surface">Koreksi Transaksi</h3>
+              {editError ? (
+                <p role="alert" className="font-body text-body-sm text-light-error">
+                  {editError}
+                </p>
+              ) : null}
+              <div className="grid grid-cols-2 gap-gutter-sm">
+                {(
+                  [
+                    ['kmStart', 'KM Awal', 'number'],
+                    ['kmEnd', 'KM Akhir', 'number'],
+                    ['liters', 'Jumlah Liter', 'number'],
+                    ['cost', 'Total Biaya', 'number'],
+                  ] as const
+                ).map(([field, label, type]) => (
+                  <label key={field} className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-light-on-surface-variant">{label}</span>
+                    <input
+                      type={type}
+                      min="0"
+                      step={field === 'liters' ? '0.01' : '1'}
+                      value={editForm[field]}
+                      onChange={(e) => setEditForm((f) => ({ ...f, [field]: e.target.value }))}
+                      className="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-secondary"
+                    />
+                  </label>
+                ))}
+                <label className="flex flex-col gap-1 col-span-2">
+                  <span className="font-label text-label-sm text-light-on-surface-variant">Waktu Pengisian</span>
+                  <input
+                    type="datetime-local"
+                    value={editForm.refuelAt}
+                    onChange={(e) => setEditForm((f) => ({ ...f, refuelAt: e.target.value }))}
+                    className="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-secondary"
+                  />
+                </label>
+              </div>
+              <div className="flex gap-gutter-sm justify-end">
+                <button
+                  type="button"
+                  onClick={() => setEditing(false)}
+                  disabled={saving}
+                  className="px-4 py-2 rounded border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container disabled:opacity-60"
+                >
+                  <span className="font-label text-label-md">Batal</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void saveEdit()}
+                  disabled={saving}
+                  className="px-4 py-2 rounded bg-emerald text-on-emerald hover:bg-emerald-container hover:text-on-emerald-container disabled:opacity-60"
+                >
+                  <span className="font-label text-label-md">{saving ? 'Menyimpan…' : 'Simpan'}</span>
+                </button>
+              </div>
+            </section>
+          ) : null}
+
           <div className="flex items-center gap-gutter-sm">
             <span
               className={`font-label text-label-md px-2.5 py-1 rounded-full whitespace-nowrap ${

@@ -13,23 +13,26 @@ import { userErrorMessage, type UserRow } from '../user';
 // difilter di klien (?role= ada di server tapi tidak dipakai). Tidak ada
 // DELETE (ruling) — nonaktifkan lewat toggle: user tidak bisa login.
 
-type RoleFilter = 'all' | 'driver' | 'superadmin';
+type RoleFilter = 'all' | 'driver' | 'observer' | 'superadmin';
 
 const FILTERS: { value: RoleFilter; label: string }[] = [
   { value: 'all', label: 'Semua' },
   { value: 'driver', label: 'Driver' },
+  { value: 'observer', label: 'Observer' },
   { value: 'superadmin', label: 'Super Admin' },
 ];
 
-// Badge role: Super Admin navy, Driver sky (per Stitch manajemen_driver).
+// Badge role: Super Admin navy, Driver sky, Observer amber.
 const ROLE_BADGE: Record<UserRow['role'], string> = {
   superadmin: 'bg-light-primary text-light-on-primary',
   driver: 'bg-light-secondary-container text-light-on-secondary-container',
+  observer: 'bg-amber-container text-on-amber-container',
 };
 
 const ROLE_LABEL: Record<UserRow['role'], string> = {
   superadmin: 'Super Admin',
   driver: 'Driver',
+  observer: 'Observer',
 };
 
 export default function Users() {
@@ -65,6 +68,14 @@ export default function Users() {
 
   const users = data ?? [];
   const filtered = roleFilter === 'all' ? users : users.filter((u) => u.role === roleFilter);
+  // Opsi cabang untuk scope observer: gabungan cabang user + cabang yang sudah ditugaskan.
+  const branchOptions = [
+    ...new Set(
+      users
+        .flatMap((u) => [u.branch, ...(u.branches ?? [])])
+        .filter((branch): branch is string => Boolean(branch)),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
 
   return (
     <PageShell
@@ -100,7 +111,7 @@ export default function Users() {
                 onClick={() => setFormUser(null)}
                 className="inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary transition-colors duration-state-change shrink-0"
               >
-                <span className="font-label text-label-lg whitespace-nowrap">+ Tambah User / Super Admin</span>
+                <span className="font-label text-label-lg whitespace-nowrap">+ Tambah User</span>
               </button>
             </div>
           </div>
@@ -253,6 +264,7 @@ export default function Users() {
       {formUser !== undefined && (
         <UserFormModal
           user={formUser}
+          branchOptions={branchOptions}
           onClose={() => setFormUser(undefined)}
           onSaved={() => {
             refetch();
