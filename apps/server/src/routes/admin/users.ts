@@ -4,17 +4,21 @@
 import { Elysia, t } from 'elysia';
 import { randomUUID } from 'node:crypto';
 import { hash } from 'bcryptjs';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '../../db';
 import { isDuplicate } from '../../db/duplicates';
 import { logAudit } from '../../db/audit';
-import { users } from '../../db/schema';
-import { authPlugin, requireAdmin } from '../../plugins/auth';
+import { users, userBranches } from '../../db/schema';
+import { authPlugin, requireAdmin, requireDashboard } from '../../plugins/auth';
 import { logError } from '../../log';
+import { getObserverScope } from '../../scope';
 
-const ROLES = ['superadmin', 'driver'] as const;
+const ROLES = ['superadmin', 'driver', 'observer'] as const;
 type Role = (typeof ROLES)[number];
 const isRole = (value: string): value is Role => ROLES.includes(value as Role);
+const normalizeBranches = (values: string[] | undefined): string[] => [
+  ...new Set((values ?? []).map((value) => value.trim()).filter(Boolean)),
+];
 
 // Kolom publik: password_hash tidak pernah keluar dari rute ini.
 const publicUser = {
@@ -24,25 +28,45 @@ const publicUser = {
   role: users.role,
   branch: users.branch,
   area: users.area,
+  allBranches: users.allBranches,
   active: users.active,
   createdAt: users.createdAt,
 };
 
 export const adminUserRoutes = new Elysia({ prefix: '/users' })
   .use(authPlugin)
-  .use(requireAdmin)
+  .use(requireDashboard)
   .get(
     '/',
-    async ({ query, set }) => {
+    async ({ user, query, set }) => {
       try {
         if (query.role !== undefined && !isRole(query.role)) {
           set.status = 422;
           return { code: 'VALIDATION_ERROR' };
         }
-        return await db
+        // Observer hanya melihat user di cabangnya (lookup riwayat transaksi).
+        const scope = user.role === 'observer' ? await getObserverScope(user.id) : null;
+        const branches = scope && !scope.allBranches ? scope.branches : null;
+        const rows = await db
           .select(publicUser)
           .from(users)
-          .where(query.role ? eq(users.role, query.role) : undefined);
+          .where(
+            and(
+              query.role ? eq(users.role, query.role) : undefined,
+              branches ? inArray(users.branch, branches) : undefined,
+            ),
+          );
+        const links = rows.length
+          ? await db
+              .select({ userId: userBranches.userId, branch: userBranches.branch })
+              .from(userBranches)
+              .where(inArray(userBranches.userId, rows.map((r) => r.id)))
+          : [];
+        const byUser = new Map<string, string[]>();
+        for (const link of links) {
+          byUser.set(link.userId, [...(byUser.get(link.userId) ?? []), link.branch]);
+        }
+        return rows.map((row) => ({ ...row, branches: byUser.get(row.id) ?? [] }));
       } catch (err) {
         logError('admin/users', err);
         set.status = 500;
@@ -51,6 +75,8 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
     },
     { query: t.Object({ role: t.Optional(t.String()) }) },
   )
+  // Semua rute setelah ini hanya superadmin.
+  .use(requireAdmin)
   .post(
     '/',
     async ({ user, body, set }) => {
@@ -75,6 +101,9 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
           const id = randomUUID();
           const branch = body.branch?.trim() ?? '';
           const area = body.area?.trim() ?? '';
+          // Scope cabang hanya untuk observer; all_branches menang.
+          const allBranches = role === 'observer' && body.allBranches === true;
+          const branches = role === 'observer' && !allBranches ? normalizeBranches(body.branches) : [];
           await tx.insert(users).values({
             id,
             role,
@@ -83,8 +112,14 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
             passwordHash,
             branch,
             area,
+            allBranches,
             active: true,
           });
+          if (branches.length > 0) {
+            await tx
+              .insert(userBranches)
+              .values(branches.map((value) => ({ id: randomUUID(), userId: id, branch: value })));
+          }
           await logAudit(
             user.id,
             user.role,
@@ -97,6 +132,8 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
               role: { before: null, after: role },
               branch: { before: null, after: branch },
               area: { before: null, after: area },
+              all_branches: { before: null, after: allBranches },
+              observer_branches: { before: null, after: branches },
               active: { before: null, after: true },
               // Nilai/hash password tidak pernah dicatat.
               password_changed: { before: null, after: true },
@@ -126,6 +163,8 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
         role: t.String(),
         branch: t.Optional(t.String()),
         area: t.Optional(t.String()),
+        branches: t.Optional(t.Array(t.String())),
+        allBranches: t.Optional(t.Boolean()),
       }),
     },
   )
@@ -192,6 +231,7 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
             passwordHash?: string;
             branch?: string;
             area?: string;
+            allBranches?: boolean;
           } = {};
           if (body.name !== undefined && body.name !== row.name) {
             updates.name = body.name;
@@ -224,12 +264,51 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
             changes.password_changed = { before: null, after: true };
           }
 
-          if (Object.keys(updates).length === 0) {
+          // Scope cabang observer: all_branches menang; role lain selalu kosong.
+          const currentBranchRows = await tx
+            .select({ branch: userBranches.branch })
+            .from(userBranches)
+            .where(eq(userBranches.userId, row.id));
+          const currentBranches = currentBranchRows.map((item) => item.branch).sort();
+          const effectiveRole = updates.role ?? row.role;
+          let nextAllBranches =
+            body.allBranches !== undefined ? body.allBranches : row.allBranches;
+          let nextBranches =
+            body.branches !== undefined ? normalizeBranches(body.branches) : currentBranches;
+          if (effectiveRole !== 'observer') {
+            nextAllBranches = false;
+            nextBranches = [];
+          }
+          if (nextAllBranches !== row.allBranches) {
+            updates.allBranches = nextAllBranches;
+            changes.all_branches = { before: row.allBranches, after: nextAllBranches };
+          }
+          const sortedNextBranches = [...nextBranches].sort();
+          const branchesChanged =
+            JSON.stringify(sortedNextBranches) !== JSON.stringify(currentBranches);
+          if (branchesChanged) {
+            changes.observer_branches = {
+              before: currentBranches,
+              after: sortedNextBranches,
+            };
+          }
+
+          if (Object.keys(updates).length === 0 && !branchesChanged) {
             const [same] = await tx.select(publicUser).from(users).where(eq(users.id, row.id));
             return { http: 200, body: same };
           }
 
-          await tx.update(users).set(updates).where(eq(users.id, row.id));
+          if (Object.keys(updates).length > 0) {
+            await tx.update(users).set(updates).where(eq(users.id, row.id));
+          }
+          if (branchesChanged) {
+            await tx.delete(userBranches).where(eq(userBranches.userId, row.id));
+            if (sortedNextBranches.length > 0) {
+              await tx
+                .insert(userBranches)
+                .values(sortedNextBranches.map((value) => ({ id: randomUUID(), userId: row.id, branch: value })));
+            }
+          }
           const [updated] = await tx.select(publicUser).from(users).where(eq(users.id, row.id));
           await logAudit(user.id, user.role, 'user', row.id, 'update', changes, tx);
           return { http: 200, body: updated };
@@ -255,6 +334,8 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
         password: t.Optional(t.String()),
         branch: t.Optional(t.String()),
         area: t.Optional(t.String()),
+        branches: t.Optional(t.Array(t.String())),
+        allBranches: t.Optional(t.Boolean()),
       }),
     },
   );

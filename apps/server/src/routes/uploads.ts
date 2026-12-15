@@ -6,10 +6,11 @@ import { extname, resolve, sep } from 'node:path';
 import { Elysia } from 'elysia';
 import { eq } from 'drizzle-orm';
 import { db } from '../db';
-import { refuels } from '../db/schema';
+import { refuels, users } from '../db/schema';
 import { authPlugin } from '../plugins/auth';
 import { logError } from '../log';
 import { isSafeRelPath, readUploadObject } from '../upload';
+import { getObserverScope } from '../scope';
 
 // File routes live one level deeper than src/upload.ts: routes/ → src/ → server/ → apps/ → repo root.
 export const UPLOADS_ROOT = resolve(import.meta.dir, '../../../../uploads');
@@ -96,7 +97,7 @@ export const uploadRoutes = new Elysia()
     if (!isSafeRelPath(relPath)) return notFound();
 
     // Least privilege untuk driver: hanya `refuels/<id>/<slot>` miliknya sendiri.
-    // Superadmin tetap bebas (dashboard web butuh semua file).
+    // Observer: hanya refuel milik driver di cabangnya. Superadmin bebas.
     if (user.role !== 'superadmin') {
       const parts = relPath.split('/');
       if (parts.length !== 3 || parts[0] !== 'refuels' || !SAFE_ID.test(parts[1])) {
@@ -104,11 +105,16 @@ export const uploadRoutes = new Elysia()
       }
       try {
         const [row] = await db
-          .select({ driverId: refuels.driverId })
+          .select({ driverId: refuels.driverId, branch: users.branch })
           .from(refuels)
+          .innerJoin(users, eq(refuels.driverId, users.id))
           .where(eq(refuels.id, parts[1]));
-        // 404, bukan 403: jangan bocorkan keberadaan file milik driver lain.
-        if (!row || row.driverId !== user.id) return notFound();
+        if (!row) return notFound();
+        if (user.role === 'driver' && row.driverId !== user.id) return notFound();
+        if (user.role === 'observer') {
+          const scope = await getObserverScope(user.id);
+          if (!scope.allBranches && !scope.branches.includes(row.branch)) return notFound();
+        }
       } catch (err) {
         logError('uploads', err);
         return jsonError(500, 'DB_ERROR');

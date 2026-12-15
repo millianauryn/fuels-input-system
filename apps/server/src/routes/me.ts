@@ -7,6 +7,7 @@ import { db } from '../db';
 import { users, vehicles } from '../db/schema';
 import { authPlugin } from '../plugins/auth';
 import { logError } from '../log';
+import { getObserverScope } from '../scope';
 
 export const meRoutes = new Elysia()
   .use(authPlugin)
@@ -44,7 +45,14 @@ export const meRoutes = new Elysia()
               .where(and(eq(vehicles.driverId, row.id), eq(vehicles.active, true)))
           : [];
 
-      return { user: row, vehicle: vehicle ?? null };
+      // Scope cabang ikut dikirim supaya web bisa membatasi filter; hanya
+      // relevan untuk observer.
+      const scope =
+        row.role === 'observer'
+          ? await getObserverScope(row.id)
+          : { allBranches: false, branches: [] };
+
+      return { user: { ...row, ...scope }, vehicle: vehicle ?? null };
     } catch (err) {
       logError('me', err);
       return status(500, { code: 'DB_ERROR' });

@@ -48,6 +48,12 @@ export const vehicleRoutes = new Elysia()
     }
   })
   .patch('/vehicles/:id', async ({ user, params, body, set }) => {
+    // Hanya driver (kendaraannya sendiri + kode) dan superadmin. Role lain,
+    // termasuk observer, ditolak eksplisit.
+    if (user.role !== 'driver' && user.role !== 'superadmin') {
+      set.status = 403;
+      return { code: 'FORBIDDEN' };
+    }
     const parsed = VehiclePatchSchema.safeParse(body);
     if (!parsed.success) {
       set.status = 422;

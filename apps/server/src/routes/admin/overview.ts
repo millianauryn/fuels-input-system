@@ -2,22 +2,29 @@
 // Semua agregasi dihitung dari pengisian bulan ini; baris per driver-vehicle
 // menyertakan kendaraan ter-assign walau belum ada pengisian (angka nol).
 import { Elysia } from 'elysia';
-import { and, eq, gte, isNotNull, lt } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, lt } from 'drizzle-orm';
 import { db } from '../../db';
 import { refuels, users, vehicles } from '../../db/schema';
-import { authPlugin, requireAdmin } from '../../plugins/auth';
+import { authPlugin, requireDashboard } from '../../plugins/auth';
 import { logError } from '../../log';
+import { driverIdsInScope, getObserverScope } from '../../scope';
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
 export const adminOverviewRoutes = new Elysia({ prefix: '/overview' })
   .use(authPlugin)
-  .use(requireAdmin)
-  .get('/', async ({ set }) => {
+  .use(requireDashboard)
+  .get('/', async ({ user, set }) => {
     try {
       const now = new Date();
       const start = new Date(now.getFullYear(), now.getMonth(), 1);
       const end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+
+      // Observer dibatasi cabangnya; superadmin tanpa batas. Scope dibaca dari
+      // DB, bukan token, sehingga pencabutan langsung berlaku.
+      const scope = user.role === 'observer' ? await getObserverScope(user.id) : null;
+      const driverIds = scope ? await driverIdsInScope(scope) : null;
+      const branches = scope && !scope.allBranches ? scope.branches : null;
 
       const [monthRows, fleet] = await Promise.all([
         db
@@ -33,7 +40,13 @@ export const adminOverviewRoutes = new Elysia({ prefix: '/overview' })
             photoReceipt: refuels.photoReceipt,
           })
           .from(refuels)
-          .where(and(gte(refuels.refuelAt, start), lt(refuels.refuelAt, end))),
+          .where(
+            and(
+              gte(refuels.refuelAt, start),
+              lt(refuels.refuelAt, end),
+              driverIds ? inArray(refuels.driverId, driverIds) : undefined,
+            ),
+          ),
         db
           .select({
             vehicleId: vehicles.id,
@@ -48,7 +61,12 @@ export const adminOverviewRoutes = new Elysia({ prefix: '/overview' })
           })
           .from(vehicles)
           .leftJoin(users, eq(vehicles.driverId, users.id))
-          .where(isNotNull(vehicles.driverId)),
+          .where(
+            and(
+              isNotNull(vehicles.driverId),
+              branches ? inArray(users.branch, branches) : undefined,
+            ),
+          ),
       ]);
 
       const byVehicle = new Map<string, typeof monthRows>();

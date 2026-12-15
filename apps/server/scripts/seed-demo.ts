@@ -3,9 +3,9 @@
 // Idempoten: username / nomor polisi / pengisian yang sudah ada dilewati.
 import { randomUUID } from 'node:crypto';
 import { hash } from 'bcryptjs';
-import { eq } from 'drizzle-orm';
+import { eq, and } from 'drizzle-orm';
 import { db } from '../src/db';
-import { refuels, users, vehicles } from '../src/db/schema';
+import { refuels, userBranches, users, vehicles } from '../src/db/schema';
 
 type Demo = {
   name: string;
@@ -157,6 +157,41 @@ for (const DEMO of DEMOS) {
       });
     }
     console.log(`2 pengisian contoh dibuat untuk ${DEMO.plateNumber}`);
+  }
+}
+
+// Akun observer demo: satu dibatasi ke satu cabang, satu untuk semua cabang.
+const OBSERVERS = [
+  { username: 'OBSERVER1', name: 'Siti Rahma', branch: 'PT PULAU BARU JAYA', allBranches: false },
+  { username: 'OBSERVER2', name: 'Agus Wijaya', branch: null, allBranches: true },
+] as const;
+for (const OBS of OBSERVERS) {
+  const [existing] = await db.select().from(users).where(eq(users.username, OBS.username));
+  let observerId = existing?.id;
+  if (!observerId) {
+    observerId = randomUUID();
+    await db.insert(users).values({
+      id: observerId,
+      role: 'observer',
+      name: OBS.name,
+      username: OBS.username,
+      passwordHash: await hash(PASSWORD, 10),
+      allBranches: OBS.allBranches,
+      active: true,
+    });
+    console.log(`observer demo ${OBS.username} dibuat`);
+  }
+  if (OBS.branch) {
+    const [link] = await db
+      .select()
+      .from(userBranches)
+      .where(and(eq(userBranches.userId, observerId), eq(userBranches.branch, OBS.branch)));
+    if (!link) {
+      await db
+        .insert(userBranches)
+        .values({ id: randomUUID(), userId: observerId, branch: OBS.branch });
+      console.log(`observer demo ${OBS.username} ditugaskan ke ${OBS.branch}`);
+    }
   }
 }
 

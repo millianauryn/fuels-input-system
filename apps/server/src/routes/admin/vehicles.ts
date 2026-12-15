@@ -3,14 +3,15 @@
 // `driverId` unik (satu driver satu kendaraan) dan `plateNumber` unik.
 import { Elysia } from 'elysia';
 import { randomUUID } from 'node:crypto';
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq, inArray, ne } from 'drizzle-orm';
 import { VehicleProfileSchema } from '@catat/shared';
 import { db, type Vehicle } from '../../db';
 import { isDuplicate } from '../../db/duplicates';
 import { logAudit } from '../../db/audit';
 import { users, vehicles } from '../../db/schema';
-import { authPlugin, requireAdmin } from '../../plugins/auth';
+import { authPlugin, requireAdmin, requireDashboard } from '../../plugins/auth';
 import { logError } from '../../log';
+import { getObserverScope } from '../../scope';
 
 const duplicateResponse = (err: unknown) => {
   if (isDuplicate(err, 'driver_id')) return { code: 'DRIVER_TAKEN' };
@@ -20,9 +21,12 @@ const duplicateResponse = (err: unknown) => {
 
 export const adminVehicleRoutes = new Elysia({ prefix: '/vehicles' })
   .use(authPlugin)
-  .use(requireAdmin)
-  .get('/', async ({ set }) => {
+  .use(requireDashboard)
+  .get('/', async ({ user, set }) => {
     try {
+      // Observer hanya melihat kendaraan yang driver-nya di cabangnya.
+      const scope = user.role === 'observer' ? await getObserverScope(user.id) : null;
+      const branches = scope && !scope.allBranches ? scope.branches : null;
       return await db
         .select({
           id: vehicles.id,
@@ -40,13 +44,16 @@ export const adminVehicleRoutes = new Elysia({ prefix: '/vehicles' })
           createdAt: vehicles.createdAt,
         })
         .from(vehicles)
-        .leftJoin(users, eq(vehicles.driverId, users.id));
+        .leftJoin(users, eq(vehicles.driverId, users.id))
+        .where(branches ? inArray(users.branch, branches) : undefined);
     } catch (err) {
       logError('admin/vehicles', err);
       set.status = 500;
       return { code: 'DB_ERROR' };
     }
   })
+  // Semua rute setelah ini hanya superadmin.
+  .use(requireAdmin)
   .post('/', async ({ user, body, set }) => {
     const parsed = VehicleProfileSchema.safeParse(body);
     if (!parsed.success) {

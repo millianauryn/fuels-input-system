@@ -1,13 +1,14 @@
 // Endpoint pengisian: POST /refuels (idempoten by id + integritas KM awal),
 // POST /refuels/:id/photos/:slot (satu foto per slot), GET /refuels (milik driver).
 import { Elysia, t } from 'elysia';
-import { and, desc, eq, gte, lte } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lte } from 'drizzle-orm';
 import { PhotoSlotSchema, RefuelInputSchema } from '@catat/shared';
 import { db, type Refuel } from '../db';
 import { refuels, vehicles } from '../db/schema';
 import { authPlugin } from '../plugins/auth';
 import { saveUpload } from '../upload';
 import { logError } from '../log';
+import { driverIdsInScope, getObserverScope } from '../scope';
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const PHOTO_TYPES = ['image/jpeg', 'image/png'];
@@ -179,14 +180,19 @@ export const refuelRoutes = new Elysia()
     const to = toMs === null ? null : new Date(Math.ceil(toMs / 1000) * 1000);
 
     try {
+      // Observer: hanya driver di cabangnya. Superadmin: semua. Driver: dirinya.
+      const scope = user.role === 'observer' ? await getObserverScope(user.id) : null;
+      const driverIds = scope ? await driverIdsInScope(scope) : null;
       return await db
         .select()
         .from(refuels)
         .where(
           and(
-            // Driver hanya melihat kendaraannya sendiri; superadmin melihat semua
-            // (dipakai dashboard web).
-            user.role === 'driver' ? eq(refuels.driverId, user.id) : undefined,
+            user.role === 'driver'
+              ? eq(refuels.driverId, user.id)
+              : driverIds
+                ? inArray(refuels.driverId, driverIds)
+                : undefined,
             query.vehicleId ? eq(refuels.vehicleId, query.vehicleId) : undefined,
             from ? gte(refuels.refuelAt, from) : undefined,
             to ? lte(refuels.refuelAt, to) : undefined,

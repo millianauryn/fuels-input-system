@@ -43,6 +43,13 @@
       "when": 1797235794104,
       "tag": "0005_equal_khan",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1797308135414,
+      "tag": "0006_past_ultimates",
+      "breakpoints": true
     }
   ]
 }

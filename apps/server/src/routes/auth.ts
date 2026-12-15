@@ -7,6 +7,7 @@ import { db } from '../db';
 import { users } from '../db/schema';
 import { jwtPlugin } from '../plugins/auth';
 import { logError } from '../log';
+import { getObserverScope } from '../scope';
 import { hitRateLimit } from '../rateLimit';
 
 // Batas percobaan login per (IP + username): 10 per 15 menit — anti brute force.
@@ -40,9 +41,19 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         if (!row || !row.active || !(await compare(body.password, row.passwordHash))) {
           return status(401, { code: 'WRONG_CREDENTIALS' });
         }
+        const scope =
+          row.role === 'observer'
+            ? await getObserverScope(row.id)
+            : { allBranches: false, branches: [] };
         return {
           token: await jwt.sign({ id: row.id, role: row.role }),
-          user: { id: row.id, name: row.name, username: row.username, role: row.role },
+          user: {
+            id: row.id,
+            name: row.name,
+            username: row.username,
+            role: row.role,
+            ...scope,
+          },
         };
       } catch (err) {
         logError('auth', err);

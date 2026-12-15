@@ -129,6 +129,8 @@ describe('POST /auth/login', () => {
       name: expect.any(String),
       username: SUPERADMIN_USERNAME,
       role: 'superadmin',
+      allBranches: false,
+      branches: [],
     });
   });
 
@@ -162,7 +164,7 @@ describe('GET /me', () => {
     const res = await me(token);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
-      user: { id: DRIVER_ID, name: 'Driver Fixture', username: DRIVER_PHONE, role: 'driver', branch: '', area: '' },
+      user: { id: DRIVER_ID, name: 'Driver Fixture', username: DRIVER_PHONE, role: 'driver', branch: '', area: '', allBranches: false, branches: [] },
       vehicle: {
         id: VEHICLE_ID,
         plateNumber: PLATE,

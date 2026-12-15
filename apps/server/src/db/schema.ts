@@ -6,6 +6,7 @@ import {
   json,
   mysqlTable,
   text,
+  unique,
   varchar,
 } from 'drizzle-orm/mysql-core';
 import type { AuditAction, RefuelStatus, Role } from '@catat/shared';
@@ -23,6 +24,8 @@ export const users = mysqlTable('users', {
   // Cabang & area penugasan driver (mis. "PT PULAU BARU JAYA" / "KALIMANTAN SELATAN").
   branch: varchar('branch', { length: 255 }).notNull().default(''),
   area: varchar('area', { length: 255 }).notNull().default(''),
+  // Observer dengan akses semua cabang; selain itu cabang ada di user_branches.
+  allBranches: boolean('all_branches').notNull().default(false),
   active: boolean('active').notNull().default(true),
   createdAt: datetime('created_at').notNull().$defaultFn(() => new Date()),
   updatedAt: datetime('updated_at')
@@ -30,6 +33,19 @@ export const users = mysqlTable('users', {
     .$defaultFn(() => new Date())
     .$onUpdate(() => new Date()),
 });
+
+// Penugasan observer ke satu/beberapa cabang (nama cabang sama dengan users.branch).
+export const userBranches = mysqlTable(
+  'user_branches',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    userId: varchar('user_id', { length: 36 })
+      .notNull()
+      .references(() => users.id),
+    branch: varchar('branch', { length: 255 }).notNull(),
+  },
+  (table) => [unique('user_branches_user_branch_unique').on(table.userId, table.branch)],
+);
 
 export const vehicles = mysqlTable('vehicles', {
   id: varchar('id', { length: 36 }).primaryKey(),

@@ -23,7 +23,11 @@ export const authPlugin = new Elysia({ name: 'auth' })
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
     const payload = token ? await jwt.verify(token) : false;
     const role = payload ? payload.role : undefined;
-    if (!payload || typeof payload.id !== 'string' || (role !== 'driver' && role !== 'superadmin')) {
+    if (
+      !payload ||
+      typeof payload.id !== 'string' ||
+      (role !== 'driver' && role !== 'superadmin' && role !== 'observer')
+    ) {
       return status(401, { code: 'UNAUTHORIZED' });
     }
     try {
@@ -49,4 +53,14 @@ export const requireAdmin = new Elysia({ name: 'requireAdmin' })
   .onBeforeHandle({ as: 'scoped' }, ({ user, status }) => {
     if (!user) return status(401, { code: 'UNAUTHORIZED' });
     if (user.role !== 'superadmin') return status(403, { code: 'FORBIDDEN' });
+  });
+
+// Rute baca dashboard: superadmin dan observer. Driver ditolak.
+export const requireDashboard = new Elysia({ name: 'requireDashboard' })
+  .use(authPlugin)
+  .onBeforeHandle({ as: 'scoped' }, ({ user, status }) => {
+    if (!user) return status(401, { code: 'UNAUTHORIZED' });
+    if (user.role !== 'superadmin' && user.role !== 'observer') {
+      return status(403, { code: 'FORBIDDEN' });
+    }
   });

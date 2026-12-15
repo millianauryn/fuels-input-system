@@ -20,7 +20,7 @@ export type RefuelInput = z.infer<typeof RefuelInputSchema>;
 export const PhotoSlotSchema = z.enum(['start', 'end', 'receipt']);
 export type PhotoSlot = z.infer<typeof PhotoSlotSchema>;
 
-export type Role = 'superadmin' | 'driver';
+export type Role = 'superadmin' | 'driver' | 'observer';
 
 export const VehicleProfileSchema = z.object({
   plateNumber: z.string(),
