@@ -626,6 +626,7 @@ export default function ProfilScreen() {
         onRequestClose={() => setMenuVisible(false)}
       >
         <Pressable className="flex-1 justify-end bg-black/40" onPress={() => setMenuVisible(false)}>
+          <KeyboardSafeArea className="flex-1 justify-end">
           <Pressable className="flex flex-col gap-gutter-sm rounded-t-xl bg-light-surface-container-lowest p-gutter-lg">
             <Text className="text-center font-title text-title-md text-navy-header">
               Menu Akun
@@ -663,6 +664,7 @@ export default function ProfilScreen() {
               <Text className="font-label text-label-lg text-light-on-surface-variant">Batal</Text>
             </Pressable>
           </Pressable>
+          </KeyboardSafeArea>
         </Pressable>
       </Modal>
 
@@ -677,6 +679,7 @@ export default function ProfilScreen() {
           className="flex-1 justify-end bg-black/40"
           onPress={() => setPasswordModalVisible(false)}
         >
+          <KeyboardSafeArea className="flex-1 justify-end">
           <Pressable className="flex flex-col gap-gutter-md rounded-t-xl bg-light-surface-container-lowest p-gutter-lg">
             <View className="flex flex-row items-center justify-between">
               <Text className="font-title text-title-md text-navy-header">Ubah Kata Sandi</Text>
@@ -743,6 +746,7 @@ export default function ProfilScreen() {
               </Text>
             </Pressable>
           </Pressable>
+          </KeyboardSafeArea>
         </Pressable>
       </Modal>
 
