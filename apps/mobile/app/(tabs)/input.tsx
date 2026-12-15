@@ -29,7 +29,7 @@ import {
   validateRefuelForm,
 } from '../../src/form/refuelForm';
 import { useAuthStore } from '../../src/store/auth';
-import { saveRefuel, getExpectedKmStart, syncNow } from '../../src/sync/engine';
+import { saveRefuel, getExpectedKmStart, getPreviousEndPhotoUri, syncNow } from '../../src/sync/engine';
 
 const PHOTO_ERROR_KEYS: Record<PhotoSlot, string> = {
   start: 'photoStart',
@@ -77,6 +77,9 @@ export default function InputScreen() {
       void getExpectedKmStart().then((km) => {
         if (active) setKmStart(String(km));
       });
+      // Foto KM awal = foto KM akhir pengisian sebelumnya; tetap bisa diganti.
+      const previousEndPhoto = getPreviousEndPhotoUri();
+      if (previousEndPhoto) setPhotos({ start: previousEndPhoto });
       return () => {
         active = false;
       };

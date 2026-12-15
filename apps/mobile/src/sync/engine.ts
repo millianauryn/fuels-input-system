@@ -125,6 +125,25 @@ export async function getExpectedKmStart(): Promise<number> {
 }
 
 /**
+ * Foto KM akhir pengisian sebelumnya (file lokal, slot end) untuk mengisi foto
+ * KM awal. Rantai sama dengan KM awal: record `failed` dikecualikan. Tidak ada
+ * data → null, foto KM awal diambil manual.
+ */
+export function getPreviousEndPhotoUri(): string | null {
+  initDb();
+  const { vehicle, user } = useAuthStore.getState();
+  if (!vehicle || !user) return null;
+  const row = getDb().getFirstSync<{ localUri: string }>(
+    `SELECT p.local_uri AS localUri
+     FROM outbox_photos p JOIN refuels r ON r.id = p.refuel_id
+     WHERE r.vehicle_id = ? AND r.driver_id = ? AND r.sync_status <> 'failed' AND p.slot = 'end'
+     ORDER BY r.refuel_at DESC, r.created_at DESC LIMIT 1`,
+    [vehicle.id, user.id],
+  );
+  return row?.localUri ?? null;
+}
+
+/**
  * Kembalikan record `failed` milik kendaraan+driver aktif ke `pending` supaya
  * bisa dicoba ulang setelah penyebabnya diperbaiki. Tidak memicu sync sendiri.
  */
