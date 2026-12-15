@@ -15,9 +15,11 @@ const run = (cmd, args) => {
   }
 };
 
-// Engine Kiri = backend Docker; container catat-mariadb berisi database.
+// Engine Kiri = backend Docker; container catat-mariadb berisi database,
+// catat-seaweed berisi object storage foto.
 run('kiri', ['engine', 'start']);
 run('kiri', ['start', 'catat-mariadb']);
+run('kiri', ['start', 'catat-seaweed']);
 
 function portOpen(port) {
   return new Promise((res) => {
@@ -41,6 +43,8 @@ async function waitForPort(port, timeoutMs = 60000) {
 
 const dbReady = await waitForPort(3306);
 console.log(`[autostart] MariaDB 3306 ${dbReady ? 'siap' : 'tidak merespons, lanjut saja'}`);
+const s3Ready = await waitForPort(8333);
+console.log(`[autostart] SeaweedFS 8333 ${s3Ready ? 'siap' : 'tidak merespons, lanjut saja'}`);
 
 const child = spawn(process.execPath, [resolve(repoRoot, 'scripts/dev-all.mjs')], {
   stdio: 'inherit',

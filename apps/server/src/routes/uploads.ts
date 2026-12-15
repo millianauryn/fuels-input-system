@@ -9,6 +9,7 @@ import { db } from '../db';
 import { refuels } from '../db/schema';
 import { authPlugin } from '../plugins/auth';
 import { logError } from '../log';
+import { isSafeRelPath, readUploadObject } from '../upload';
 
 // File routes live one level deeper than src/upload.ts: routes/ → src/ → server/ → apps/ → repo root.
 export const UPLOADS_ROOT = resolve(import.meta.dir, '../../../../uploads');
@@ -91,9 +92,8 @@ export const uploadRoutes = new Elysia()
   .use(authPlugin)
   .get('/uploads/*', async ({ user, params }) => {
     const relPath = params['*'];
-    // Cek path (traversal/symlink/keberadaan) dulu, sebelum menyentuh DB.
-    const target = await resolveInside(UPLOADS_ROOT, relPath);
-    if (!target) return notFound();
+    // Bentuk path diverifikasi dulu (traversal/NUL/absolut), sebelum DB atau S3.
+    if (!isSafeRelPath(relPath)) return notFound();
 
     // Least privilege untuk driver: hanya `refuels/<id>/<slot>` miliknya sendiri.
     // Superadmin tetap bebas (dashboard web butuh semua file).
@@ -115,6 +115,16 @@ export const uploadRoutes = new Elysia()
       }
     }
 
+    // SeaweedFS dulu bila dikonfigurasi; file lama di disk tetap dilayani.
+    const fromBucket = await readUploadObject(relPath);
+    if (fromBucket) {
+      return new Response(fromBucket, {
+        headers: { 'content-type': contentTypeFor(relPath) },
+      });
+    }
+
+    const target = await resolveInside(UPLOADS_ROOT, relPath);
+    if (!target) return notFound();
     return serveFile(target);
   });
 

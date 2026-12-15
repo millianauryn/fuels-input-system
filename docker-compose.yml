@@ -16,6 +16,22 @@ services:
       timeout: 5s
       retries: 20
 
+  # Object storage foto (S3 API di 8333). Data di volume seaweedfs_data.
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    restart: unless-stopped
+    command: server -s3 -dir=/data
+    volumes:
+      - seaweedfs_data:/data
+
+  # Bucket dibuat sekali; SeaweedFS tidak membuat bucket otomatis saat PUT objek.
+  seaweedfs-init:
+    image: curlimages/curl:latest
+    depends_on:
+      - seaweedfs
+    restart: "no"
+    command: ["-sS", "--retry", "10", "--retry-connrefused", "-X", "PUT", "http://seaweedfs:8333/${S3_BUCKET:-catat-bbm}"]
+
   server:
     build:
       context: .
@@ -24,12 +40,18 @@ services:
     depends_on:
       mariadb:
         condition: service_healthy
+      seaweedfs-init:
+        condition: service_completed_successfully
     environment:
       DATABASE_URL: mysql://root:${MARIADB_ROOT_PASSWORD:-root}@mariadb:3306/catatbbm
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib diisi di .env}
       SUPERADMIN_USERNAME: ${SUPERADMIN_USERNAME:?SUPERADMIN_USERNAME wajib diisi di .env}
       SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:?SUPERADMIN_PASSWORD wajib diisi di .env}
       WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:5173}
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://seaweedfs:8333}
+      S3_BUCKET: ${S3_BUCKET:-catat-bbm}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-catat}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-catat-secret}
     ports:
       - "3000:3000"
     volumes:
@@ -45,3 +67,4 @@ services:
 
 volumes:
   mariadb_data:
+  seaweedfs_data:

@@ -15,6 +15,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { db } from '../src/db';
 import { refuels, users, vehicles } from '../src/db/schema';
 import { app } from '../src/index';
+import { readUploadObject } from '../src/upload';
 
 const SUPERADMIN_USERNAME = process.env.SUPERADMIN_USERNAME ?? '';
 const SUPERADMIN_PASSWORD = process.env.SUPERADMIN_PASSWORD ?? '';
@@ -331,7 +332,11 @@ describe('POST /refuels/:id/photos/:slot', () => {
   test('(g) unggah slot receipt → 200, file di disk, kolom terisi', async () => {
     const res = await upload(REFUEL_1, 'receipt', tokenA, jpeg());
     expect(res.status).toBe(200);
-    expect(existsSync(resolve(UPLOADS, 'refuels', REFUEL_1, 'receipt.jpg'))).toBe(true);
+    // File bisa tersimpan di disk atau di object storage (SeaweedFS) tergantung env.
+    expect(
+      existsSync(resolve(UPLOADS, 'refuels', REFUEL_1, 'receipt.jpg')) ||
+        (await readUploadObject(`refuels/${REFUEL_1}/receipt.jpg`)) !== null,
+    ).toBe(true);
     const [row] = await rowsById(REFUEL_1);
     expect(row.photoReceipt).toBe(`refuels/${REFUEL_1}/receipt.jpg`);
   });

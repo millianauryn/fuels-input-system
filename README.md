@@ -259,7 +259,10 @@ curl http://localhost:3000/config
 ```
 
 Uploads di-bind ke `./uploads` supaya APK/OTA bisa disalin langsung dari host.
-Data MariaDB disimpan di volume `mariadb_data`.
+Foto pengisian disimpan di SeaweedFS (service `seaweedfs`, bucket dibuat oleh
+`seaweedfs-init`) dan dilayani lewat `/uploads/*` yang sama. File lama di
+`./uploads` tetap terbaca. Data MariaDB disimpan di volume `mariadb_data`,
+object storage di `seaweedfs_data`.
 
 TLS: taruh reverse proxy di depan port 3000, misalnya Caddy:
 
@@ -273,7 +276,8 @@ Perbarui deployment: `git pull && docker compose up -d --build`.
 
 ### Backup + restore + scheduling
 
-Backup wajib dua lapis: **dump MariaDB + salin folder `uploads/`**, ditambah
+Backup wajib tiga lapis: **dump MariaDB + salin folder `uploads/` + volume
+`seaweedfs_data`**, ditambah
 `apps/mobile` tidak di server. `.env`, `JWT_SECRET`, `SUPERADMIN_*`, dan keystore
 APK disimpan di secret manager; backup `.env`/keystore terenkripsi. Retention
 mis. daily 14 + weekly 8 + monthly 12; simpan minimal satu backup off-site.
@@ -286,10 +290,13 @@ Contoh cron harian (03:00; ganti `MARIADB_ROOT_PASSWORD`, path `BACKUP_DIR`,
 0 3 * * * root cd /path/to/catat-bbm && \
   docker compose exec -T mariadb mariadb-dump -uroot -p"${MARIADB_ROOT_PASSWORD}" catatbbm > "$BACKUP_DIR/catatbbm-$(date +\%F).sql" && \
   tar -czf "$BACKUP_DIR/uploads-$(date +\%F).tar.gz" uploads && \
+  docker run --rm -v catat-bbm_seaweedfs_data:/data -v "$BACKUP_DIR":/backup alpine \
+    tar -czf /backup/seaweedfs-$(date +\%F).tar.gz -C / data && \
   find "$BACKUP_DIR" -type f -mtime +14 -delete
 ```
 
-**Uji restore, bukan hanya backup:** restore dump + `uploads/` ke container/VM
+**Uji restore, bukan hanya backup:** restore dump + `uploads/` + volume
+SeaweedFS ke container/VM
 terpisah; jalankan `docker compose up -d`; `GET /config` + login superadmin;
 buka foto refuel; `bun run verify-db` di repo server bila perlu. Simpan hasil
 uji restore bulanan. Backup DB saja tanpa `uploads/` berarti foto hilang.

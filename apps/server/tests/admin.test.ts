@@ -17,6 +17,7 @@ import { db } from '../src/db';
 import { isDuplicate } from '../src/db/duplicates';
 import { appConfig, auditLogs, profileEditCodes, refuels, users, vehicles } from '../src/db/schema';
 import { app } from '../src/index';
+import { objectStorageEnabled } from '../src/upload';
 
 const SUPERADMIN_USERNAME = process.env.SUPERADMIN_USERNAME ?? '';
 const SUPERADMIN_PASSWORD = process.env.SUPERADMIN_PASSWORD ?? '';
@@ -839,7 +840,11 @@ describe('role dari DB', () => {
 });
 
 describe('unggah foto', () => {
-  test('(z) kegagalan tulis filesystem → 500 UPLOAD_ERROR, bukan error default', async () => {
+  // Dengan object storage (SeaweedFS) target disk tidak dipakai; skenario
+  // kegagalan filesystem tidak bisa disimulasikan dengan cara yang sama.
+  test.skipIf(objectStorageEnabled())(
+    '(z) kegagalan tulis filesystem → 500 UPLOAD_ERROR, bukan error default',
+    async () => {
     // Target path dibuat sebagai direktori: writeFile pasti gagal (EISDIR/EPERM).
     const target = resolve(UPLOADS, 'refuels', FLAG_REFUEL, 'start.jpg');
     await mkdir(target, { recursive: true });
