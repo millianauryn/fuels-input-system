@@ -57,11 +57,11 @@ export default function Layout() {
       <aside className="w-64 shrink-0 h-full overflow-y-auto bg-sidebar-navy text-on-sidebar-navy flex flex-col justify-between">
         <div>
           <div className="flex items-center gap-gutter-sm px-4 py-5 border-b border-sidebar-active">
-            <div className="w-9 h-9 rounded bg-emerald flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-on-emerald text-headline-sm" aria-hidden="true">
-                speed
-              </span>
-            </div>
+            <img
+              src="/branding/pbg-logo-white.png"
+              alt="Logo Pulau Baru Group"
+              className="w-9 h-9 object-contain shrink-0"
+            />
             <div className="min-w-0">
               <p className="font-title text-title-md text-on-sidebar-navy leading-tight truncate">FleetFuel Monitor</p>
               <p className="font-label text-label-sm text-sidebar-muted truncate">Dashboard Web</p>

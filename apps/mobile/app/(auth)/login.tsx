@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   ScrollView,
   Text,
@@ -70,14 +71,12 @@ export default function LoginScreen() {
         >
           <View className="flex-1 gap-gutter-xl">
             <View className="items-center gap-gutter-md rounded-lg bg-navy-header px-gutter-xl py-gutter-xl shadow-sm">
-              <View className="flex-row items-center gap-gutter-sm rounded-full border border-light-outline/30 bg-navy-badge px-gutter-md py-gutter-sm">
-                <View className="h-8 w-8 items-center justify-center rounded-full bg-light-primary">
-                  <Ionicons name="flame" size={18} color="#FFFFFF" />
-                </View>
-                <View className="h-8 w-8 items-center justify-center rounded-full bg-emerald-tint">
-                  <Ionicons name="car" size={18} color="#065F46" />
-                </View>
-              </View>
+              <Image
+                source={require('../../assets/images/pbg-logo-white.png')}
+                style={{ width: 72, height: 72 }}
+                resizeMode="contain"
+                accessibilityLabel="Logo Pulau Baru Group"
+              />
               <View className="items-center gap-1">
                 <Text className="font-headline text-headline-lg text-on-navy-header">Catat BBM</Text>
                 <Text className="font-body text-body-sm text-on-navy-badge">

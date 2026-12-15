@@ -79,11 +79,11 @@ export default function Login() {
         className={`w-full lg:w-5/12 bg-sidebar-navy text-on-sidebar-navy navy-grid-pattern px-6 py-10 sm:px-10 lg:px-12 lg:py-14 flex flex-col justify-between gap-gutter-xl ${isKeyboardOpen ? 'hidden' : ''}`}
       >
         <header className="flex items-center gap-gutter-sm">
-          <div className="w-10 h-10 rounded bg-emerald flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-on-emerald text-headline-md" aria-hidden="true">
-              speed
-            </span>
-          </div>
+          <img
+            src="/branding/pbg-logo-white.png"
+            alt="Logo Pulau Baru Group"
+            className="w-10 h-10 object-contain shrink-0"
+          />
           <span className="font-headline text-headline-sm font-bold text-on-sidebar-navy tracking-tight">
             FleetFuel Monitor
           </span>
