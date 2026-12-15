@@ -17,6 +17,7 @@ import UpdateGate from '../src/components/UpdateGate';
 import { initDb } from '../src/db/client';
 import { startSyncTriggers } from '../src/sync/engine';
 import { useAuthStore } from '../src/store/auth';
+import { useServerConfigStore } from '../src/store/serverConfig';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -34,6 +35,8 @@ export default function RootLayout() {
   const hydrated = useAuthStore((s) => s.hydrated);
   const hydrate = useAuthStore((s) => s.hydrate);
   const refreshMe = useAuthStore((s) => s.refreshMe);
+  const serverHydrated = useServerConfigStore((s) => s.hydrated);
+  const hydrateServer = useServerConfigStore((s) => s.hydrate);
 
   useEffect(() => {
     if (fontsLoaded || fontError) {
@@ -44,6 +47,11 @@ export default function RootLayout() {
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
+
+  // URL server tersimpan harus siap sebelum panggilan API pertama.
+  useEffect(() => {
+    void hydrateServer();
+  }, [hydrateServer]);
 
   // Siapkan database lokal + pemicu sync (koneksi kembali, app aktif).
   useEffect(() => {
@@ -73,6 +81,10 @@ export default function RootLayout() {
   }, [hydrated, token, segments, router]);
 
   if (!fontsLoaded && !fontError) {
+    return null;
+  }
+
+  if (!serverHydrated) {
     return null;
   }
 
