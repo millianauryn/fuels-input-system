@@ -38,6 +38,7 @@ export function createAutoRestart(command, args = [], options = {}) {
   const log = options.log ?? ((message) => console.log(`[dev-auto] ${message}`));
 
   let child = null;
+  let watcher = null;
   let restartTimer = null;
   let restarting = false;
   let intentionalRestart = false;
@@ -131,9 +132,26 @@ export function createAutoRestart(command, args = [], options = {}) {
     shuttingDown = true;
     clearTimeout(restartTimer);
     restartTimer = null;
+    watcher?.close();
+    watcher = null;
     await stopChild();
     intentionalRestart = false;
     restarting = false;
+  }
+
+  // Watcher opsional per child (dev:all): perubahan file memicu restart,
+  // bukan hanya crash.
+  if (options.watchDir) {
+    try {
+      watcher = watch(options.watchDir, { recursive: true }, (_event, filename) => {
+        if (shouldRestart(filename)) scheduleRestart(`update: ${String(filename ?? 'unknown')}`);
+      });
+      watcher.on('error', (err) => {
+        log(`watch error: ${err.message}`);
+      });
+    } catch (err) {
+      log(`watch tidak aktif: ${err.message}`);
+    }
   }
 
   return {

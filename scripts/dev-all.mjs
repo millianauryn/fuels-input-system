@@ -53,6 +53,7 @@ function main() {
     ['--env-file=../../.env', 'src/index.ts'],
     {
       cwd: resolve(repoRoot, 'apps/server'),
+      watchDir: resolve(repoRoot, 'apps/server'),
       restartOnCleanExit: true,
       log: log('server'),
     },
@@ -64,6 +65,7 @@ function main() {
     [findViteBin(), '--host'],
     {
       cwd: resolve(repoRoot, 'apps/web'),
+      watchDir: resolve(repoRoot, 'apps/web'),
       restartOnCleanExit: true,
       log: log('web'),
     },
