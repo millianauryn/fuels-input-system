@@ -29,7 +29,7 @@ import {
   validateRefuelForm,
 } from '../../src/form/refuelForm';
 import { useAuthStore } from '../../src/store/auth';
-import { saveRefuel, syncNow } from '../../src/sync/engine';
+import { saveRefuel, getExpectedKmStart, syncNow } from '../../src/sync/engine';
 
 const PHOTO_ERROR_KEYS: Record<PhotoSlot, string> = {
   start: 'photoStart',
@@ -63,15 +63,23 @@ export default function InputScreen() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
-  // Masuk layar: semua field dikosongkan, termasuk KM awal (manual).
+  // Masuk layar: field dikosongkan, lalu KM awal diisi KM akhir pengisian
+  // sebelumnya (atau 0 untuk akun baru / tanpa data).
   useFocusEffect(
     useCallback(() => {
+      let active = true;
       setKmStart('');
       setKmEnd('');
       setLiters('');
       setCost('');
       setPhotos({});
       setErrors({});
+      void getExpectedKmStart().then((km) => {
+        if (active) setKmStart(String(km));
+      });
+      return () => {
+        active = false;
+      };
     }, []),
   );
 

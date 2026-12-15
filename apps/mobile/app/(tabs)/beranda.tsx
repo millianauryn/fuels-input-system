@@ -3,7 +3,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import SyncBadge from '../../src/components/SyncBadge';
 import {
@@ -49,6 +49,7 @@ export default function BerandaScreen() {
   const vehicle = useAuthStore((s) => s.vehicle);
   const [data, setData] = useState<BerandaData>(EMPTY_DATA);
   const [retrying, setRetrying] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const reload = useCallback(() => {
     setData({ rows: getLocalRefuels(5), pending: getPendingCount(), failed: getFailedCount() });
@@ -80,6 +81,18 @@ export default function BerandaScreen() {
     }
   };
 
+  // Tarik ke bawah: kirim ulang antrean lalu muat ulang riwayat.
+  const onRefresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      await syncNow();
+    } finally {
+      reload();
+      setRefreshing(false);
+    }
+  };
+
   const lastRefuel = data.rows.find((row) => row.syncStatus !== 'failed') ?? null;
   const lastKm = lastRefuel?.kmEnd ?? vehicle?.initialKm ?? 0;
   const recent = data.rows.slice(0, 3);
@@ -107,7 +120,12 @@ export default function BerandaScreen() {
         </View>
       </View>
 
-      <ScrollView className="flex-1">
+      <ScrollView
+        className="flex-1"
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />
+        }
+      >
         <View className="flex flex-col gap-gutter-lg px-page-margin pb-gutter-xl pt-gutter-lg">
           {vehicle ? (
             <View className="flex flex-col gap-gutter-md rounded-lg bg-navy-header p-gutter-lg shadow-sm">

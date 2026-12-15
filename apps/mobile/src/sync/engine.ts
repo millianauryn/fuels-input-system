@@ -106,7 +106,7 @@ export async function saveRefuel(
   void syncNow();
 }
 
-/** KM awal pengisian berikutnya: km_end lokal terakhir, cadangan server, atau initialKm. */
+/** KM awal pengisian berikutnya: km_end lokal terakhir, cadangan server, atau 0 (akun baru). */
 export async function getExpectedKmStart(): Promise<number> {
   initDb();
   const vehicle = useAuthStore.getState().vehicle;
@@ -118,7 +118,7 @@ export async function getExpectedKmStart(): Promise<number> {
      FROM refuels WHERE vehicle_id = ?`,
     [vehicle.id],
   );
-  return resolveExpectedKmStart(rows, vehicle.initialKm, async () => {
+  return resolveExpectedKmStart(rows, 0, async () => {
     const last = await apiFetch<{ kmEnd: number | null }>(`/vehicles/${vehicle.id}/last-refuel`);
     return last.kmEnd;
   });
