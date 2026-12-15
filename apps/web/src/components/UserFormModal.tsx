@@ -200,13 +200,14 @@ export default function UserFormModal({
           </div>
 
           {form.role === 'observer' ? (
-            <div className="flex flex-col gap-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md">
-              <div className="flex items-center justify-between gap-gutter-sm">
-                <span className="font-label text-label-md text-light-on-surface">Akses Cabang</span>
-                <label htmlFor="observer-all-branches" className="flex items-center gap-2 font-label text-label-md text-light-on-surface">
+            <div className="flex flex-col gap-2 rounded border border-light-outline-variant bg-light-surface-container-low p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-label text-label-sm text-light-on-surface">Akses Cabang</span>
+                <label htmlFor="observer-all-branches" className="flex items-center gap-1.5 font-label text-label-sm text-light-on-surface">
                   <input
                     id="observer-all-branches"
                     type="checkbox"
+                    className="h-3.5 w-3.5"
                     checked={form.allBranches}
                     onChange={(e) => setForm((f) => ({ ...f, allBranches: e.target.checked }))}
                   />
@@ -222,24 +223,38 @@ export default function UserFormModal({
                   Belum ada cabang. Isi cabang pada driver dulu.
                 </p>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {branchOptions.map((branch) => (
-                    <label key={branch} className="flex items-center gap-2 font-body text-body-sm text-light-on-surface">
-                      <input
-                        type="checkbox"
-                        checked={form.branches.includes(branch)}
-                        onChange={(e) =>
-                          setForm((f) => ({
-                            ...f,
-                            branches: e.target.checked
-                              ? [...f.branches, branch]
-                              : f.branches.filter((item) => item !== branch),
-                          }))
-                        }
-                      />
-                      <span className="truncate">{branch}</span>
-                    </label>
-                  ))}
+                <div className="flex flex-wrap gap-1.5">
+                  {branchOptions.map((branch) => {
+                    const checked = form.branches.includes(branch);
+                    return (
+                      <label
+                        key={branch}
+                        className={`flex max-w-full cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 font-label text-label-sm ${
+                          checked
+                            ? 'border-emerald bg-emerald-tint text-on-emerald-tint'
+                            : 'border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          className="sr-only"
+                          checked={checked}
+                          onChange={(e) =>
+                            setForm((f) => ({
+                              ...f,
+                              branches: e.target.checked
+                                ? [...f.branches, branch]
+                                : f.branches.filter((item) => item !== branch),
+                            }))
+                          }
+                        />
+                        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                          {checked ? 'check_box' : 'check_box_outline_blank'}
+                        </span>
+                        <span className="truncate">{branch}</span>
+                      </label>
+                    );
+                  })}
                 </div>
               )}
             </div>
