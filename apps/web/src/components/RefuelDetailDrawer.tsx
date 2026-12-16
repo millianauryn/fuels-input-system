@@ -385,6 +385,13 @@ export default function RefuelDetailDrawer({
             >
               {missing === 0 ? 'Foto lengkap' : `${missing} foto belum lengkap`}
             </span>
+            {/* Waktu pengisian (bukan waktu masuk server) di samping status foto. */}
+            <span className="flex items-center gap-1 font-body text-body-sm text-light-on-surface-variant tabular-nums">
+              <span className="material-symbols-outlined text-body-md" aria-hidden="true">
+                schedule
+              </span>
+              {fmtDateTime(record.refuelAt)}
+            </span>
           </div>
 
           {canEdit ? (
@@ -450,18 +457,6 @@ export default function RefuelDetailDrawer({
           ) : null}
 
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
-            <div className="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-sm text-light-on-surface-variant">Waktu Pengisian</span>
-              <p className="font-label text-label-lg text-light-on-surface tabular-nums">
-                {fmtDateTime(record.refuelAt)}
-              </p>
-            </div>
-            <div className="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-sm text-light-on-surface-variant">Waktu Input</span>
-              <p className="font-label text-label-lg text-light-on-surface tabular-nums">
-                {fmtDateTime(record.createdAt)}
-              </p>
-            </div>
             <div className="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-xs">
               <span className="font-label text-label-sm text-light-on-surface-variant">KM Awal</span>
               <p className="font-label text-label-lg text-light-on-surface tabular-nums">{fmtKm(record.kmStart)} km</p>
