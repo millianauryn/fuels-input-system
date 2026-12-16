@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { ApiError, apiFetch, clearSession, TOKEN_KEY } from '../api';
 import { fmtDateTime, fmtKm, fmtKmPerLiter, fmtLiter, fmtRp } from '../format';
+import LocationMap from './LocationMap';
 import {
   photosMissingCount,
   refuelDistance,
@@ -516,14 +517,7 @@ export default function RefuelDetailDrawer({
                     Buka di Google Maps
                   </a>
                 </div>
-                <div className="rounded border border-light-outline-variant overflow-hidden bg-light-surface-container-low">
-                  <iframe
-                    title="Peta lokasi pengisian"
-                    loading="lazy"
-                    className="w-full h-56 border-0"
-                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${lngNum - 0.004}%2C${latNum - 0.003}%2C${lngNum + 0.004}%2C${latNum + 0.003}&layer=mapnik&marker=${latNum}%2C${lngNum}`}
-                  />
-                </div>
+                <LocationMap latitude={latNum} longitude={lngNum} />
               </>
             ) : (
               <div className="rounded border border-light-outline-variant bg-light-surface-container-low p-3.5 flex items-start gap-gutter-sm">
