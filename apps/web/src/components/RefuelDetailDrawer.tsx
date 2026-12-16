@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { ApiError, apiFetch, clearSession, TOKEN_KEY } from '../api';
 import { fmtDateTime, fmtKm, fmtKmPerLiter, fmtLiter, fmtRp } from '../format';
 import {
@@ -42,6 +48,17 @@ async function fetchPhoto(path: string): Promise<Blob> {
 
 type PhotoState = { state: 'loading' } | { state: 'error' } | { state: 'loaded'; url: string };
 
+// Lebar drawer bisa diatur dengan menarik sisi kiri (disimpan di localStorage).
+const DRAWER_MIN_WIDTH = 360;
+const DRAWER_DEFAULT_WIDTH = 448;
+const DRAWER_MAX_WIDTH = 1000;
+const DRAWER_WIDTH_KEY = 'catat-bbm-detail-drawer-width';
+
+const drawerMaxWidth = () => Math.min(DRAWER_MAX_WIDTH, window.innerWidth - 80);
+
+const clampDrawerWidth = (value: number) =>
+  Math.min(drawerMaxWidth(), Math.max(DRAWER_MIN_WIDTH, value));
+
 // ISO → nilai input datetime-local (waktu lokal browser).
 function toLocalInput(iso: string): string {
   const d = new Date(iso);
@@ -83,6 +100,43 @@ export default function RefuelDetailDrawer({
   const [archiving, setArchiving] = useState(false);
   const [archiveError, setArchiveError] = useState<string | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
+  // Lebar panel: tarik sisi kiri atau panah kiri/kanan saat handle fokus.
+  const [drawerWidth, setDrawerWidth] = useState(() => {
+    const saved = Number(localStorage.getItem(DRAWER_WIDTH_KEY));
+    return Number.isFinite(saved) && saved > 0 ? clampDrawerWidth(saved) : DRAWER_DEFAULT_WIDTH;
+  });
+  const dragRef = useRef<{ startX: number; startWidth: number } | null>(null);
+
+  useEffect(() => {
+    localStorage.setItem(DRAWER_WIDTH_KEY, String(drawerWidth));
+  }, [drawerWidth]);
+
+  const onResizeStart = (e: ReactPointerEvent<HTMLDivElement>) => {
+    dragRef.current = { startX: e.clientX, startWidth: drawerWidth };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onResizeMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current) return;
+    setDrawerWidth(
+      clampDrawerWidth(dragRef.current.startWidth + (dragRef.current.startX - e.clientX)),
+    );
+  };
+  const onResizeEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current) return;
+    dragRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  };
+  const onResizeKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setDrawerWidth((w) => clampDrawerWidth(w + 32));
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setDrawerWidth((w) => clampDrawerWidth(w - 32));
+    }
+  };
   // Lightbox: klik foto / kartunya untuk melihat ukuran penuh.
   const [zoom, setZoom] = useState<{ url: string; label: string } | null>(null);
   // Zoom di lightbox: scroll naik memperbesar, scroll turun memperkecil.
@@ -207,8 +261,24 @@ export default function RefuelDetailDrawer({
         aria-modal="true"
         aria-labelledby="refuel-detail-title"
         onClick={(e) => e.stopPropagation()}
-        className="h-full w-full max-w-md bg-light-surface-container-lowest border-l border-light-outline-variant shadow-xl flex flex-col"
+        style={{ width: drawerWidth, maxWidth: '100vw' }}
+        className="relative h-full bg-light-surface-container-lowest border-l border-light-outline-variant shadow-xl flex flex-col"
       >
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Ubah lebar panel detail"
+          aria-valuemin={DRAWER_MIN_WIDTH}
+          aria-valuemax={Math.round(drawerMaxWidth())}
+          aria-valuenow={Math.round(drawerWidth)}
+          tabIndex={0}
+          onPointerDown={onResizeStart}
+          onPointerMove={onResizeMove}
+          onPointerUp={onResizeEnd}
+          onPointerCancel={onResizeEnd}
+          onKeyDown={onResizeKey}
+          className="absolute inset-y-0 left-0 z-10 w-1.5 cursor-col-resize touch-none bg-transparent transition-colors hover:bg-emerald/40 focus-visible:bg-emerald/40 focus-visible:outline-none"
+        />
         <header className="flex items-start justify-between gap-gutter-md px-6 py-4 border-b border-light-outline-variant">
           <div className="min-w-0">
             <h2 id="refuel-detail-title" className="font-headline text-headline-sm text-light-on-surface">
