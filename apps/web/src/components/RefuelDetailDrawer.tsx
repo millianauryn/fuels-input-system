@@ -546,7 +546,12 @@ export default function RefuelDetailDrawer({
             )}
           </section>
 
-          <div className="grid grid-cols-1 gap-gutter-md">
+          {/* Foto sejajar otomatis: 1 kolom saat sempit, 2-3 kolom saat drawer
+              dilebarkan, supaya semua foto terlihat tanpa scroll. */}
+          <div
+            className="grid gap-gutter-md"
+            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}
+          >
             {SLOTS.map((slot) => {
               const path = record[slot.key];
               const photo = photos[slot.key];
