@@ -1,11 +1,15 @@
-// Auto-start lengkap: Kiri engine + MariaDB, tunggu port 3306, lalu dev:all
-// (API + web dengan auto-restart). Dipakai entri Startup Windows.
+// Auto-start lengkap: Kiri engine + MariaDB + SeaweedFS, tunggu port, tunnel
+// publik (cloudflared), lalu dev:all (API + web) yang dijaga tetap hidup.
+// Dipakai entri Startup Windows; satu instance saja lewat lock dev:all.
 import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const logsDir = resolve(repoRoot, '.logs');
+mkdirSync(logsDir, { recursive: true });
 
 const run = (cmd, args) => {
   try {
@@ -15,8 +19,26 @@ const run = (cmd, args) => {
   }
 };
 
-// Engine Kiri = backend Docker; container catat-mariadb berisi database,
-// catat-seaweed berisi object storage foto.
+// Sudah ada supervisor lain (Startup + manual)? Jangan mulai apa pun.
+const lockPath = resolve(repoRoot, '.dev-all.lock');
+if (existsSync(lockPath)) {
+  const pid = Number(readFileSync(lockPath, 'utf8').trim());
+  let alive = false;
+  if (Number.isInteger(pid) && pid > 0) {
+    try {
+      process.kill(pid, 0);
+      alive = true;
+    } catch {
+      alive = false;
+    }
+  }
+  if (alive) {
+    console.log(`[autostart] sudah berjalan (pid ${pid}), keluar.`);
+    process.exit(0);
+  }
+}
+
+// Engine Kiri = backend Docker; catat-mariadb database, catat-seaweed storage.
 run('kiri', ['engine', 'start']);
 run('kiri', ['start', 'catat-mariadb']);
 run('kiri', ['start', 'catat-seaweed']);
@@ -46,11 +68,73 @@ console.log(`[autostart] MariaDB 3306 ${dbReady ? 'siap' : 'tidak merespons, lan
 const s3Ready = await waitForPort(8333);
 console.log(`[autostart] SeaweedFS 8333 ${s3Ready ? 'siap' : 'tidak merespons, lanjut saja'}`);
 
-const child = spawn(process.execPath, [resolve(repoRoot, 'scripts/dev-all.mjs')], {
-  stdio: 'inherit',
-  cwd: repoRoot,
-});
-child.on('exit', (code) => process.exit(code ?? 0));
+let shuttingDown = false;
+
+// Tunnel publik supaya HP driver bisa konek dari luar jaringan tanpa USB.
+// URL quick tunnel berubah tiap start; ditulis ke .logs/tunnel-url.txt.
+let tunnel = null;
+const cloudflared =
+  process.env.CLOUDFLARED_BIN ?? 'C:\\software\\cloudflared\\cloudflared.exe';
+
+function startTunnel() {
+  if (shuttingDown) return;
+  if (!existsSync(cloudflared)) {
+    console.log('[autostart] cloudflared tidak ditemukan, tunnel dilewati');
+    return;
+  }
+  tunnel = spawn(cloudflared, ['tunnel', '--url', 'http://localhost:3003', '--no-autoupdate'], {
+    cwd: repoRoot,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let buffer = '';
+  const onData = (chunk) => {
+    buffer = (buffer + chunk.toString()).slice(-4000);
+    const match = buffer.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
+    if (match) {
+      buffer = '';
+      writeFileSync(resolve(logsDir, 'tunnel-url.txt'), `${match[0]}\n`);
+      console.log(`[autostart] tunnel ${match[0]}`);
+    }
+  };
+  tunnel.stdout.on('data', onData);
+  tunnel.stderr.on('data', onData);
+  tunnel.on('exit', (code) => {
+    tunnel = null;
+    if (shuttingDown) return;
+    console.log(`[autostart] tunnel berhenti (${code}), ulang 5 detik`);
+    setTimeout(startTunnel, 5000);
+  });
+}
+startTunnel();
+
+// Supervisor luar: kalau dev:all mati karena crash, jalankan lagi.
+let devChild = null;
+
+function startDev() {
+  if (shuttingDown) return;
+  devChild = spawn(process.execPath, [resolve(repoRoot, 'scripts/dev-all.mjs')], {
+    stdio: 'inherit',
+    cwd: repoRoot,
+  });
+  devChild.on('exit', (code) => {
+    devChild = null;
+    if (shuttingDown) return;
+    if (code === 0) {
+      console.log('[autostart] dev:all berhenti normal, keluar');
+      process.exit(0);
+    }
+    console.log(`[autostart] dev:all crash (${code}), ulang 3 detik`);
+    setTimeout(startDev, 3000);
+  });
+}
+startDev();
+
+function shutdown(signal) {
+  shuttingDown = true;
+  devChild?.kill(signal);
+  tunnel?.kill();
+  process.exit(0);
+}
 for (const signal of ['SIGINT', 'SIGTERM']) {
-  process.on(signal, () => child.kill(signal));
+  process.on(signal, () => shutdown(signal));
 }
