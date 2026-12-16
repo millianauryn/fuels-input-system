@@ -463,10 +463,6 @@ export default function RefuelDetailDrawer({
               </p>
             </div>
             <div className="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-sm text-light-on-surface-variant">Driver</span>
-              <p className="font-label text-label-lg text-light-on-surface truncate">{driverName ?? '—'}</p>
-            </div>
-            <div className="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-xs">
               <span className="font-label text-label-sm text-light-on-surface-variant">KM Awal</span>
               <p className="font-label text-label-lg text-light-on-surface tabular-nums">{fmtKm(record.kmStart)} km</p>
             </div>
