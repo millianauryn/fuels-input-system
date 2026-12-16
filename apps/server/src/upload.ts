@@ -3,7 +3,7 @@
 // (S3) dikonfigurasi lewat env, file ditulis ke bucket dan dibaca dari sana;
 // file lama di disk tetap disajikan sebagai cadangan.
 import { S3Client } from 'bun';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
 
 const UPLOADS = resolve(import.meta.dir, '../../../uploads');
@@ -49,6 +49,25 @@ export async function saveUpload(file: File, relPath: string): Promise<string> {
   await mkdir(dirname(target), { recursive: true });
   await writeFile(target, new Uint8Array(await file.arrayBuffer()));
   return relPath;
+}
+
+/**
+ * Hapus satu file dari storage aktif. Bila S3 aktif, objek bucket dihapus
+ * dulu (error diteruskan supaya pemanggil tidak mengosongkan path DB),
+ * lalu salinan disk lama ikut dibersihkan bila ada.
+ */
+export async function deleteUpload(relPath: string): Promise<void> {
+  if (!isSafeRelPath(relPath)) {
+    throw new Error(`path upload tidak aman: ${relPath}`);
+  }
+  if (s3) {
+    await s3.file(relPath).delete();
+  }
+  const target = resolve(UPLOADS, relPath);
+  if (!target.startsWith(UPLOADS + sep)) {
+    throw new Error(`path upload di luar uploads/: ${relPath}`);
+  }
+  await rm(target, { force: true });
 }
 
 /** Stream objek dari bucket, atau null bila tidak ada / object storage mati. */

@@ -163,7 +163,7 @@ export default function Login() {
                   id="login-username"
                   name="username"
                   type="text"
-                  placeholder="0812-xxxx-xxxx"
+                  placeholder="DRIVER1"
                   autoComplete="username"
                   enterKeyHint="next"
                   required

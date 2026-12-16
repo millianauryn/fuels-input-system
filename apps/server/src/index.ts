@@ -11,6 +11,7 @@ import { refuelRoutes } from './routes/refuels';
 import { publicApkRoutes, uploadRoutes } from './routes/uploads';
 import { vehicleRoutes } from './routes/vehicles';
 import { logError } from './log';
+import { startPhotoRetentionScheduler } from './photoRetention';
 
 const webOrigins = (process.env.WEB_ORIGINS ?? 'http://localhost:5173')
   .split(',')
@@ -63,5 +64,6 @@ export const app = new Elysia({ serve: { maxRequestBodySize: 10 * 1024 * 1024 } 
 if (import.meta.main) {
   const port = Number(process.env.PORT ?? 3000);
   app.listen(port);
+  startPhotoRetentionScheduler();
   console.log(`server jalan di http://localhost:${port}`);
 }

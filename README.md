@@ -347,6 +347,18 @@ S3_SECRET_ACCESS_KEY=catat-secret
 Server menulis unggahan baru ke bucket dan menyajikan `/uploads/*` dari bucket
 dulu, lalu jatuh ke file disk. SeaweedFS tidak membuat bucket otomatis.
 
+### Retensi foto 2 tahun
+
+Foto server yang waktu pengisiannya lebih dari 2 tahun dihapus otomatis dari
+object storage/disk. Baris transaksi tetap tampil; path fotonya dikosongkan
+dan penghapusan dicatat di audit log. Salinan lokal di HP driver tidak ikut
+dihapus. Pembersihan berjalan harian di dalam proses server, atau manual:
+
+```sh
+cd apps/server
+bun run photos:cleanup
+```
+
 ## Deployment satu VPS (Docker Compose)
 
 Compose menjalankan MariaDB + server Bun, menjalankan migrasi dan seed saat
