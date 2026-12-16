@@ -20,19 +20,36 @@ const run = (cmd, args) => {
 };
 
 // Sudah ada supervisor lain (Startup + manual)? Jangan mulai apa pun.
+// Di Windows pid saja tidak cukup karena pid bisa dipakai ulang proses lain.
+function lockOwnerAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+  } catch {
+    return false;
+  }
+  if (process.platform !== 'win32') return true;
+  try {
+    const cmd = execFileSync(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`,
+      ],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+    ).trim();
+    return cmd.includes('dev-all.mjs');
+  } catch {
+    return false;
+  }
+}
+
 const lockPath = resolve(repoRoot, '.dev-all.lock');
 if (existsSync(lockPath)) {
   const pid = Number(readFileSync(lockPath, 'utf8').trim());
-  let alive = false;
-  if (Number.isInteger(pid) && pid > 0) {
-    try {
-      process.kill(pid, 0);
-      alive = true;
-    } catch {
-      alive = false;
-    }
-  }
-  if (alive) {
+  if (lockOwnerAlive(pid)) {
     console.log(`[autostart] sudah berjalan (pid ${pid}), keluar.`);
     process.exit(0);
   }

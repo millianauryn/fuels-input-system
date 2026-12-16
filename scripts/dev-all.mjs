@@ -1,5 +1,6 @@
 // Jalankan API server + web dashboard sekaligus dengan auto-restart saat
 // crash atau berhenti. Ctrl+C menghentikan keduanya.
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -11,20 +12,38 @@ const repoRoot = resolve(dirname(scriptPath), '..');
 const requireWeb = createRequire(resolve(repoRoot, 'apps/web/package.json'));
 
 // Satu supervisor saja: instance kedua (mis. dari Startup + terminal) keluar
-// diam-diam supaya tidak rebutan port 3003/5173. Lock basi (pid mati) ditimpa.
+// diam-diam supaya tidak rebutan port 3003/5173. Lock basi ditimpa; di Windows
+// pid saja tidak cukup karena pid bisa dipakai ulang proses lain.
 const lockPath = resolve(repoRoot, '.dev-all.lock');
+
+function lockOwnerAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+  } catch {
+    return false;
+  }
+  if (process.platform !== 'win32') return true;
+  try {
+    const cmd = execFileSync(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`,
+      ],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+    ).trim();
+    return cmd.includes('dev-all.mjs');
+  } catch {
+    return false;
+  }
+}
+
 if (existsSync(lockPath)) {
   const pid = Number(readFileSync(lockPath, 'utf8').trim());
-  let alive = false;
-  if (Number.isInteger(pid) && pid > 0) {
-    try {
-      process.kill(pid, 0);
-      alive = true;
-    } catch {
-      alive = false;
-    }
-  }
-  if (alive) {
+  if (lockOwnerAlive(pid)) {
     console.log(`[dev-all] sudah berjalan (pid ${pid}), keluar.`);
     process.exit(0);
   }
