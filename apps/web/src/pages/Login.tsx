@@ -80,7 +80,7 @@ export default function Login() {
       >
         <header className="flex items-center gap-gutter-sm">
           <img
-            src="/branding/pbg-logo-white.png"
+            src="/branding/pbg-logo-white.webp"
             alt="Logo Pulau Baru Group"
             className="w-10 h-10 object-contain shrink-0"
           />

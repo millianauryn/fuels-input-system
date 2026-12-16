@@ -58,7 +58,7 @@ export default function Layout() {
         <div>
           <div className="flex items-center gap-gutter-sm px-4 py-5 border-b border-sidebar-active">
             <img
-              src="/branding/pbg-logo-white.png"
+              src="/branding/pbg-logo-white.webp"
               alt="Logo Pulau Baru Group"
               className="w-9 h-9 object-contain shrink-0"
             />
