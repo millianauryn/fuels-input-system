@@ -2,7 +2,7 @@
 // publik (cloudflared), lalu dev:all (API + web) yang dijaga tetap hidup.
 // Dipakai entri Startup Windows; satu instance saja lewat lock dev:all.
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -87,7 +87,9 @@ function startTunnel() {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let buffer = '';
+  const tunnelLog = resolve(logsDir, 'tunnel.log');
   const onData = (chunk) => {
+    appendFileSync(tunnelLog, chunk);
     buffer = (buffer + chunk.toString()).slice(-4000);
     const match = buffer.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
     if (match) {
