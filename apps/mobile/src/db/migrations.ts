@@ -39,4 +39,9 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE refuels ADD COLUMN latitude REAL;
   ALTER TABLE refuels ADD COLUMN longitude REAL;
   `,
+  // v3: index riwayat per kendaraan+driver; pagination tidak memindai semua baris.
+  `
+  CREATE INDEX IF NOT EXISTS idx_refuels_history
+    ON refuels (vehicle_id, driver_id, refuel_at DESC, created_at DESC);
+  `,
 ];

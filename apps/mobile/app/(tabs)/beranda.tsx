@@ -2,7 +2,7 @@
 // dan riwayat pengisian lokal terbaru. Data dimuat ulang setiap layar fokus.
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import SyncBadge from '../../src/components/SyncBadge';
@@ -69,17 +69,21 @@ export default function BerandaScreen() {
     reload();
   }, [reload]);
 
+  // Sync hanya saat layar difokuskan, bukan setiap ganti halaman riwayat.
+  const reloadRef = useRef(reload);
+  reloadRef.current = reload;
+
   useFocusEffect(
     useCallback(() => {
       let active = true;
       // Antrean dikirim di belakang; badge/riwayat diperbarui setelah selesai.
       void syncNow().finally(() => {
-        if (active) reload();
+        if (active) reloadRef.current();
       });
       return () => {
         active = false;
       };
-    }, [reload]),
+    }, []),
   );
 
   const retry = async () => {
