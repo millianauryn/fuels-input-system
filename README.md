@@ -33,8 +33,8 @@ docs/       # Desain, rencana, dan catatan implementasi
     fisik, bisa diaktifkan kembali).
   - Data Master Kendaraan, Manajemen Driver/User, Log Audit Profil dan
     Transaksi, Pengaturan Update.
-- **Update aplikasi**: gate versi native (`/config`), OTA JS, unduh + install APK
-  dari dalam aplikasi.
+- **Update aplikasi**: gate versi native (`/config`), update JS lewat EAS
+  Update, unduh + install APK dari dalam aplikasi.
 - **Keamanan**: JWT 7 hari, rate limit login dan kode profil, audit log
   before/after, role dicek ulang dari DB setiap request.
 
@@ -238,29 +238,28 @@ Naikkan versi di `apps/mobile/app.json` sebelum build baru:
 - `android.versionCode` — nomor build native, dipakai gate update wajib.
 - `version` — versi aplikasi (semver), dipakai `runtimeVersion` OTA.
 
-## Rilis OTA (update JS tanpa APK baru)
+## Update JS (EAS Update, tanpa APK baru)
 
-`expo-updates` menunjuk ke `{EXPO_PUBLIC_API_URL}/ota`; server menyajikan
-`uploads/ota/manifest.json` (Expo Updates Protocol v0) plus file statis di bawah
-`uploads/ota/` lewat `/ota/assets/*`. Script `apps/mobile/scripts/release-ota.mjs`
-menghasilkan paket lengkap (`launchAsset`, `assets`, `metadata`, `runtimeVersion`)
-dari `expo export`. Sudah diverifikasi server-side; verifikasi di perangkat saat
-release pertama.
+Update bundle memakai **EAS Update**:
 
-Cara rilis (di mesin pengembang, `SERVER_URL` = URL server):
+- Project: `catat-bbm` (`069f30ea-b24f-453c-b011-44bbeef23b6a`)
+- URL: `https://u.expo.dev/069f30ea-b24f-453c-b011-44bbeef23b6a`
+- Channel `production` → branch `production`
+- `runtimeVersion` = `appVersion` (`apps/mobile/app.json` `version`)
+
+Rilis update (butuh `eas-cli` dan login akun Expo pemilik project):
 
 ```sh
 cd apps/mobile
-npx expo export --platform android
-SERVER_URL=https://bbm.example.com node scripts/release-ota.mjs
+eas update --branch production --environment production --message "deskripsi perubahan"
 ```
 
-Paket di `uploads/ota/` pada repo server (atau atur `UPLOADS_DIR`, lalu
-salin `uploads/ota/` ke folder `uploads/ota/` di server).
+APK hanya perlu dibuild ulang sekali dengan konfigurasi ini. Setelah itu update JS diunduh di latar belakang dan dipakai saat aplikasi dibuka ulang (tutup-buka app) — tidak perlu `versionCode` naik dan tidak perlu kabel. Update hanya diterima build dengan `runtimeVersion` sama.
 
-Catatan: OTA hanya masuk ke build dengan `runtimeVersion` sama (`version`
-aplikasi). Bump native `versionCode` + bump `version` hanya untuk rilis native;
-lihat seksi Update Wajib. 
+`version` dinaikkan hanya untuk rilis native; APK baru tetap memakai gate update wajib (lihat seksi berikut).
+
+Server juga masih mendukung OTA self-hosted lama (`/ota`, protocol v0 JSON dan v1 multipart; `apps/mobile/scripts/release-ota.mjs`) sebagai cadangan, tetapi EAS Update adalah jalur utama.
+
 ## Update wajib (gate versi native)
 
 Dipakai saat native berubah (dependency/permission baru). APK lama diblokir
@@ -285,11 +284,10 @@ opsional ketika versi baru ada, `minNativeVersion` untuk update wajib.
 ### Pembaruan lokal / otomatis tanpa kabel + tanpa reinstall dari nol
 
 **Update JS saja (paling mudah):** di `apps/mobile`, jalankan
-`npx expo export --platform android`, lalu
-`SERVER_URL=... node scripts/release-ota.mjs`. Tidak naikkan `versionCode`, tidak
-reinstall APK, tidak perlu kabel. Saat app terbuka atau kembali aktif, `Update
-tersedia` muncul; driver tekan `Muat Ulang`. Update ini hanya berlaku kalau
-`runtimeVersion` (= `version` aplikasi) sama. Lihat **Rilis OTA**.
+`eas update --branch production --environment production --message "..."`.
+Tidak naikkan `versionCode`, tidak reinstall APK, tidak perlu kabel. Update
+dipakai saat app dibuka ulang. Update ini hanya berlaku kalau `runtimeVersion`
+(= `version` aplikasi) sama. Lihat **Update JS (EAS Update)**.
 
 **Update native / APK baru (mis. dependency baru, permission baru, atau versi
 native berubah):**
@@ -442,7 +440,8 @@ uji restore bulanan. Backup DB saja tanpa `uploads/` berarti foto hilang.
 - Rate limiting login + kode edit profil aktif; restart membersihkan counter
   in-memory. Untuk banyak instance server, pindahkan rate limit ke Redis/shared.
 - Release keystore backup permanent; `versionCode` naik per APK; `minNativeVersion`
-  naik hanya setelah `apkUrl` APK baru siap; OTA runtime match.
+  naik hanya setelah `apkUrl` APK baru siap; EAS Update channel `production`
+  terhubung ke branch `production` dan `runtimeVersion` cocok.
 - Backup scheduling + restore test + monitoring logs + `DB_ERROR` sanitized
   (query params tidak di-print); process `restart: unless-stopped`.
 - No real-device verification in docs means no real-device verification on your
@@ -452,8 +451,9 @@ uji restore bulanan. Backup DB saja tanpa `uploads/` berarti foto hilang.
 
 Semua butuh header `Authorization: Bearer <token>` kecuali yang publik.
 
-- **Publik**: `POST /auth/login`, `GET /config`, `GET /ota/manifest`,
-  `GET /ota/assets/*`, `GET /public/apk/:file`.
+- **Publik**: `POST /auth/login`, `GET /config`, `GET /ota` dan
+  `GET /ota/manifest` (legacy self-hosted), `GET /ota/assets/*`,
+  `GET /public/apk/:file`.
 - **Driver**: `GET /me`, `POST /me/password`, `POST /refuels`,
   `POST /refuels/:id/photos/:slot`, `GET /refuels`,
   `GET /vehicles/:id/last-refuel`, `PATCH /vehicles/:id`,
