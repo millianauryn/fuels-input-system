@@ -14,7 +14,9 @@ const OTA_ROOT = resolve(UPLOADS_ROOT, 'ota');
 const MANIFEST = resolve(OTA_ROOT, 'manifest.json');
 
 // 204 = "tidak ada update"; klien expo-updates memakainya apa adanya.
-const noContent = () => new Response(null, { status: 204 });
+// no-store: 204 lama tidak boleh ter-cache saat manifest belum ada.
+const noContent = () =>
+  new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
 
 // Protocol v1: multipart/mixed berisi part manifest lalu extensions.
 // Code signing tidak dipakai (app tidak dikonfigurasi dengan public key).
@@ -35,7 +37,7 @@ function multipartResponse(text: string): Response {
       'content-type': `multipart/mixed; boundary=${boundary}`,
       'expo-protocol-version': '1',
       'expo-sfv-version': '0',
-      'cache-control': 'private, max-age=0',
+      'cache-control': 'no-store',
     },
   });
 }
@@ -67,7 +69,7 @@ async function manifestResponse(headers: Record<string, string | undefined>) {
 
   if (headers['expo-protocol-version'] === '1') return multipartResponse(text);
   return new Response(text, {
-    headers: { 'content-type': 'application/json', 'cache-control': 'private, max-age=0' },
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
   });
 }
 
