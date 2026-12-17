@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createConnection } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAutoRestart } from '../apps/web/scripts/dev-auto-restart.mjs';
@@ -65,6 +66,16 @@ function findViteBin() {
 
 function main() {
   const log = (name) => (message) => console.log(`[dev-all:${name}] ${message}`);
+
+  // dev:all tidak menyalakan container database; beri petunjuk jelas daripada
+  // query merah di log server.
+  const probe = createConnection({ port: 3306, host: '127.0.0.1' });
+  probe.once('connect', () => probe.end());
+  probe.once('error', () => {
+    log('server')(
+      'MariaDB 3306 tidak aktif. Jalankan: kiri engine start; kiri start catat-mariadb (atau bun run autostart)',
+    );
+  });
 
   // API: bun --env-file=../../.env src/index.ts dari apps/server.
   const server = createAutoRestart(
