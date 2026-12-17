@@ -37,9 +37,10 @@ export default function SyncBadge({ pending, failed, retrying = false, onRetry }
         </Text>
       </View>
 
-      {hasFailed && onRetry ? (
+      {(hasFailed || pending > 0) && onRetry ? (
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel={hasFailed ? 'Coba Sinkronkan Lagi' : 'Sinkronkan'}
           disabled={retrying}
           onPress={onRetry}
           className={`flex flex-row items-center justify-center gap-1.5 rounded px-gutter-md py-gutter-sm ${
@@ -56,7 +57,7 @@ export default function SyncBadge({ pending, failed, retrying = false, onRetry }
               retrying ? 'text-light-on-surface-variant' : 'text-light-on-primary'
             }`}
           >
-            Coba Sinkronkan Lagi
+            {retrying ? 'Menyinkronkan…' : hasFailed ? 'Coba Sinkronkan Lagi' : 'Sinkronkan'}
           </Text>
         </Pressable>
       ) : null}
