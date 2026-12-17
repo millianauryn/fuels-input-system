@@ -497,6 +497,26 @@ Semua butuh header `Authorization: Bearer <token>` kecuali yang publik.
   `bun run db:migrate` + `bun run seed`, dan jangan pakai DB yang berisi data
   produksi.
 
+## Catatan operasional penting
+
+- **Quick tunnel berubah URL** setiap cloudflared dijalankan ulang dan tidak
+  punya jaminan uptime. URL aktif ada di `.logs/tunnel-url.txt`; untuk jangka
+  panjang pakai named tunnel/domain atau deployment VPS.
+- **HP fisik lewat USB**: build yang memakai `localhost` butuh
+  `adb reverse tcp:3000 tcp:3003`. Tanpa itu semua request gagal
+  `NETWORK_ERROR`, walaupun server lokal sehat.
+- **EAS Update** hanya berlaku untuk build dengan `runtimeVersion` sama; update
+  diunduh di latar belakang dan dipakai saat aplikasi dibuka ulang. Channel
+  `production` harus terhubung ke branch `production`.
+- **Update APK** tetap butuh satu ketukan **Install** dari Android dan keystore
+  yang sama. Nomor gate update adalah `versionCode`, bukan `1.0.0`.
+- **Arsip transaksi** menyembunyikan record dari daftar default dan KPI, tetapi
+  data, foto, dan audit tetap tersimpan dan bisa diaktifkan kembali.
+- **Retensi foto 2 tahun** hanya menghapus foto di server (berdasarkan waktu
+  pengisian). Riwayat dan foto lokal di HP driver tidak dihapus.
+- **Riwayat mobile tidak pernah dihapus**; Beranda menampilkan 5 record per
+  halaman.
+
 ## Uji
 
 ```sh

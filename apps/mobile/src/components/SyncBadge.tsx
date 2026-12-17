@@ -1,5 +1,5 @@
 // Badge antrean sinkron: jumlah pending, jumlah failed (tidak disembunyikan),
-// dan tombol coba lagi setelah penyebab gagal diperbaiki.
+// dan tombol retry manual (Sinkronkan / Coba Sinkronkan Lagi).
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { syncBadgeLabel, type SyncCounts } from '../lib/display';

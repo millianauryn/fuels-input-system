@@ -3,6 +3,8 @@
 import appJson from './app.json';
 
 const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+// Project EAS pemilik update JS. Channel (production) dan branch diatur di
+// layanan EAS; request header-nya ditulis di bawah untuk build lokal.
 const EAS_PROJECT_ID = '069f30ea-b24f-453c-b011-44bbeef23b6a';
 
 export default {
