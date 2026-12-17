@@ -3,7 +3,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import SyncBadge from '../../src/components/SyncBadge';
 import {
@@ -117,7 +117,7 @@ export default function BerandaScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
-      <View className="border-b border-light-outline-variant bg-light-surface-container-lowest px-page-margin py-gutter-md shadow-sm">
+      <View className="border-b border-light-outline-variant bg-light-surface-container-lowest px-page-margin py-gutter-md">
         <View className="flex flex-row items-center justify-between gap-gutter-sm">
           <View className="flex min-w-0 flex-col">
             <Text className="font-headline text-title-md text-navy-header" numberOfLines={1}>
@@ -138,15 +138,19 @@ export default function BerandaScreen() {
         </View>
       </View>
 
-      <ScrollView
-        className="flex-1"
+      <FlatList
+        style={{ flex: 1 }}
+        data={recent}
+        keyExtractor={(row) => row.id}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />
         }
-      >
-        <View className="flex flex-col gap-gutter-lg px-page-margin pb-gutter-xl pt-gutter-lg">
+        contentContainerStyle={{ paddingBottom: 40 }}
+        ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+        ListHeaderComponent={
+          <View className="flex flex-col gap-gutter-lg px-page-margin pb-gutter-md pt-gutter-lg">
           {vehicle ? (
-            <View className="flex flex-col gap-gutter-md rounded-lg bg-navy-header p-gutter-lg shadow-sm">
+            <View className="flex flex-col gap-gutter-md rounded-lg bg-navy-header p-gutter-lg">
               <View className="flex flex-row items-center justify-between gap-gutter-sm">
                 <View className="rounded bg-light-surface-container-lowest px-2.5 py-0.5">
                   <Text className="font-mono text-label-md text-navy-header">
@@ -199,7 +203,7 @@ export default function BerandaScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push('/input')}
-            className="flex flex-row items-center justify-between gap-gutter-md rounded-md bg-light-primary p-gutter-lg shadow-sm active:opacity-90"
+            className="flex flex-row items-center justify-between gap-gutter-md rounded-md bg-light-primary p-gutter-lg active:opacity-90"
           >
             <View className="flex min-w-0 flex-row items-center gap-gutter-md">
               <View className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-light-on-primary/15">
@@ -231,73 +235,79 @@ export default function BerandaScreen() {
               </Text>
             </View>
 
-            {recent.length === 0 ? (
-              <View className="flex flex-col items-center gap-gutter-sm rounded-md border border-dashed border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg">
-                <Ionicons name="document-text-outline" size={24} color="#64748B" />
-                <Text className="text-center font-body text-body-sm text-light-on-surface-variant">
-                  Belum ada pengisian BBM tercatat.
-                </Text>
-              </View>
-            ) : (
-              recent.map((row) => {
-                const distance = jarakTempuh(row.kmStart, row.kmEnd);
-                const efficiency = fmtKmPerLiter(distance, row.liters);
-                const chip = SYNC_CHIP[row.syncStatus];
-                return (
-                  <Pressable
-                    key={row.id}
-                    accessibilityRole="button"
-                    onPress={() => router.push(`/detail/${row.id}`)}
-                    className="flex flex-col gap-gutter-sm rounded-md border border-light-surface-container bg-light-surface-container-lowest p-gutter-md shadow-sm active:border-emerald-brand"
+          </View>
+          </View>
+        }
+        ListEmptyComponent={
+          <View className="px-page-margin">
+            <View className="flex flex-col items-center gap-gutter-sm rounded-md border border-dashed border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg">
+              <Ionicons name="document-text-outline" size={24} color="#64748B" />
+              <Text className="text-center font-body text-body-sm text-light-on-surface-variant">
+                Belum ada pengisian BBM tercatat.
+              </Text>
+            </View>
+          </View>
+        }
+        renderItem={({ item: row }) => {
+          const distance = jarakTempuh(row.kmStart, row.kmEnd);
+          const efficiency = fmtKmPerLiter(distance, row.liters);
+          const chip = SYNC_CHIP[row.syncStatus];
+          return (
+            <View className="px-page-margin">
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push(`/detail/${row.id}`)}
+                className="flex flex-col gap-gutter-sm rounded-md border border-light-surface-container bg-light-surface-container-lowest p-gutter-md active:border-emerald-brand"
+              >
+                <View className="flex flex-row items-center justify-between gap-gutter-sm">
+                  <View className="flex min-w-0 flex-row items-center gap-1.5">
+                    <Ionicons name="calendar-outline" size={16} color="#475569" />
+                    <Text
+                      className="font-title text-title-sm text-navy-header"
+                      numberOfLines={1}
+                    >
+                      {fmtDateTime(new Date(row.refuelAt))}
+                    </Text>
+                  </View>
+                  <View
+                    className={`shrink-0 rounded-full border px-2.5 py-0.5 ${chip.className}`}
                   >
-                    <View className="flex flex-row items-center justify-between gap-gutter-sm">
-                      <View className="flex min-w-0 flex-row items-center gap-1.5">
-                        <Ionicons name="calendar-outline" size={16} color="#475569" />
-                        <Text
-                          className="font-title text-title-sm text-navy-header"
-                          numberOfLines={1}
-                        >
-                          {fmtDateTime(new Date(row.refuelAt))}
-                        </Text>
-                      </View>
-                      <View
-                        className={`shrink-0 rounded-full border px-2.5 py-0.5 ${chip.className}`}
-                      >
-                        <Text className={`font-label text-label-sm ${chip.textClassName}`}>
-                          {chip.label}
-                        </Text>
-                      </View>
-                    </View>
+                    <Text className={`font-label text-label-sm ${chip.textClassName}`}>
+                      {chip.label}
+                    </Text>
+                  </View>
+                </View>
 
-                    <View className="flex flex-row items-center justify-between gap-gutter-sm">
-                      <Text className="font-mono text-body-md text-navy-header">
-                        KM {fmtNumber(row.kmStart)} → {fmtNumber(row.kmEnd)}
+                <View className="flex flex-row items-center justify-between gap-gutter-sm">
+                  <Text className="font-mono text-body-md text-navy-header">
+                    KM {fmtNumber(row.kmStart)} → {fmtNumber(row.kmEnd)}
+                  </Text>
+                  <View className="shrink-0 rounded bg-light-surface-container-low px-2 py-0.5">
+                    <Text className="font-label text-label-sm text-navy-header">
+                      +{fmtNumber(distance)} km
+                    </Text>
+                  </View>
+                </View>
+
+                <View className="flex flex-row items-center justify-between gap-gutter-sm border-t border-light-surface-container-low pt-gutter-xs">
+                  <Text className="font-body text-body-sm text-light-on-surface-variant">
+                    {fmtLiter(row.liters)} • {fmtRp(row.cost)}
+                  </Text>
+                  {efficiency ? (
+                    <View className="shrink-0 rounded-full bg-emerald-tint px-2 py-0.5">
+                      <Text className="font-label text-label-sm text-on-emerald-tint">
+                        {efficiency}
                       </Text>
-                      <View className="shrink-0 rounded bg-light-surface-container-low px-2 py-0.5">
-                        <Text className="font-label text-label-sm text-navy-header">
-                          +{fmtNumber(distance)} km
-                        </Text>
-                      </View>
                     </View>
-
-                    <View className="flex flex-row items-center justify-between gap-gutter-sm border-t border-light-surface-container-low pt-gutter-xs">
-                      <Text className="font-body text-body-sm text-light-on-surface-variant">
-                        {fmtLiter(row.liters)} • {fmtRp(row.cost)}
-                      </Text>
-                      {efficiency ? (
-                        <View className="shrink-0 rounded-full bg-emerald-tint px-2 py-0.5">
-                          <Text className="font-label text-label-sm text-on-emerald-tint">
-                            {efficiency}
-                          </Text>
-                        </View>
-                      ) : null}
-                    </View>
-                  </Pressable>
-                );
-              })
-            )}
-
-            {totalHistory > PAGE_SIZE ? (
+                  ) : null}
+                </View>
+              </Pressable>
+            </View>
+          );
+        }}
+        ListFooterComponent={
+          totalHistory > PAGE_SIZE ? (
+            <View className="mt-gutter-md px-page-margin">
               <View className="flex flex-row items-center justify-between gap-gutter-sm rounded-md border border-light-surface-container bg-light-surface-container-lowest px-gutter-md py-gutter-sm">
                 <Pressable
                   accessibilityRole="button"
@@ -325,10 +335,10 @@ export default function BerandaScreen() {
                   <Ionicons name="chevron-forward" size={20} color="#0F172A" />
                 </Pressable>
               </View>
-            ) : null}
-          </View>
-        </View>
-      </ScrollView>
+            </View>
+          ) : undefined
+        }
+      />
     </SafeAreaView>
   );
 }

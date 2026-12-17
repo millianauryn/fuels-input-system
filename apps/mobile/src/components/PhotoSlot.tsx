@@ -48,7 +48,7 @@ export default function PhotoSlot({ label, hint, value, onPick, disabled }: Phot
   };
 
   return (
-    <View className="flex flex-col gap-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md shadow-sm">
+    <View className="flex flex-col gap-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md">
       <View className="flex flex-row items-center justify-between gap-gutter-sm">
         <Text className="flex-1 font-title text-title-sm text-navy-header">{label}</Text>
         {value ? (

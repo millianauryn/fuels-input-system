@@ -182,7 +182,7 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
     <View className="flex-1">
       {children}
       {nativeUpdateAvailable && !forced && !nativeDismissed && cfg ? (
-        <View className="absolute inset-x-0 bottom-0 border-t border-light-outline-variant bg-light-surface-container-lowest px-page-margin py-gutter-md shadow-lg">
+        <View className="absolute inset-x-0 bottom-0 border-t border-light-outline-variant bg-light-surface-container-lowest px-page-margin py-gutter-md">
           <View className="flex-row items-center gap-gutter-sm">
             <Ionicons name="cloud-download-outline" size={18} color="#047857" />
             <Text className="flex-1 font-label text-label-md text-navy-header">
@@ -220,7 +220,7 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
           </View>
         </View>
       ) : otaAvailable && !otaDismissed && !nativeUpdateAvailable ? (
-        <View className="absolute inset-x-0 bottom-0 border-t border-light-outline-variant bg-light-surface-container-lowest px-page-margin py-gutter-md shadow-lg">
+        <View className="absolute inset-x-0 bottom-0 border-t border-light-outline-variant bg-light-surface-container-lowest px-page-margin py-gutter-md">
           <View className="flex-row items-center gap-gutter-sm">
             <Ionicons name="cloud-download-outline" size={18} color="#047857" />
             <Text className="flex-1 font-label text-label-md text-navy-header">

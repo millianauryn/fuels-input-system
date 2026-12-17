@@ -202,7 +202,7 @@ export default function InputScreen() {
             ) : null}
 
             {/* Data Odometer */}
-            <View className="flex flex-col gap-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg shadow-sm">
+            <View className="flex flex-col gap-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg">
               <View className="flex flex-row items-center justify-between gap-gutter-sm">
                 <View className="flex flex-row items-center gap-gutter-sm">
                   <Ionicons name="speedometer-outline" size={18} color="#0F172A" />
@@ -285,7 +285,7 @@ export default function InputScreen() {
             {fieldError('photoEnd')}
 
             {/* Volume & Biaya BBM */}
-            <View className="flex flex-col gap-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg shadow-sm">
+            <View className="flex flex-col gap-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg">
               <View className="flex flex-row items-center gap-gutter-sm">
                 <Ionicons name="water-outline" size={18} color="#0F172A" />
                 <Text className="font-title text-title-md text-navy-header">Volume & Biaya BBM</Text>

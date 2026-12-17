@@ -72,7 +72,7 @@ export default function LoginScreen() {
           className="px-page-margin py-gutter-lg"
         >
           <View className="flex-1 gap-gutter-xl">
-            <View className="items-center gap-gutter-md rounded-lg bg-navy-header px-gutter-xl py-gutter-xl shadow-sm">
+            <View className="items-center gap-gutter-md rounded-lg bg-navy-header px-gutter-xl py-gutter-xl">
               <Image
                 source={require('../../assets/images/pbg-logo-white.png')}
                 style={{ width: 72, height: 72 }}
@@ -88,7 +88,7 @@ export default function LoginScreen() {
             </View>
 
             <View className="flex-1 justify-center">
-              <View className="gap-gutter-lg rounded-lg border border-light-surface-container bg-light-surface-container-lowest p-gutter-xl shadow-sm">
+              <View className="gap-gutter-lg rounded-lg border border-light-surface-container bg-light-surface-container-lowest p-gutter-xl">
                 <View className="gap-1">
                   <Text className="font-headline text-headline-lg text-navy-header">
                     Masuk Akun Driver
@@ -168,7 +168,7 @@ export default function LoginScreen() {
                   accessibilityLabel="Masuk"
                   disabled={!canSubmit}
                   onPress={onSubmit}
-                  className={`w-full flex-row items-center justify-center gap-2 rounded bg-light-primary px-gutter-lg py-gutter-md shadow-sm active:opacity-90 ${
+                  className={`w-full flex-row items-center justify-center gap-2 rounded bg-light-primary px-gutter-lg py-gutter-md active:opacity-90 ${
                     canSubmit ? '' : 'opacity-50'
                   }`}
                 >

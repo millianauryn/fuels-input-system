@@ -91,7 +91,7 @@ export default function CodeUnlockModal({
           automaticallyAdjustKeyboardInsets
           keyboardShouldPersistTaps="handled"
         >
-          <View className="w-full max-w-sm flex-col gap-gutter-lg rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl shadow-lg">
+          <View className="w-full max-w-sm flex-col gap-gutter-lg rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl">
           <View className="flex-col items-center gap-gutter-sm">
             <View className="flex h-11 w-11 items-center justify-center rounded-full border border-amber-border bg-amber-tint">
               <Ionicons name="shield-checkmark" size={22} color="#92400E" />

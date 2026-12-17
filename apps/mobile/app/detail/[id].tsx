@@ -179,7 +179,7 @@ export default function DetailPengisianScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
-      <View className="bg-navy-header px-page-margin py-gutter-md shadow-sm">
+      <View className="bg-navy-header px-page-margin py-gutter-md">
         <View className="flex flex-row items-center justify-between gap-gutter-sm">
           <View className="flex min-w-0 flex-row items-center gap-gutter-sm">
             <Pressable
@@ -215,7 +215,7 @@ export default function DetailPengisianScreen() {
 
       <ScrollView className="flex-1">
         <View className="flex flex-col gap-gutter-lg px-page-margin pb-gutter-xl pt-gutter-lg">
-          <View className="flex flex-col gap-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg shadow-sm">
+          <View className="flex flex-col gap-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg">
             <View className="flex flex-col gap-1 border-b border-light-outline-variant pb-gutter-md">
               <Text className="font-label text-label-sm text-light-on-surface-variant">
                 Waktu Pengisian
@@ -260,7 +260,7 @@ export default function DetailPengisianScreen() {
             {photos.map(({ slot, source }) => (
               <View
                 key={slot}
-                className="flex flex-row items-center justify-between gap-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md shadow-sm"
+                className="flex flex-row items-center justify-between gap-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md"
               >
                 <View className="flex min-w-0 flex-row items-center gap-gutter-md">
                   {source ? (

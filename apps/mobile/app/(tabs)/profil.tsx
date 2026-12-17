@@ -347,7 +347,7 @@ export default function ProfilScreen() {
             ) : null}
 
             {/* Kartu akun: nama user, cabang, dan area (vertikal). */}
-            <View className="flex flex-col gap-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg shadow-sm">
+            <View className="flex flex-col gap-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg">
               <View className="flex flex-row items-start gap-gutter-md">
                 <View className="h-11 w-11 items-center justify-center rounded-full bg-emerald-tint">
                   <Ionicons name="person" size={22} color="#065F46" />
@@ -389,7 +389,7 @@ export default function ProfilScreen() {
                 </Text>
               </View>
             ) : unlocked && form ? (
-              <View className="flex flex-col gap-gutter-md rounded-md border border-emerald-border bg-light-surface-container-lowest p-gutter-lg shadow-sm">
+              <View className="flex flex-col gap-gutter-md rounded-md border border-emerald-border bg-light-surface-container-lowest p-gutter-lg">
                 <View className="flex flex-row items-center justify-between gap-gutter-sm border-b border-light-outline-variant pb-gutter-md">
                   <Text className="font-title text-title-md text-navy-header">Edit Profil</Text>
                   <View className="flex flex-row items-center gap-1 rounded-full border border-emerald-border bg-emerald-tint px-2.5 py-0.5">
@@ -504,7 +504,7 @@ export default function ProfilScreen() {
               </View>
             ) : (
               <>
-                <View className="flex flex-col gap-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg shadow-sm">
+                <View className="flex flex-col gap-gutter-lg rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg">
                   <View className="flex flex-row items-start justify-between gap-gutter-sm border-b border-light-outline-variant pb-gutter-md">
                     <View className="flex min-w-0 flex-col gap-1.5">
                       <Text className="font-headline text-headline-lg text-navy-header">
@@ -601,7 +601,7 @@ export default function ProfilScreen() {
                 <Pressable
                   accessibilityRole="button"
                   onPress={openEdit}
-                  className="flex w-full flex-row items-center justify-center gap-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-lg py-gutter-md shadow-sm active:bg-light-surface-container-low"
+                  className="flex w-full flex-row items-center justify-center gap-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-lg py-gutter-md active:bg-light-surface-container-low"
                 >
                   <Ionicons name="key-outline" size={18} color="#047857" />
                   <Text className="font-label text-label-lg text-navy-header">Edit Profil</Text>
