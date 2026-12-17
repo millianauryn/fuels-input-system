@@ -276,14 +276,27 @@ describe('OTA', () => {
     expect(mismatch.status).toBe(204);
   });
 
-  test('(e3) protocol version 1 diminta → tetap manifest JSON v0 (limitasi terdokumentasi)', async () => {
+  test('(e3) protocol version 1 → multipart/mixed berisi manifest + extensions', async () => {
+    await mkdir(OTA_DIR, { recursive: true });
+    await writeFile(OTA_MANIFEST, JSON.stringify(MANIFEST));
     const res = await get('/ota/manifest', {
       'expo-runtime-version': MANIFEST.runtimeVersion,
       'expo-protocol-version': '1',
       'expo-platform': 'android',
     });
     expect(res.status).toBe(200);
-    expect(await json(res)).toEqual(MANIFEST);
+    expect(res.headers.get('content-type') ?? '').toContain('multipart/mixed');
+    expect(res.headers.get('expo-protocol-version')).toBe('1');
+    const body = await res.text();
+    expect(body).toContain('name="manifest"');
+    expect(body).toContain('name="extensions"');
+    expect(body).toContain(MANIFEST.id);
+
+    const mismatch = await get('/ota/manifest', {
+      'expo-runtime-version': 'tidak-cocok',
+      'expo-protocol-version': '1',
+    });
+    expect(mismatch.status).toBe(204);
   });
 
   test('(e4) manifest.json bukan JSON valid → 204 (bukan 500), log server ada', async () => {

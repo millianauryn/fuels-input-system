@@ -1,8 +1,9 @@
-// OTA self-hosted, protokol Expo Updates versi 0: satu manifest JSON di
+// OTA self-hosted, protokol Expo Updates: manifest JSON di
 // uploads/ota/manifest.json + aset statis di uploads/ota/.
 // URL launchAsset/assets di manifest sudah final saat rilis (ditulis oleh
 // langkah rilis di Task 14); server tidak menulis ulang apa pun.
-// shortcut: protocol version 1 multipart + signing, upgrade if OTA di-host dengan EAS/produksi.
+// v0 (JSON biasa) tetap dilayani; klien SDK 54 meminta v1 (multipart).
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Elysia } from 'elysia';
@@ -14,6 +15,30 @@ const MANIFEST = resolve(OTA_ROOT, 'manifest.json');
 
 // 204 = "tidak ada update"; klien expo-updates memakainya apa adanya.
 const noContent = () => new Response(null, { status: 204 });
+
+// Protocol v1: multipart/mixed berisi part manifest lalu extensions.
+// Code signing tidak dipakai (app tidak dikonfigurasi dengan public key).
+function multipartResponse(text: string): Response {
+  const boundary = `expo-${randomUUID()}`;
+  const body =
+    `--${boundary}\r\n` +
+    'content-disposition: form-data; name="manifest"\r\n' +
+    'content-type: application/expo+json\r\n\r\n' +
+    `${text}\r\n` +
+    `--${boundary}\r\n` +
+    'content-disposition: form-data; name="extensions"\r\n' +
+    'content-type: application/json\r\n\r\n' +
+    '{}\r\n' +
+    `--${boundary}--\r\n`;
+  return new Response(body, {
+    headers: {
+      'content-type': `multipart/mixed; boundary=${boundary}`,
+      'expo-protocol-version': '1',
+      'expo-sfv-version': '0',
+      'cache-control': 'private, max-age=0',
+    },
+  });
+}
 
 // Satu handler untuk dua path: expo-updates meminta URL yang dikonfigurasi
 // (/ota), dokumentasi server memakai /ota/manifest.
@@ -36,13 +61,14 @@ async function manifestResponse(headers: Record<string, string | undefined>) {
   }
 
   // Satu channel saja: header lain (expo-platform, expo-channel-name,
-  // expo-app-version, expo-app-id, expo-device-id, expo-protocol-version, …)
-  // diterima dan diabaikan. Permintaan protocol v1 tetap dibalas manifest
-  // JSON v0 ini; klien v1 harus jatuh ke jalur v0 (limitasi terdokumentasi).
+  // expo-app-version, expo-app-id, expo-device-id, …) diterima dan diabaikan.
   const requested = headers['expo-runtime-version'];
   if (requested && manifest.runtimeVersion !== requested) return noContent();
 
-  return new Response(text, { headers: { 'content-type': 'application/json' } });
+  if (headers['expo-protocol-version'] === '1') return multipartResponse(text);
+  return new Response(text, {
+    headers: { 'content-type': 'application/json', 'cache-control': 'private, max-age=0' },
+  });
 }
 
 export const otaRoutes = new Elysia()
