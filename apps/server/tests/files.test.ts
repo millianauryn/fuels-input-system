@@ -267,6 +267,11 @@ describe('OTA', () => {
     expect(noHeader.status).toBe(200);
     expect(await json(noHeader)).toEqual(MANIFEST);
 
+    // expo-updates meminta URL yang dikonfigurasi apa adanya (/ota).
+    const baseUrl = await get('/ota');
+    expect(baseUrl.status).toBe(200);
+    expect(await json(baseUrl)).toEqual(MANIFEST);
+
     const mismatch = await get('/ota/manifest', { 'expo-runtime-version': 'tidak-cocok' });
     expect(mismatch.status).toBe(204);
   });
