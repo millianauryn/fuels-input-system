@@ -38,6 +38,15 @@ export function useApi<T>(fetcher: () => Promise<T>, deps: unknown[]): UseApiRes
     };
   }, [...deps, tick]);
 
+  useEffect(() => {
+    // Kembali ke tab = data terbaru dimuat ulang tanpa reload halaman.
+    const onVisible = () => {
+      if (!document.hidden) setTick((t) => t + 1);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
+
   const refetch = useCallback(() => setTick((t) => t + 1), []);
   return { data, error, loading, refetch };
 }
