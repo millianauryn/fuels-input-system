@@ -300,27 +300,25 @@ export default function BerandaScreen() {
                   accessibilityLabel="Halaman sebelumnya"
                   disabled={page === 0}
                   onPress={() => setPage((p) => Math.max(0, p - 1))}
-                  className={`flex flex-row items-center gap-1 rounded px-2 py-1 ${
+                  className={`rounded p-1.5 ${
                     page === 0 ? 'opacity-40' : 'active:bg-light-surface-container-low'
                   }`}
                 >
-                  <Ionicons name="chevron-back" size={16} color="#0F172A" />
-                  <Text className="font-label text-label-md text-navy-header">Sebelumnya</Text>
+                  <Ionicons name="chevron-back" size={20} color="#0F172A" />
                 </Pressable>
                 <Text className="font-body text-body-sm text-light-on-surface-variant">
-                  Halaman {page + 1} dari {totalPages}
+                  Page {page + 1} of {totalPages}
                 </Text>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Halaman berikutnya"
                   disabled={page >= totalPages - 1}
                   onPress={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                  className={`flex flex-row items-center gap-1 rounded px-2 py-1 ${
+                  className={`rounded p-1.5 ${
                     page >= totalPages - 1 ? 'opacity-40' : 'active:bg-light-surface-container-low'
                   }`}
                 >
-                  <Text className="font-label text-label-md text-navy-header">Berikutnya</Text>
-                  <Ionicons name="chevron-forward" size={16} color="#0F172A" />
+                  <Ionicons name="chevron-forward" size={20} color="#0F172A" />
                 </Pressable>
               </View>
             ) : null}
