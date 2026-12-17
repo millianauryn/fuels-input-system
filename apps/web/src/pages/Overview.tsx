@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../api';
 import { useAuth } from '../auth';
@@ -73,6 +73,16 @@ export default function Overview() {
           .toLowerCase()
           .includes(search.trim().toLowerCase())),
   );
+  // Kelompokkan driver per cabang (satu cabang bisa >1 driver).
+  const byBranch = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const key = row.driverBranch || 'Tanpa Cabang';
+    byBranch.set(key, [...(byBranch.get(key) ?? []), row]);
+  }
+  const groupedRows = [...byBranch.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([branch, drivers]) => ({ branch, drivers }));
+
   // KPI mengikuti filter: jumlah dari baris yang tampil.
   const shownSpend = rows.reduce((sum, row) => sum + row.totalSpend, 0);
   const shownLiters = rows.reduce((sum, row) => sum + row.totalLiters, 0);
@@ -184,12 +194,12 @@ export default function Overview() {
               <table className="w-full text-left border-collapse">
                 <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
                   <tr>
-                    {['Driver', 'Cabang', 'Area', 'Kendaraan', 'Jenis', 'Total KM', 'Total Liter', 'Total Pengeluaran', 'Efisiensi', 'Pengisian Terakhir Bulan Ini'].map(
+                    {['Driver', 'Area', 'Kendaraan', 'Jenis', 'Total KM', 'Total Liter', 'Total Pengeluaran', 'Efisiensi', 'Pengisian Terakhir Bulan Ini'].map(
                       (label, i) => (
                         <th
                           key={label}
                           scope="col"
-                          className={`px-4 py-3 text-light-on-surface-variant whitespace-nowrap ${i >= 5 && i <= 8 ? 'text-right' : ''}`}
+                          className={`px-4 py-3 text-light-on-surface-variant whitespace-nowrap ${i >= 4 && i <= 7 ? 'text-right' : ''}`}
                         >
                           <span className="font-label text-label-md uppercase tracking-wider">{label}</span>
                         </th>
@@ -200,70 +210,81 @@ export default function Overview() {
                 <tbody className="divide-y divide-light-outline-variant">
                   {rows.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="px-4 py-6 text-center">
+                      <td colSpan={9} className="px-4 py-6 text-center">
                         <p className="font-body text-body-md text-light-on-surface-variant">
                           Tidak ada driver yang cocok dengan filter.
                         </p>
                       </td>
                     </tr>
                   ) : (
-                    rows.map((row) => (
-                      <tr
-                        key={row.vehicleId}
-                        onClick={() => goRefuels(row.vehicleId)}
-                        className="cursor-pointer hover:bg-light-surface-container-low transition-colors duration-state-change"
-                      >
-                        <td className="px-4 py-3.5 whitespace-nowrap">
-                          <button
-                            type="button"
+                    groupedRows.map((group) => (
+                      <Fragment key={group.branch}>
+                        <tr className="bg-light-surface-container-low">
+                          <td colSpan={9} className="px-4 py-2">
+                            <span className="font-label text-label-md uppercase tracking-wider text-light-on-surface-variant">
+                              {group.branch}
+                            </span>
+                            <span className="ml-2 font-body text-body-sm text-light-on-surface-variant">
+                              · {group.drivers.length} driver
+                            </span>
+                          </td>
+                        </tr>
+                        {group.drivers.map((row) => (
+                          <tr
+                            key={row.vehicleId}
                             onClick={() => goRefuels(row.vehicleId)}
-                            className="font-label text-label-lg text-light-on-surface hover:underline text-left"
+                            className="cursor-pointer hover:bg-light-surface-container-low transition-colors duration-state-change"
                           >
-                            {row.driverName ?? '—'}
-                          </button>
-                          {row.driverUsername ? (
-                            <p className="font-label text-label-sm text-light-on-surface-variant">
-                              @{row.driverUsername}
-                            </p>
-                          ) : null}
-                        </td>
-                        <td className="px-4 py-3.5 whitespace-nowrap">
-                          <span className="font-body text-body-sm text-light-on-surface">{row.driverBranch || '—'}</span>
-                        </td>
-                        <td className="px-4 py-3.5 whitespace-nowrap">
-                          <span className="font-body text-body-sm text-light-on-surface">{row.driverArea || '—'}</span>
-                        </td>
-                        <td className="px-4 py-3.5 whitespace-nowrap">
-                          <p className="font-mono text-mono-sm text-light-on-surface">{row.plateNumber ?? '—'}</p>
-                          <p className="font-label text-label-sm text-light-on-surface-variant">{row.vehicleBrand ?? '—'}</p>
-                        </td>
-                        <td className="px-4 py-3.5 whitespace-nowrap">
-                          <span className="font-body text-body-sm text-light-on-surface">{row.vehicleType ?? '—'}</span>
-                        </td>
-                        <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                          <span className="font-body text-body-sm text-light-on-surface tabular-nums">{fmtKm(row.totalKm)}</span>
-                        </td>
-                        <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                          <span className="font-body text-body-sm text-light-on-surface tabular-nums">
-                            {fmtLiter(row.totalLiters)}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                          <span className="font-label text-label-lg text-light-on-surface tabular-nums">
-                            {fmtRp(row.totalSpend)}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                          <span className="font-body text-body-sm text-light-on-surface tabular-nums">
-                            {fmtKmPerLiter(row.avgEfficiency)}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3.5 whitespace-nowrap">
-                          <span className="font-body text-body-sm text-light-on-surface tabular-nums">
-                            {fmtDateTime(row.lastRefuelAt)}
-                          </span>
-                        </td>
-                      </tr>
+                            <td className="px-4 py-3.5 whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() => goRefuels(row.vehicleId)}
+                                className="font-label text-label-lg text-light-on-surface hover:underline text-left"
+                              >
+                                {row.driverName ?? '—'}
+                              </button>
+                              {row.driverUsername ? (
+                                <p className="font-label text-label-sm text-light-on-surface-variant">
+                                  @{row.driverUsername}
+                                </p>
+                              ) : null}
+                            </td>
+                            <td className="px-4 py-3.5 whitespace-nowrap">
+                              <span className="font-body text-body-sm text-light-on-surface">{row.driverArea || '—'}</span>
+                            </td>
+                            <td className="px-4 py-3.5 whitespace-nowrap">
+                              <p className="font-mono text-mono-sm text-light-on-surface">{row.plateNumber ?? '—'}</p>
+                              <p className="font-label text-label-sm text-light-on-surface-variant">{row.vehicleBrand ?? '—'}</p>
+                            </td>
+                            <td className="px-4 py-3.5 whitespace-nowrap">
+                              <span className="font-body text-body-sm text-light-on-surface">{row.vehicleType ?? '—'}</span>
+                            </td>
+                            <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                              <span className="font-body text-body-sm text-light-on-surface tabular-nums">{fmtKm(row.totalKm)}</span>
+                            </td>
+                            <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                              <span className="font-body text-body-sm text-light-on-surface tabular-nums">
+                                {fmtLiter(row.totalLiters)}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                              <span className="font-label text-label-lg text-light-on-surface tabular-nums">
+                                {fmtRp(row.totalSpend)}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                              <span className="font-body text-body-sm text-light-on-surface tabular-nums">
+                                {fmtKmPerLiter(row.avgEfficiency)}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3.5 whitespace-nowrap">
+                              <span className="font-body text-body-sm text-light-on-surface tabular-nums">
+                                {fmtDateTime(row.lastRefuelAt)}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </Fragment>
                     ))
                   )}
                 </tbody>
