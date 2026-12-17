@@ -517,6 +517,73 @@ Semua butuh header `Authorization: Bearer <token>` kecuali yang publik.
 - **Riwayat mobile tidak pernah dihapus**; Beranda menampilkan 5 record per
   halaman.
 
+## Perintah cepat
+
+**Mobile (`apps/mobile`)**
+
+```powershell
+# Update JS tanpa APK baru (lalu tutup-buka app di HP)
+eas update --branch production --environment production --message "deskripsi"
+
+# Build APK trial/production
+$env:EXPO_PUBLIC_API_URL="https://api.domain-anda"
+$env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"
+cd android
+.\gradlew.bat assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+
+# Pasang ke HP
+adb install -r android\app\build\outputs\apk\release\app-release.apk
+bun run install:android
+
+# Log aplikasi di HP (USB)
+adb logcat -s ReactNativeJS
+adb reverse tcp:3000 tcp:3003
+
+# Typecheck + test
+bunx tsc -p tsconfig.json --noEmit
+bun test
+```
+
+**Server + database (root atau `apps/server`)**
+
+```powershell
+bun run dev:all            # API + web, auto-restart
+bun run autostart          # Kiri + MariaDB + SeaweedFS + tunnel + dev:all
+
+kiri engine start
+kiri start catat-mariadb
+kiri start catat-seaweed
+
+cd apps/server
+bun run db:migrate
+bun run seed
+bun run seed:demo
+bun run verify-db
+bun run photos:cleanup
+bun test --env-file=../../.env
+```
+
+**Web (`apps/web`)**
+
+```powershell
+bun run dev
+bun run build
+bun run preview
+bun test
+```
+
+**Log dan tunnel**
+
+```powershell
+Get-Content .logs\dev-all.log -Tail 50        # server + web supervisor
+Get-Content .logs\tunnel.log -Tail 50         # cloudflared
+Get-Content .logs\tunnel-url.txt              # URL tunnel aktif
+curl.exe https://<url-tunnel>/config          # cek tunnel hidup
+
+adb logcat -s ReactNativeJS                  # HP: [api], [sync], [update]
+docker logs catat-mariadb                    # log database
+```
+
 ## Uji
 
 ```sh
