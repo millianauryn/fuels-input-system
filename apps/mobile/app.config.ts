@@ -9,7 +9,11 @@ export default {
   ...appJson.expo,
   // OTA hanya boleh masuk ke build dengan versi aplikasi yang sama.
   runtimeVersion: { policy: 'appVersion' },
-  updates: { url: `https://u.expo.dev/${EAS_PROJECT_ID}` },
+  updates: {
+    url: `https://u.expo.dev/${EAS_PROJECT_ID}`,
+    // Build lokal tidak diisi channel oleh EAS; samakan dengan branch production.
+    requestHeaders: { 'expo-channel-name': 'production' },
+  },
   extra: {
     ...(appJson.expo.extra ?? {}),
     eas: { projectId: EAS_PROJECT_ID },
