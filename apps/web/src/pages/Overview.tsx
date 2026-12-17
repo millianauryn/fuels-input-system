@@ -25,7 +25,6 @@ type PerDriver = {
   totalSpend: number;
   avgEfficiency: number | null;
   lastRefuelAt: string | null;
-  pendingPhotos: number;
 };
 
 type OverviewBody = {
@@ -185,7 +184,7 @@ export default function Overview() {
               <table className="w-full text-left border-collapse">
                 <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
                   <tr>
-                    {['Driver', 'Cabang', 'Area', 'Kendaraan', 'Jenis', 'Total KM', 'Total Liter', 'Total Pengeluaran', 'Efisiensi', 'Pengisian Terakhir Bulan Ini', 'Foto Pending'].map(
+                    {['Driver', 'Cabang', 'Area', 'Kendaraan', 'Jenis', 'Total KM', 'Total Liter', 'Total Pengeluaran', 'Efisiensi', 'Pengisian Terakhir Bulan Ini'].map(
                       (label, i) => (
                         <th
                           key={label}
@@ -201,7 +200,7 @@ export default function Overview() {
                 <tbody className="divide-y divide-light-outline-variant">
                   {rows.length === 0 ? (
                     <tr>
-                      <td colSpan={11} className="px-4 py-6 text-center">
+                      <td colSpan={10} className="px-4 py-6 text-center">
                         <p className="font-body text-body-md text-light-on-surface-variant">
                           Tidak ada driver yang cocok dengan filter.
                         </p>
@@ -263,15 +262,6 @@ export default function Overview() {
                           <span className="font-body text-body-sm text-light-on-surface tabular-nums">
                             {fmtDateTime(row.lastRefuelAt)}
                           </span>
-                        </td>
-                        <td className="px-4 py-3.5 whitespace-nowrap">
-                          {row.pendingPhotos > 0 ? (
-                            <span className="font-label text-label-md px-2.5 py-1 rounded-full bg-amber-container text-on-amber-container whitespace-nowrap">
-                              {row.pendingPhotos} foto belum lengkap
-                            </span>
-                          ) : (
-                            <span className="font-body text-body-sm text-light-on-surface-variant">—</span>
-                          )}
                         </td>
                       </tr>
                     ))
