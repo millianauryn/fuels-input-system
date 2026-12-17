@@ -10,15 +10,19 @@ const UPLOADS = resolve(import.meta.dir, '../../../uploads');
 
 const S3_ENDPOINT = process.env.S3_ENDPOINT;
 const S3_BUCKET = process.env.S3_BUCKET ?? 'catat-bbm';
-const S3_ACCESS_KEY_ID = process.env.S3_ACCESS_KEY_ID ?? 'catat';
-const S3_SECRET_ACCESS_KEY = process.env.S3_SECRET_ACCESS_KEY ?? 'catat-secret';
+const S3_ACCESS_KEY_ID = process.env.S3_ACCESS_KEY_ID;
+const S3_SECRET_ACCESS_KEY = process.env.S3_SECRET_ACCESS_KEY;
+
+if (S3_ENDPOINT && (!S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY)) {
+  throw new Error('S3_ENDPOINT diisi tetapi S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY kosong.');
+}
 
 const s3 = S3_ENDPOINT
   ? new S3Client({
       endpoint: S3_ENDPOINT,
       bucket: S3_BUCKET,
-      accessKeyId: S3_ACCESS_KEY_ID,
-      secretAccessKey: S3_SECRET_ACCESS_KEY,
+      accessKeyId: S3_ACCESS_KEY_ID!,
+      secretAccessKey: S3_SECRET_ACCESS_KEY!,
     })
   : null;
 

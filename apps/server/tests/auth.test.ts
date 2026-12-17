@@ -274,6 +274,12 @@ describe('POST /me/password', () => {
     expect((await login(DRIVER_PHONE, 'password-baru')).status).toBe(200);
     expect((await login(DRIVER_PHONE, DRIVER_PASSWORD)).status).toBe(401);
 
+    // Token yang terbit sebelum ganti sandi langsung batal.
+    const oldTokenRes = await app.handle(
+      new Request('http://localhost/me', { headers: { authorization: `Bearer ${token}` } }),
+    );
+    expect(oldTokenRes.status).toBe(401);
+
     // Kembalikan agar fixture lain tetap memakai kata sandi semula.
     await db
       .update(users)

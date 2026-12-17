@@ -232,6 +232,7 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
             branch?: string;
             area?: string;
             allBranches?: boolean;
+            tokenVersion?: number;
           } = {};
           if (body.name !== undefined && body.name !== row.name) {
             updates.name = body.name;
@@ -261,6 +262,8 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
           }
           if (passwordHash !== undefined) {
             updates.passwordHash = passwordHash;
+            // Reset password membatalkan semua token lama user itu.
+            updates.tokenVersion = row.tokenVersion + 1;
             changes.password_changed = { before: null, after: true };
           }
 

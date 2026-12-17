@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { hash } from 'bcryptjs';
 import mysql from 'mysql2/promise';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, or } from 'drizzle-orm';
 import { db } from '../src/db';
 import { auditLogs, profileEditCodes, users, vehicles } from '../src/db/schema';
 import { app } from '../src/index';
@@ -40,6 +40,7 @@ const CODE_FOREIGN = code(7);
 const CODE_RACE = code(8);
 const CODE_FORBIDDEN_DRIVER = code(9);
 const CODE_PLATE = code(10);
+const CODE_GLOBAL = code(11);
 const CODE_WRONG = code(99);
 
 type LoginBody = { token: string; user: { id: string; role: string } };
@@ -88,7 +89,7 @@ const codeRow = async (value: string) => {
   const [row] = await db
     .select()
     .from(profileEditCodes)
-    .where(and(eq(profileEditCodes.vehicleId, VEHICLE_A), eq(profileEditCodes.code, value)));
+    .where(eq(profileEditCodes.code, value));
   return row;
 };
 
@@ -169,12 +170,21 @@ beforeAll(async () => {
     { id: randomUUID(), vehicleId: VEHICLE_A, code: CODE_RACE, issuedBy: adminId, expiresAt: in15m() },
     { id: randomUUID(), vehicleId: VEHICLE_A, code: CODE_FORBIDDEN_DRIVER, issuedBy: adminId, expiresAt: in15m() },
     { id: randomUUID(), vehicleId: VEHICLE_A, code: CODE_PLATE, issuedBy: adminId, expiresAt: in15m() },
+    // Kode global: vehicle_id NULL berlaku untuk semua kendaraan.
+    { id: randomUUID(), vehicleId: null, code: CODE_GLOBAL, issuedBy: adminId, expiresAt: in15m() },
   ]);
 });
 
 afterAll(async () => {
   // FK: kode dan audit lebih dulu, lalu kendaraan, terakhir user.
-  await db.delete(profileEditCodes).where(inArray(profileEditCodes.vehicleId, [VEHICLE_A, VEHICLE_B]));
+  await db
+    .delete(profileEditCodes)
+    .where(
+      or(
+        inArray(profileEditCodes.vehicleId, [VEHICLE_A, VEHICLE_B]),
+        eq(profileEditCodes.code, CODE_GLOBAL),
+      ),
+    );
   await db.delete(auditLogs).where(inArray(auditLogs.entityId, [VEHICLE_A, VEHICLE_B]));
   await db.delete(vehicles).where(inArray(vehicles.id, [VEHICLE_A, VEHICLE_B]));
   await db.delete(users).where(inArray(users.id, [DRIVER_A, DRIVER_B]));
@@ -365,5 +375,12 @@ describe('PATCH /vehicles/:id', () => {
     expect(await res.json()).toEqual({ code: 'PLATE_TAKEN' });
     expect((await codeRow(CODE_PLATE)).usedAt).toBeNull();
     expect((await vehicleRow()).plateNumber).toBe(PLATE_A);
+  });
+
+  test('(n) kode global (vehicle_id NULL) diterima PATCH', async () => {
+    const res = await patch(tokenA, { code: CODE_GLOBAL, notes: 'dari kode global' });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as VehicleBody).notes).toBe('dari kode global');
+    expect((await codeRow(CODE_GLOBAL)).usedAt).not.toBeNull();
   });
 });

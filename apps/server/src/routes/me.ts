@@ -1,7 +1,7 @@
 // GET /me — profil user + kendaraan yang ditugaskan (superadmin: null).
 // POST /me/password — ganti kata sandi sendiri (wajib kata sandi lama).
 import { Elysia, t } from 'elysia';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { compare, hash } from 'bcryptjs';
 import { db } from '../db';
 import { users, vehicles } from '../db/schema';
@@ -74,7 +74,7 @@ export const meRoutes = new Elysia()
         }
         await db
           .update(users)
-          .set({ passwordHash: await hash(body.newPassword, 10) })
+          .set({ passwordHash: await hash(body.newPassword, 10), tokenVersion: sql`${users.tokenVersion} + 1` })
           .where(eq(users.id, user.id));
         return { ok: true };
       } catch (err) {

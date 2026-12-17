@@ -134,6 +134,16 @@ export const refuelRoutes = new Elysia()
         set.status = 413;
         return { code: 'FILE_TOO_LARGE' };
       }
+      // Header MIME bisa dipalsukan: pastikan isinya benar-benar JPEG/PNG.
+      const head = new Uint8Array(await body.file.slice(0, 8).arrayBuffer());
+      const isJpeg = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+      const isPng =
+        head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47 &&
+        head[4] === 0x0d && head[5] === 0x0a && head[6] === 0x1a && head[7] === 0x0a;
+      if (!isJpeg && !isPng) {
+        set.status = 422;
+        return { code: 'VALIDATION_ERROR' };
+      }
 
       // Selalu .jpg: slot yang sama ditimpa, jadi unggahan ulang aman.
       const relPath = `refuels/${params.id}/${slot.data}.jpg`;

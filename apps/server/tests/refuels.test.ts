@@ -109,8 +109,12 @@ const upload = (id: string, slot: string, token: string, file: File) => {
   );
 };
 
-const jpeg = (bytes = 4) =>
-  new File([new Uint8Array(bytes).fill(0xff)], 'foto.jpg', { type: 'image/jpeg' });
+const jpeg = (bytes = 4) => {
+  const data = new Uint8Array(Math.max(bytes, 4)).fill(0xff);
+  // Header JPEG valid: verifikasi magic bytes server lolos.
+  data.set([0xff, 0xd8, 0xff, 0xe0]);
+  return new File([data], 'foto.jpg', { type: 'image/jpeg' });
+};
 
 const rowsById = async (id: string) => db.select().from(refuels).where(eq(refuels.id, id));
 
@@ -365,6 +369,16 @@ describe('POST /refuels/:id/photos/:slot', () => {
 
   test('(n) content-type bukan jpeg/png → 422, tidak ditulis', async () => {
     const file = new File([new Uint8Array([1, 2, 3])], 'catatan.txt', { type: 'text/plain' });
+    const res = await upload(REFUEL_1, 'end', tokenA, file);
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ code: 'VALIDATION_ERROR' });
+    expect(existsSync(resolve(UPLOADS, 'refuels', REFUEL_1, 'end.jpg'))).toBe(false);
+  });
+
+  test('(n2) MIME jpeg dipalsukan tapi isi bukan gambar → 422, tidak ditulis', async () => {
+    const file = new File([new TextEncoder().encode('bukan gambar')], 'palsu.jpg', {
+      type: 'image/jpeg',
+    });
     const res = await upload(REFUEL_1, 'end', tokenA, file);
     expect(res.status).toBe(422);
     expect(await res.json()).toEqual({ code: 'VALIDATION_ERROR' });

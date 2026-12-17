@@ -3,7 +3,7 @@
 // PATCH /vehicles/:id — edit profil kendaraan: driver wajib kode sekali-pakai,
 // superadmin langsung; setiap perubahan nyata dicatat ke audit_logs.
 import { Elysia } from 'elysia';
-import { and, desc, eq, ne } from 'drizzle-orm';
+import { and, desc, eq, isNull, ne, or } from 'drizzle-orm';
 import { VehicleProfileSchema } from '@catat/shared';
 import { db, type Vehicle } from '../db';
 import { logAudit } from '../db/audit';
@@ -93,7 +93,11 @@ export const vehicleRoutes = new Elysia()
             .select()
             .from(profileEditCodes)
             .where(
-              and(eq(profileEditCodes.code, code), eq(profileEditCodes.vehicleId, vehicle.id)),
+              and(
+                eq(profileEditCodes.code, code),
+                // Kode global (vehicle_id NULL) berlaku untuk semua kendaraan.
+                or(eq(profileEditCodes.vehicleId, vehicle.id), isNull(profileEditCodes.vehicleId)),
+              ),
             )
             .for('update');
           const now = new Date();

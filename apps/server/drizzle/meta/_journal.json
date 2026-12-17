@@ -57,6 +57,13 @@
       "when": 1797319994933,
       "tag": "0007_public_jackpot",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1797474550369,
+      "tag": "0008_tense_secret_warriors",
+      "breakpoints": true
     }
   ]
 }

@@ -46,7 +46,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
             ? await getObserverScope(row.id)
             : { allBranches: false, branches: [] };
         return {
-          token: await jwt.sign({ id: row.id, role: row.role }),
+          token: await jwt.sign({ id: row.id, role: row.role, tokenVersion: row.tokenVersion }),
           user: {
             id: row.id,
             name: row.name,

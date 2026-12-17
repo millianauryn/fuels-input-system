@@ -361,33 +361,43 @@ bun run photos:cleanup
 
 ## Deployment satu VPS (Docker Compose)
 
-Compose menjalankan MariaDB + server Bun, menjalankan migrasi dan seed saat
-start, lalu menyajikan API di port 3000. Hanya server yang membuka port host,
-jadi tidak bentrok dengan MariaDB dev di 3306.
+Compose menjalankan MariaDB + server Bun + dashboard web (nginx di port 8080),
+menjalankan migrasi dan seed saat start, lalu menyajikan API di port 3000.
+Hanya server/web yang membuka port host, jadi tidak bentrok dengan MariaDB dev
+di 3306.
 
 ```sh
 cp .env.example .env
-# isi JWT_SECRET, SUPERADMIN_USERNAME, SUPERADMIN_PASSWORD
-# opsional: MARIADB_ROOT_PASSWORD (default root)
+# wajib: JWT_SECRET, SUPERADMIN_USERNAME, SUPERADMIN_PASSWORD,
+#        S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY
+# disarankan: MARIADB_USER, MARIADB_PASSWORD, MARIADB_ROOT_PASSWORD,
+#             VITE_API_URL (URL API yang dipanggil browser)
 mkdir -p uploads/apk uploads/ota
 docker compose up -d --build
 docker compose ps
 curl http://localhost:3000/config
 ```
 
-Uploads di-bind ke `./uploads` supaya APK/OTA bisa disalin langsung dari host.
-Foto pengisian disimpan di SeaweedFS (service `seaweedfs`, bucket dibuat oleh
+Aplikasi memakai user database non-root (`MARIADB_USER`), bukan root. Uploads
+di-bind ke `./uploads` supaya APK/OTA bisa disalin langsung dari host. Foto
+pengisian disimpan di SeaweedFS (service `seaweedfs`, bucket dibuat oleh
 `seaweedfs-init`) dan dilayani lewat `/uploads/*` yang sama. File lama di
 `./uploads` tetap terbaca. Data MariaDB disimpan di volume `mariadb_data`,
 object storage di `seaweedfs_data`.
 
-TLS: taruh reverse proxy di depan port 3000, misalnya Caddy:
+TLS: taruh reverse proxy di depan API (3000) dan web (8080), misalnya Caddy:
 
 ```
-bbm.example.com {
-  reverse_proxy localhost:3000
+app.example.com {
+  reverse_proxy localhost:8080   # dashboard web
+}
+api.example.com {
+  reverse_proxy localhost:3000   # API
 }
 ```
+
+`VITE_API_URL` harus diisi dengan URL API publik (mis. `https://api.example.com`)
+saat build web; `WEB_ORIGINS` berisi origin web (mis. `https://app.example.com`).
 
 Perbarui deployment: `git pull && docker compose up -d --build`.
 

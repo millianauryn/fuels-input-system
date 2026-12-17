@@ -34,10 +34,14 @@ export const authPlugin = new Elysia({ name: 'auth' })
       // role diambil dari baris DB, bukan dari payload token: perubahan role
       // (promosi/demosi) langsung berlaku tanpa menunggu token kedaluwarsa.
       const [row] = await db
-        .select({ id: users.id, role: users.role, active: users.active })
+        .select({ id: users.id, role: users.role, active: users.active, tokenVersion: users.tokenVersion })
         .from(users)
         .where(eq(users.id, payload.id));
       if (!row || !row.active) return status(401, { code: 'UNAUTHORIZED' });
+      // Token lama (tanpa versi dianggap 0) batal setelah ganti/reset password.
+      if (Number(payload.tokenVersion ?? 0) !== row.tokenVersion) {
+        return status(401, { code: 'UNAUTHORIZED' });
+      }
       return { user: { id: row.id, role: row.role } };
     } catch (err) {
       logError('auth', err);

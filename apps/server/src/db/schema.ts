@@ -26,6 +26,8 @@ export const users = mysqlTable('users', {
   area: varchar('area', { length: 255 }).notNull().default(''),
   // Observer dengan akses semua cabang; selain itu cabang ada di user_branches.
   allBranches: boolean('all_branches').notNull().default(false),
+  // Dinaikkan saat password berubah: token lama (JWT berisi versi) langsung batal.
+  tokenVersion: int('token_version').notNull().default(0),
   active: boolean('active').notNull().default(true),
   createdAt: datetime('created_at').notNull().$defaultFn(() => new Date()),
   updatedAt: datetime('updated_at')
