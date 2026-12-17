@@ -10,7 +10,11 @@ export type UseApiResult<T> = {
   refetch: () => void;
 };
 
-export function useApi<T>(fetcher: () => Promise<T>, deps: unknown[]): UseApiResult<T> {
+export function useApi<T>(
+  fetcher: () => Promise<T>,
+  deps: unknown[],
+  options: { pollMs?: number } = {},
+): UseApiResult<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [loading, setLoading] = useState(true);
@@ -46,6 +50,16 @@ export function useApi<T>(fetcher: () => Promise<T>, deps: unknown[]): UseApiRes
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, []);
+
+  useEffect(() => {
+    // Polling opsional: data tampil sendiri tanpa reload tab. Berhenti saat
+    // tab tersembunyi supaya tidak membebani server.
+    if (!options.pollMs) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) setTick((t) => t + 1);
+    }, options.pollMs);
+    return () => clearInterval(timer);
+  }, [options.pollMs]);
 
   const refetch = useCallback(() => setTick((t) => t + 1), []);
   return { data, error, loading, refetch };

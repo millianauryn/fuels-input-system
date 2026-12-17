@@ -55,6 +55,7 @@ export default function Refuels() {
       return apiFetch<RefuelRow[]>(`/refuels${s ? `?${s}` : ''}`);
     },
     [applied.vehicleId, applied.from, applied.to, showArchived],
+    { pollMs: 30_000 },
   );
 
   // Nopol dan nama driver tidak ada di record pengisian: resolve lewat map

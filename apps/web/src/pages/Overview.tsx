@@ -43,6 +43,7 @@ export default function Overview() {
   const { data, error, loading, refetch } = useApi<OverviewBody>(
     () => apiFetch<OverviewBody>('/admin/overview'),
     [],
+    { pollMs: 30_000 },
   );
   const [areaFilter, setAreaFilter] = useState('');
   const [branchFilter, setBranchFilter] = useState('');

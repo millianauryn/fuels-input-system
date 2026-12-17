@@ -2,12 +2,13 @@
 // dan riwayat pengisian lokal terbaru. Data dimuat ulang setiap layar fokus.
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import SyncBadge from '../../src/components/SyncBadge';
 import {
   getFailedCount,
+  getLocalRefuelCount,
   getLocalRefuels,
   getPendingCount,
   type RefuelRow,
@@ -50,15 +51,27 @@ export default function BerandaScreen() {
   const [data, setData] = useState<BerandaData>(EMPTY_DATA);
   const [retrying, setRetrying] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  // Riwayat lengkap: 5 record per halaman, tidak ada yang dihapus.
+  const PAGE_SIZE = 5;
+  const [page, setPage] = useState(0);
+  const [totalHistory, setTotalHistory] = useState(0);
 
   const reload = useCallback(() => {
-    setData({ rows: getLocalRefuels(5), pending: getPendingCount(), failed: getFailedCount() });
-  }, []);
+    setData({
+      rows: getLocalRefuels(PAGE_SIZE, page * PAGE_SIZE),
+      pending: getPendingCount(),
+      failed: getFailedCount(),
+    });
+    setTotalHistory(getLocalRefuelCount());
+  }, [page]);
+
+  useEffect(() => {
+    reload();
+  }, [reload]);
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      reload();
       // Antrean dikirim di belakang; badge/riwayat diperbarui setelah selesai.
       void syncNow().finally(() => {
         if (active) reload();
@@ -95,7 +108,8 @@ export default function BerandaScreen() {
 
   const lastRefuel = data.rows.find((row) => row.syncStatus !== 'failed') ?? null;
   const lastKm = lastRefuel?.kmEnd ?? vehicle?.initialKm ?? 0;
-  const recent = data.rows.slice(0, 3);
+  const recent = data.rows;
+  const totalPages = Math.max(1, Math.ceil(totalHistory / PAGE_SIZE));
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
@@ -278,6 +292,38 @@ export default function BerandaScreen() {
                 );
               })
             )}
+
+            {totalHistory > PAGE_SIZE ? (
+              <View className="flex flex-row items-center justify-between gap-gutter-sm rounded-md border border-light-surface-container bg-light-surface-container-lowest px-gutter-md py-gutter-sm">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Halaman sebelumnya"
+                  disabled={page === 0}
+                  onPress={() => setPage((p) => Math.max(0, p - 1))}
+                  className={`flex flex-row items-center gap-1 rounded px-2 py-1 ${
+                    page === 0 ? 'opacity-40' : 'active:bg-light-surface-container-low'
+                  }`}
+                >
+                  <Ionicons name="chevron-back" size={16} color="#0F172A" />
+                  <Text className="font-label text-label-md text-navy-header">Sebelumnya</Text>
+                </Pressable>
+                <Text className="font-body text-body-sm text-light-on-surface-variant">
+                  Halaman {page + 1} dari {totalPages}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Halaman berikutnya"
+                  disabled={page >= totalPages - 1}
+                  onPress={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                  className={`flex flex-row items-center gap-1 rounded px-2 py-1 ${
+                    page >= totalPages - 1 ? 'opacity-40' : 'active:bg-light-surface-container-low'
+                  }`}
+                >
+                  <Text className="font-label text-label-md text-navy-header">Berikutnya</Text>
+                  <Ionicons name="chevron-forward" size={16} color="#0F172A" />
+                </Pressable>
+              </View>
+            ) : null}
           </View>
         </View>
       </ScrollView>

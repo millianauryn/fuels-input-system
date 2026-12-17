@@ -91,14 +91,26 @@ export function getOutboxPhoto(refuelId: string, slot: PhotoSlot): OutboxPhotoRo
 }
 
 /** Riwayat lokal kendaraan + driver aktif, terbaru dulu (dipakai beranda Task 12). */
-export function getLocalRefuels(limit = 50): RefuelRow[] {
+export function getLocalRefuels(limit = 50, offset = 0): RefuelRow[] {
   const { vehicle, user } = useAuthStore.getState();
   if (!vehicle || !user) return [];
   return getDb().getAllSync<RefuelRow>(
     `SELECT ${REFUEL_COLUMNS} FROM refuels
      WHERE vehicle_id = ? AND driver_id = ?
-     ORDER BY refuel_at DESC, created_at DESC LIMIT ?`,
-    [vehicle.id, user.id, limit],
+     ORDER BY refuel_at DESC, created_at DESC LIMIT ? OFFSET ?`,
+    [vehicle.id, user.id, limit, offset],
+  );
+}
+
+/** Jumlah seluruh riwayat lokal kendaraan + driver aktif (untuk pagination). */
+export function getLocalRefuelCount(): number {
+  const { vehicle, user } = useAuthStore.getState();
+  if (!vehicle || !user) return 0;
+  return (
+    getDb().getFirstSync<{ n: number }>(
+      `SELECT COUNT(*) AS n FROM refuels WHERE vehicle_id = ? AND driver_id = ?`,
+      [vehicle.id, user.id],
+    )?.n ?? 0
   );
 }
 
