@@ -28,6 +28,8 @@ function loginErrorMessage(err: unknown): string {
       return 'Server bermasalah. Coba lagi.';
     case 'FORBIDDEN_ROLE':
       return 'Akun ini bukan akun driver. Observer dan admin memakai dashboard web.';
+    case 'RATE_LIMITED':
+      return 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.';
     default:
       return 'Gagal masuk. Coba lagi.';
   }

@@ -9,7 +9,9 @@ function errorText(code: string): string {
     case 'WRONG_CREDENTIALS':
       return 'Username atau kata sandi salah.';
     case 'FORBIDDEN_ROLE':
-      return 'Hanya super admin yang dapat mengakses dashboard.';
+      return 'Akun ini tidak punya akses ke dashboard.';
+    case 'RATE_LIMITED':
+      return 'Terlalu banyak percobaan masuk. Tunggu beberapa menit lalu coba lagi.';
     case 'DB_ERROR':
       return 'Terjadi kesalahan pada server. Coba beberapa saat lagi.';
     case 'NETWORK_ERROR':

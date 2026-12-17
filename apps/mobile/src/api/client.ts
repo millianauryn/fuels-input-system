@@ -75,8 +75,9 @@ export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> 
 
   if (!response.ok) {
     const code = (parsed as { code?: unknown } | null)?.code;
-    // 401 dari endpoint selain login berarti sesi tidak sah; hapus session.
-    if (response.status === 401 && path !== '/auth/login') {
+    // Hanya 401 UNAUTHORIZED yang berarti sesi tidak sah. 401 bisnis lain
+    // (mis. WRONG_PASSWORD saat ganti sandi) tidak boleh menghapus sesi.
+    if (response.status === 401 && code === 'UNAUTHORIZED' && path !== '/auth/login') {
       void useAuthStore.getState().logout();
     }
     throw new ApiError(typeof code === 'string' ? code : 'UNKNOWN', response.status);
