@@ -1,13 +1,25 @@
 // Uji apiFetch: 401 hanya logout bila sesi benar-benar tidak sah
 // (UNAUTHORIZED), bukan 401 bisnis seperti WRONG_PASSWORD dari /me/password.
-import { afterEach, beforeEach, expect, it, mock } from 'bun:test';
+import { afterAll, afterEach, beforeEach, expect, it, mock } from 'bun:test';
 
 const logout = mock(async () => {});
 
-mock.module('../store/auth', () => ({
-  useAuthStore: { getState: () => ({ token: 'tok', logout }) },
+mock.module('expo-secure-store', () => ({
+  getItemAsync: async () => null,
+  setItemAsync: async () => {},
+  deleteItemAsync: async () => {},
 }));
-mock.module('../store/serverConfig', () => ({ getApiBaseUrl: () => 'http://server.test' }));
+
+// Tangkap modul asli dulu; mock di bawah hanya untuk file ini dan dipulihkan
+// di afterAll supaya tidak bocor ke file test berikutnya.
+const actualServerConfig = await import('../store/serverConfig');
+const { useAuthStore } = await import('../store/auth');
+const originalLogout = useAuthStore.getState().logout;
+
+mock.module('../store/serverConfig', () => ({
+  ...actualServerConfig,
+  getApiBaseUrl: () => 'http://server.test',
+}));
 
 const { ApiError, apiFetch } = await import('./client');
 
@@ -21,9 +33,16 @@ const respond = (status: number, body: unknown) => {
   ) as unknown as typeof fetch;
 };
 
-beforeEach(() => logout.mockClear());
+beforeEach(() => {
+  logout.mockClear();
+  useAuthStore.setState({ token: 'tok', logout });
+});
 afterEach(() => {
   globalThis.fetch = originalFetch;
+});
+afterAll(() => {
+  useAuthStore.setState({ token: null, logout: originalLogout });
+  mock.module('../store/serverConfig', () => actualServerConfig);
 });
 
 it('does not log out on WRONG_PASSWORD from /me/password', async () => {

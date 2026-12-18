@@ -60,6 +60,13 @@ const STATUS_LABEL: Record<string, string> = {
   perlu_cek: 'Perlu Cek',
 };
 
+// Nama field konfigurasi update yang ramah dibaca di log audit.
+const FIELD_LABEL: Record<string, string> = {
+  minNativeVersion: 'Versi minimum',
+  latestNativeVersion: 'Versi terbaru',
+  apkUrl: 'URL APK',
+};
+
 // Nilai `changes` apa adanya → teks: null/string kosong tampil sebagai
 // (kosong), boolean Indonesia, object sebagai JSON ringkas.
 export function formatValue(value: unknown): string {
@@ -78,12 +85,13 @@ export function formatChange(field: string, change: AuditChange): ChangeLine {
   if (field === 'password_changed') {
     return { field, from: '(kosong)', to: 'password di-reset' };
   }
+  const label = FIELD_LABEL[field] ?? field;
   if (field === 'status') {
     const from = STATUS_LABEL[String(change.before)] ?? formatValue(change.before);
     const to = STATUS_LABEL[String(change.after)] ?? formatValue(change.after);
     return { field, from, to };
   }
-  return { field, from: formatValue(change.before), to: formatValue(change.after) };
+  return { field: label, from: formatValue(change.before), to: formatValue(change.after) };
 }
 
 export function renderChanges(changes: AuditChanges | null | undefined): ChangeLine[] {

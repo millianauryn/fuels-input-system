@@ -17,7 +17,6 @@ export default {
     requestHeaders: { 'expo-channel-name': 'production' },
   },
   extra: {
-    ...(appJson.expo.extra ?? {}),
     eas: { projectId: EAS_PROJECT_ID },
   },
 };

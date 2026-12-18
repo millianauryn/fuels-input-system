@@ -10,6 +10,7 @@ const MENU = [
   { to: '/refuels', label: 'Riwayat Transaksi BBM', icon: 'receipt_long' },
   { to: '/audit/profile', label: 'Log Audit Profil', icon: 'manage_accounts' },
   { to: '/audit/transactions', label: 'Log Audit Transaksi', icon: 'fact_check' },
+  { to: '/audit/update', label: 'Log Audit Update', icon: 'system_update_alt' },
   { to: '/settings', label: 'Pengaturan Update', icon: 'system_update' },
 ];
 

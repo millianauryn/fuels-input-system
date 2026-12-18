@@ -1,23 +1,39 @@
 // Pengaturan alamat server API (build trial): tampil hanya bila
 // EXPO_PUBLIC_ALLOW_SERVER_CONFIG=1. Dipakai di layar login dan menu akun.
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import {
   ALLOW_SERVER_CONFIG,
   getApiBaseUrl,
   normalizeServerUrl,
+  resolveApiBaseUrl,
   useServerConfigStore,
 } from '../store/serverConfig';
 
 export default function ServerSettings() {
   const setBaseUrl = useServerConfigStore((s) => s.setBaseUrl);
   const resetBaseUrl = useServerConfigStore((s) => s.reset);
+  const baseUrl = useServerConfigStore((s) => s.baseUrl);
+  const activeUrl = resolveApiBaseUrl(baseUrl);
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState(() => getApiBaseUrl());
   const [error, setError] = useState<string | null>(null);
+  const [savedUrl, setSavedUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!savedUrl) return;
+    const timer = setTimeout(() => setSavedUrl(null), 3000);
+    return () => clearTimeout(timer);
+  }, [savedUrl]);
 
   if (!ALLOW_SERVER_CONFIG) return null;
+
+  const toggleOpen = () => {
+    setSavedUrl(null);
+    if (!open) setUrl(activeUrl);
+    setOpen((value) => !value);
+  };
 
   const save = () => {
     const normalized = normalizeServerUrl(url);
@@ -28,6 +44,8 @@ export default function ServerSettings() {
     setBaseUrl(normalized);
     setUrl(normalized);
     setError(null);
+    setSavedUrl(normalized);
+    setOpen(false);
   };
 
   const reset = async () => {
@@ -41,7 +59,7 @@ export default function ServerSettings() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Pengaturan Server"
-        onPress={() => setOpen((value) => !value)}
+        onPress={toggleOpen}
         className="flex-row items-center justify-between gap-gutter-sm active:opacity-60"
       >
         <View className="flex-row items-center gap-gutter-sm">
@@ -52,9 +70,24 @@ export default function ServerSettings() {
           numberOfLines={1}
           className="flex-1 text-right font-mono text-label-sm text-light-on-surface-variant"
         >
-          {getApiBaseUrl()}
+          {activeUrl}
         </Text>
       </Pressable>
+
+      {!open && savedUrl ? (
+        <View
+          accessibilityRole="alert"
+          className="flex flex-row items-center gap-1.5 rounded bg-emerald-tint px-2.5 py-1.5"
+        >
+          <Ionicons name="checkmark-circle" size={16} color="#065F46" />
+          <Text
+            numberOfLines={1}
+            className="flex-1 font-label text-label-sm text-on-emerald-tint"
+          >
+            Tersimpan: {savedUrl}
+          </Text>
+        </View>
+      ) : null}
 
       {open ? (
         <View className="gap-gutter-sm">

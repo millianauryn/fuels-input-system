@@ -1,6 +1,7 @@
 // Profil kendaraan driver: data baca-saja, buka kunci dengan kode Super Admin,
 // lalu edit field yang diizinkan server. Data dimuat ulang setiap layar fokus.
 import { Ionicons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useReducer, useState } from 'react';
 import {
@@ -29,6 +30,8 @@ import {
 import { useAuthStore, type AuthUser, type VehicleCard } from '../../src/store/auth';
 
 type MeResponse = { user: AuthUser; vehicle: VehicleCard | null };
+
+const APP_VERSION = Constants.nativeAppVersion ?? Constants.expoConfig?.version ?? '—';
 
 function saveErrorMessage(code?: string): string {
   switch (code) {
@@ -614,6 +617,10 @@ export default function ProfilScreen() {
                 ) : null}
               </>
             )}
+
+            <Text className="text-center font-body text-body-sm text-light-on-surface-variant">
+              Catat BBM v{APP_VERSION}
+            </Text>
           </View>
         </ScrollView>
       </KeyboardSafeArea>

@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './auth';
 import Layout from './components/Layout';
 import AuditProfile from './pages/AuditProfile';
 import AuditTransactions from './pages/AuditTransactions';
+import AuditUpdate from './pages/AuditUpdate';
 import Login from './pages/Login';
 import Overview from './pages/Overview';
 import Refuels from './pages/Refuels';
@@ -34,6 +35,7 @@ export default function App() {
             <Route path="/refuels" element={<Refuels />} />
             <Route path="/audit/profile" element={<AuditProfile />} />
             <Route path="/audit/transactions" element={<AuditTransactions />} />
+            <Route path="/audit/update" element={<AuditUpdate />} />
             <Route path="/settings" element={<Settings />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
