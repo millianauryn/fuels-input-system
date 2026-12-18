@@ -7,7 +7,7 @@ import { hash } from 'bcryptjs';
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '../../db';
 import { isDuplicate } from '../../db/duplicates';
-import { logAudit } from '../../db/audit';
+import { diffChanges, logAudit } from '../../db/audit';
 import { users, userBranches } from '../../db/schema';
 import { authPlugin, requireAdmin, requireDashboard } from '../../plugins/auth';
 import { logError } from '../../log';
@@ -234,32 +234,23 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
             allBranches?: boolean;
             tokenVersion?: number;
           } = {};
-          if (body.name !== undefined && body.name !== row.name) {
-            updates.name = body.name;
-            changes.name = { before: row.name, after: body.name };
-          }
-          if (username !== undefined && username !== row.username) {
-            updates.username = username;
-            changes.username = { before: row.username, after: username };
-          }
-          if (role !== undefined && role !== row.role) {
-            updates.role = role;
-            changes.role = { before: row.role, after: role };
-          }
-          if (body.active !== undefined && body.active !== row.active) {
-            updates.active = body.active;
-            changes.active = { before: row.active, after: body.active };
-          }
           const branch = body.branch?.trim();
-          if (branch !== undefined && branch !== row.branch) {
-            updates.branch = branch;
-            changes.branch = { before: row.branch, after: branch };
-          }
           const area = body.area?.trim();
-          if (area !== undefined && area !== row.area) {
-            updates.area = area;
-            changes.area = { before: row.area, after: area };
-          }
+          const simpleChanges = diffChanges(row, {
+            name: body.name,
+            username,
+            role,
+            active: body.active,
+            branch,
+            area,
+          });
+          Object.assign(changes, simpleChanges);
+          if (simpleChanges.name) updates.name = body.name;
+          if (simpleChanges.username) updates.username = username;
+          if (simpleChanges.role) updates.role = role as Role;
+          if (simpleChanges.active) updates.active = body.active;
+          if (simpleChanges.branch) updates.branch = branch;
+          if (simpleChanges.area) updates.area = area;
           if (passwordHash !== undefined) {
             updates.passwordHash = passwordHash;
             // Reset password membatalkan semua token lama user itu.

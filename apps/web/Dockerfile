@@ -1,5 +1,5 @@
 # Dashboard web: build Vite lalu sajikan statis lewat nginx.
-FROM oven/bun:1 AS build
+FROM oven/bun:1.4.4 AS build
 WORKDIR /app
 
 # Manifest semua workspace dulu supaya layer install tidak diulang.
@@ -19,7 +19,7 @@ ARG VITE_API_URL=http://localhost:3000
 ENV VITE_API_URL=$VITE_API_URL
 RUN bun run build
 
-FROM nginx:alpine
+FROM nginx:1.27-alpine
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html
 EXPOSE 80

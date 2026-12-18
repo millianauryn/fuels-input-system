@@ -25,16 +25,6 @@ const CONTENT_TYPES: Record<string, string> = {
   '.json': 'application/json',
 };
 
-// OTA menambah bundle JS/Hermes dan font. Expo mengekspor bundle Hermes sebagai
-// .hbc; klien mengeksekusinya langsung sehingga dikirim sebagai JavaScript.
-export const OTA_CONTENT_TYPES: Record<string, string> = {
-  ...CONTENT_TYPES,
-  '.js': 'application/javascript',
-  '.hbc': 'application/javascript',
-  '.ttf': 'font/ttf',
-  '.otf': 'font/otf',
-};
-
 export const contentTypeFor = (
   path: string,
   types: Record<string, string> = CONTENT_TYPES,

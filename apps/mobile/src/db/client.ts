@@ -66,18 +66,29 @@ export function getRefuelRow(id: string): RefuelRow | null {
   return getDb().getFirstSync<RefuelRow>(`SELECT ${REFUEL_COLUMNS} FROM refuels WHERE id = ?`, [id]);
 }
 
-export function listRefuelRows(vehicleId: string, driverId: string): RefuelRow[] {
+/**
+ * Baris yang benar-benar relevan untuk satu putaran sync: record pending,
+ * ditambah record synced yang masih punya foto pending. Riwayat penuh tidak
+ * dimuat — tabel lokal tumbuh seumur akun dan tidak pernah dihapus.
+ */
+export function listSyncRefuelRows(vehicleId: string, driverId: string): RefuelRow[] {
   return getDb().getAllSync<RefuelRow>(
-    `SELECT ${REFUEL_COLUMNS} FROM refuels WHERE vehicle_id = ? AND driver_id = ?`,
+    `SELECT ${REFUEL_COLUMNS}
+     FROM refuels r
+     WHERE r.vehicle_id = ? AND r.driver_id = ?
+       AND (r.sync_status = 'pending'
+         OR (r.sync_status = 'synced' AND EXISTS (
+           SELECT 1 FROM outbox_photos p WHERE p.refuel_id = r.id AND p.status = 'pending')))`,
     [vehicleId, driverId],
   );
 }
 
-export function listOutboxPhotos(vehicleId: string, driverId: string): OutboxPhotoRow[] {
+export function listSyncOutboxPhotos(vehicleId: string, driverId: string): OutboxPhotoRow[] {
   return getDb().getAllSync<OutboxPhotoRow>(
     `SELECT p.id, p.refuel_id AS refuelId, p.slot, p.local_uri AS localUri, p.status
      FROM outbox_photos p JOIN refuels r ON r.id = p.refuel_id
-     WHERE r.vehicle_id = ? AND r.driver_id = ?`,
+     WHERE r.vehicle_id = ? AND r.driver_id = ? AND p.status = 'pending'
+       AND r.sync_status IN ('pending', 'synced')`,
     [vehicleId, driverId],
   );
 }

@@ -307,6 +307,8 @@ describe('PATCH /vehicles/:id', () => {
     expect(body.id).toBe(VEHICLE_A);
     const after = (await db.select().from(auditLogs).where(eq(auditLogs.entityId, VEHICLE_A))).length;
     expect(after).toBe(before);
+    // Tidak ada perubahan nyata: kode tidak boleh hangus.
+    expect((await codeRow(CODE_NOOP)).usedAt).toBeNull();
   });
 
   test('(k) dua PATCH paralel dengan kode sama → hanya satu sukses, satu audit row baru', async () => {

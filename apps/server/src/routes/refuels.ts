@@ -4,6 +4,7 @@ import { Elysia, t } from 'elysia';
 import { and, desc, eq, gte, inArray, isNull, lte } from 'drizzle-orm';
 import { PhotoSlotSchema, RefuelInputSchema } from '@catat/shared';
 import { db, type Refuel } from '../db';
+import { logAudit } from '../db/audit';
 import { refuels, vehicles } from '../db/schema';
 import { authPlugin } from '../plugins/auth';
 import { saveUpload } from '../upload';
@@ -125,6 +126,10 @@ export const refuelRoutes = new Elysia()
         set.status = 403;
         return { code: 'FORBIDDEN' };
       }
+      if (row.archivedAt) {
+        set.status = 403;
+        return { code: 'FORBIDDEN' };
+      }
 
       if (!PHOTO_TYPES.includes(body.file.type)) {
         set.status = 422;
@@ -157,17 +162,35 @@ export const refuelRoutes = new Elysia()
         return { code: 'UPLOAD_ERROR' };
       }
 
+      const slotField =
+        slot.data === 'start' ? 'photoStart' : slot.data === 'end' ? 'photoEnd' : 'photoReceipt';
+      const previousPath = row[slotField];
       try {
-        await db
-          .update(refuels)
-          .set(
-            slot.data === 'start'
-              ? { photoStart: relPath }
-              : slot.data === 'end'
-                ? { photoEnd: relPath }
-                : { photoReceipt: relPath },
-          )
-          .where(eq(refuels.id, params.id));
+        await db.transaction(async (tx) => {
+          await tx
+            .update(refuels)
+            .set(
+              slot.data === 'start'
+                ? { photoStart: relPath }
+                : slot.data === 'end'
+                  ? { photoEnd: relPath }
+                  : { photoReceipt: relPath },
+            )
+            .where(eq(refuels.id, params.id));
+          // Menimpa foto yang sudah ada meninggalkan jejak audit; unggahan
+          // pertama (retry sync normal) tidak perlu baris audit.
+          if (previousPath) {
+            await logAudit(
+              user.id,
+              user.role,
+              'refuel',
+              params.id,
+              'update',
+              { [slotField]: { before: previousPath, after: relPath } },
+              tx,
+            );
+          }
+        });
       } catch (err) {
         logError('refuels', err);
         set.status = 500;

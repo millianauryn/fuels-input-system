@@ -1,5 +1,5 @@
 # Server Catat BBM: satu image Bun untuk API Elysia + Drizzle.
-FROM oven/bun:1
+FROM oven/bun:1.4.4
 WORKDIR /app
 
 # Manifest semua workspace dulu supaya layer install tidak diulang tiap kode berubah.
@@ -16,4 +16,5 @@ COPY apps/server apps/server
 
 WORKDIR /app/apps/server
 EXPOSE 3000
+USER bun
 CMD ["bun", "run", "start"]

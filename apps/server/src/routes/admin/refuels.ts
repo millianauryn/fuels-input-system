@@ -5,7 +5,7 @@
 import { Elysia, t } from 'elysia';
 import { eq } from 'drizzle-orm';
 import { db } from '../../db';
-import { logAudit } from '../../db/audit';
+import { diffChanges, logAudit } from '../../db/audit';
 import { refuels } from '../../db/schema';
 import { authPlugin, requireAdmin } from '../../plugins/auth';
 import { logError } from '../../log';
@@ -134,12 +134,22 @@ export const adminRefuelRoutes = new Elysia({ prefix: '/refuels' })
             liters <= 0 ||
             !Number.isInteger(cost) ||
             cost < 0 ||
-            Number.isNaN(refuelAt.getTime())
+            Number.isNaN(refuelAt.getTime()) ||
+            refuelAt.getTime() > Date.now() + 24 * 60 * 60 * 1000
           ) {
             return { http: 422, body: { code: 'VALIDATION_ERROR' } };
           }
 
-          const changes: Record<string, { before: unknown; after: unknown }> = {};
+          const changes = diffChanges(
+            {
+              kmStart: row.kmStart,
+              kmEnd: row.kmEnd,
+              liters: Number(row.liters),
+              cost: Number(row.cost),
+              refuelAt: row.refuelAt,
+            },
+            { kmStart, kmEnd, liters, cost, refuelAt },
+          );
           const updates: {
             kmStart?: number;
             kmEnd?: number;
@@ -147,26 +157,11 @@ export const adminRefuelRoutes = new Elysia({ prefix: '/refuels' })
             cost?: string;
             refuelAt?: Date;
           } = {};
-          if (kmStart !== row.kmStart) {
-            updates.kmStart = kmStart;
-            changes.kmStart = { before: row.kmStart, after: kmStart };
-          }
-          if (kmEnd !== row.kmEnd) {
-            updates.kmEnd = kmEnd;
-            changes.kmEnd = { before: row.kmEnd, after: kmEnd };
-          }
-          if (liters !== Number(row.liters)) {
-            updates.liters = String(liters);
-            changes.liters = { before: Number(row.liters), after: liters };
-          }
-          if (cost !== Number(row.cost)) {
-            updates.cost = String(cost);
-            changes.cost = { before: Number(row.cost), after: cost };
-          }
-          if (refuelAt.getTime() !== row.refuelAt.getTime()) {
-            updates.refuelAt = refuelAt;
-            changes.refuelAt = { before: row.refuelAt, after: refuelAt };
-          }
+          if (changes.kmStart) updates.kmStart = kmStart;
+          if (changes.kmEnd) updates.kmEnd = kmEnd;
+          if (changes.liters) updates.liters = String(liters);
+          if (changes.cost) updates.cost = String(cost);
+          if (changes.refuelAt) updates.refuelAt = refuelAt;
 
           if (Object.keys(updates).length === 0) return { http: 200, body: row };
 

@@ -13,7 +13,7 @@ apps/
   mobile/   # App driver: Expo (React Native) + expo-router + SQLite
 packages/
   shared/   # Schema zod + tipe bersama
-uploads/    # Foto pengisian, APK, dan rilis OTA (gitignored)
+uploads/    # Foto pengisian dan APK (gitignored)
 scripts/    # Supervisor dev (dev:all) dan autostart Windows
 docs/       # Desain, rencana, dan catatan implementasi
 ```
@@ -258,8 +258,6 @@ APK hanya perlu dibuild ulang sekali dengan konfigurasi ini. Setelah itu update 
 
 `version` dinaikkan hanya untuk rilis native; APK baru tetap memakai gate update wajib (lihat seksi berikut).
 
-Server juga masih mendukung OTA self-hosted lama (`/ota`, protocol v0 JSON dan v1 multipart; `apps/mobile/scripts/release-ota.mjs`) sebagai cadangan, tetapi EAS Update adalah jalur utama.
-
 ## Update wajib (gate versi native)
 
 Dipakai saat native berubah (dependency/permission baru). APK lama diblokir
@@ -367,17 +365,17 @@ di 3306.
 ```sh
 cp .env.example .env
 # wajib: JWT_SECRET, SUPERADMIN_USERNAME, SUPERADMIN_PASSWORD,
-#        S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY
-# disarankan: MARIADB_USER, MARIADB_PASSWORD, MARIADB_ROOT_PASSWORD,
-#             VITE_API_URL (URL API yang dipanggil browser)
-mkdir -p uploads/apk uploads/ota
+#        S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY,
+#        MARIADB_ROOT_PASSWORD, MARIADB_PASSWORD
+# disarankan: MARIADB_USER, VITE_API_URL (URL API yang dipanggil browser)
+mkdir -p uploads/apk
 docker compose up -d --build
 docker compose ps
 curl http://localhost:3000/config
 ```
 
 Aplikasi memakai user database non-root (`MARIADB_USER`), bukan root. Uploads
-di-bind ke `./uploads` supaya APK/OTA bisa disalin langsung dari host. Foto
+di-bind ke `./uploads` supaya APK bisa disalin langsung dari host. Foto
 pengisian disimpan di SeaweedFS (service `seaweedfs`, bucket dibuat oleh
 `seaweedfs-init`) dan dilayani lewat `/uploads/*` yang sama. File lama di
 `./uploads` tetap terbaca. Data MariaDB disimpan di volume `mariadb_data`,
@@ -451,9 +449,7 @@ uji restore bulanan. Backup DB saja tanpa `uploads/` berarti foto hilang.
 
 Semua butuh header `Authorization: Bearer <token>` kecuali yang publik.
 
-- **Publik**: `POST /auth/login`, `GET /config`, `GET /ota` dan
-  `GET /ota/manifest` (legacy self-hosted), `GET /ota/assets/*`,
-  `GET /public/apk/:file`.
+- **Publik**: `POST /auth/login`, `GET /config`, `GET /public/apk/:file`.
 - **Driver**: `GET /me`, `POST /me/password`, `POST /refuels`,
   `POST /refuels/:id/photos/:slot`, `GET /refuels`,
   `GET /vehicles/:id/last-refuel`, `PATCH /vehicles/:id`,

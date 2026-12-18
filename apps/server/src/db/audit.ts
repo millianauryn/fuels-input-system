@@ -28,3 +28,25 @@ export async function logAudit(
     changes,
   });
 }
+
+export type AuditChanges = Record<string, { before: unknown; after: unknown }>;
+
+/**
+ * Diff generik field yang benar-benar berubah untuk audit_logs: lewati
+ * `undefined` (tidak dikirim) dan nilai yang sama dengan before-state.
+ * Dua Date dibandingkan nilainya, bukan identitas objek.
+ */
+export function diffChanges<T extends object>(before: T, fields: object): AuditChanges {
+  const beforeRow = before as Record<string, unknown>;
+  const changes: AuditChanges = {};
+  for (const [field, value] of Object.entries(fields as Record<string, unknown>)) {
+    if (value === undefined) continue;
+    const prev = beforeRow[field];
+    const equal =
+      prev instanceof Date && value instanceof Date
+        ? prev.getTime() === value.getTime()
+        : prev === value;
+    if (!equal) changes[field] = { before: prev, after: value };
+  }
+  return changes;
+}

@@ -13,7 +13,7 @@ import { resolve } from 'node:path';
 import { hash } from 'bcryptjs';
 import { eq, inArray } from 'drizzle-orm';
 import { db } from '../src/db';
-import { refuels, users, vehicles } from '../src/db/schema';
+import { auditLogs, refuels, users, vehicles } from '../src/db/schema';
 import { app } from '../src/index';
 import { readUploadObject } from '../src/upload';
 
@@ -193,6 +193,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  // Audit foto (timpa) punya FK ke users sebagai aktor; hapus lebih dulu.
+  await db.delete(auditLogs).where(inArray(auditLogs.actorId, [DRIVER_A, DRIVER_B, DRIVER_C]));
   // refuels punya FK ke vehicles dan users, jadi dihapus lebih dulu.
   await db.delete(refuels).where(inArray(refuels.vehicleId, [VEHICLE_A, VEHICLE_B, VEHICLE_C]));
   await db.delete(vehicles).where(inArray(vehicles.id, [VEHICLE_A, VEHICLE_B, VEHICLE_C]));
@@ -265,6 +267,18 @@ describe('POST /refuels — pembuatan', () => {
     expect(res.status).toBe(201);
     expect((await rowsById(id)).length).toBe(1);
   });
+
+  test('(s2) refuelAt lebih dari 24 jam di masa depan → 422 VALIDATION_ERROR', async () => {
+    const id = randomUUID();
+    const res = await post(
+      '/refuels',
+      tokenC,
+      body({ id, vehicleId: VEHICLE_C, kmStart: 100, kmEnd: 200, refuelAt: at(60 * 24 * 2) }),
+    );
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ code: 'VALIDATION_ERROR' });
+    expect((await rowsById(id)).length).toBe(0);
+  });
 });
 
 describe('GET /vehicles/:id/last-refuel', () => {
@@ -280,6 +294,23 @@ describe('GET /vehicles/:id/last-refuel', () => {
     const foreign = await get(`/vehicles/${VEHICLE_B}/last-refuel`, tokenA);
     expect(foreign.status).toBe(403);
     expect(await foreign.json()).toEqual({ code: 'FORBIDDEN' });
+  });
+
+  test('(k2) pengisian terarsip tidak dihitung sebagai last-refuel', async () => {
+    await db.insert(refuels).values({
+      id: randomUUID(),
+      vehicleId: VEHICLE_B,
+      driverId: DRIVER_B,
+      kmStart: 5000,
+      kmEnd: 777777,
+      liters: '10.00',
+      cost: '100000',
+      refuelAt: new Date(),
+      archivedAt: new Date(),
+    });
+    const res = await get(`/vehicles/${VEHICLE_B}/last-refuel`, tokenB);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ kmEnd: null });
   });
 });
 
@@ -396,6 +427,47 @@ describe('POST /refuels/:id/photos/:slot', () => {
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({ code: 'FORBIDDEN' });
     expect(existsSync(resolve(UPLOADS, 'refuels', REFUEL_1, 'end.jpg'))).toBe(false);
+  });
+
+  test('(u) unggah foto ke record terarsip → 403 FORBIDDEN', async () => {
+    const archivedId = randomUUID();
+    await db.insert(refuels).values({
+      id: archivedId,
+      vehicleId: VEHICLE_A,
+      driverId: DRIVER_A,
+      kmStart: 10000,
+      kmEnd: 10100,
+      liters: '5.00',
+      cost: '50000',
+      refuelAt: new Date(),
+      archivedAt: new Date(),
+    });
+    const res = await upload(archivedId, 'start', tokenA, jpeg());
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ code: 'FORBIDDEN' });
+  });
+
+  test('(v) menimpa foto yang sudah ada → audit update oleh driver tercatat', async () => {
+    const countBefore = (
+      await db
+        .select()
+        .from(auditLogs)
+        .where(eq(auditLogs.entityId, REFUEL_1))
+    ).filter((r) => r.actorId === DRIVER_A && r.action === 'update').length;
+
+    const res = await upload(REFUEL_1, 'receipt', tokenA, jpeg(10));
+    expect(res.status).toBe(200);
+
+    const rows = (
+      await db.select().from(auditLogs).where(eq(auditLogs.entityId, REFUEL_1))
+    ).filter((r) => r.actorId === DRIVER_A && r.action === 'update');
+    expect(rows.length).toBe(countBefore + 1);
+    expect(rows[rows.length - 1]?.changes).toEqual({
+      photoReceipt: {
+        before: `refuels/${REFUEL_1}/receipt.jpg`,
+        after: `refuels/${REFUEL_1}/receipt.jpg`,
+      },
+    });
   });
 });
 

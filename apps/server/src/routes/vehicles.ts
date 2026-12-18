@@ -6,7 +6,7 @@ import { Elysia } from 'elysia';
 import { and, desc, eq, isNull, ne, or } from 'drizzle-orm';
 import { VehicleProfileSchema } from '@catat/shared';
 import { db, type Vehicle } from '../db';
-import { logAudit } from '../db/audit';
+import { diffChanges, logAudit } from '../db/audit';
 import { isDuplicate } from '../db/duplicates';
 import { profileEditCodes, refuels, users, vehicles } from '../db/schema';
 import { authPlugin } from '../plugins/auth';
@@ -37,7 +37,7 @@ export const vehicleRoutes = new Elysia()
       const [last] = await db
         .select({ kmEnd: refuels.kmEnd })
         .from(refuels)
-        .where(eq(refuels.vehicleId, vehicle.id))
+        .where(and(eq(refuels.vehicleId, vehicle.id), isNull(refuels.archivedAt)))
         .orderBy(desc(refuels.refuelAt), desc(refuels.createdAt))
         .limit(1);
       return { kmEnd: last ? last.kmEnd : null };
@@ -76,6 +76,9 @@ export const vehicleRoutes = new Elysia()
             : { http: 404, body: { code: 'NOT_FOUND' } };
         }
 
+        // Diisi cabang driver di bawah; konsumsi kode ditunda sampai diff
+        // terbukti berubah supaya PATCH tanpa perubahan tidak menghanguskan kode.
+        let validCodeId: string | null = null;
         if (user.role === 'driver') {
           // Sama seperti last-refuel: bukan miliknya → 403, tanpa cek kode.
           if (vehicle.driverId !== user.id) return { http: 403, body: { code: 'FORBIDDEN' } };
@@ -103,10 +106,7 @@ export const vehicleRoutes = new Elysia()
           const now = new Date();
           const valid = rows.find((row) => row.usedAt === null && row.expiresAt > now);
           if (!valid) return { http: 422, body: { code: 'CODE_INVALID' } };
-          await tx
-            .update(profileEditCodes)
-            .set({ usedAt: now })
-            .where(eq(profileEditCodes.id, valid.id));
+          validCodeId = valid.id;
         } else if (
           fields.driverId !== undefined &&
           fields.driverId !== null &&
@@ -125,14 +125,16 @@ export const vehicleRoutes = new Elysia()
         }
 
         // Diff hanya field yang benar-benar berubah; body tanpa perubahan nyata
-        // tetap 200 tapi tidak menulis audit.
-        const changes: Record<string, { before: unknown; after: unknown }> = {};
-        for (const [field, value] of Object.entries(fields)) {
-          if (value === undefined) continue;
-          const before = vehicle[field as keyof Vehicle];
-          if (before !== value) changes[field] = { before, after: value };
-        }
+        // tetap 200 tapi tidak menulis audit — dan kode tidak terkonsumsi.
+        const changes = diffChanges(vehicle, fields);
         if (Object.keys(changes).length === 0) return { http: 200, body: vehicle };
+
+        if (validCodeId) {
+          await tx
+            .update(profileEditCodes)
+            .set({ usedAt: new Date() })
+            .where(eq(profileEditCodes.id, validCodeId));
+        }
 
         await tx.update(vehicles).set(fields).where(eq(vehicles.id, vehicle.id));
         const [updated] = await tx.select().from(vehicles).where(eq(vehicles.id, vehicle.id));

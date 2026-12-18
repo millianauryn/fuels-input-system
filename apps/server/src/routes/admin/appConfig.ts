@@ -2,8 +2,9 @@
 // — ubah baris tunggal id '1'; setiap field yang berubah masuk audit log.
 import { Elysia, t } from 'elysia';
 import { eq } from 'drizzle-orm';
+import { AppConfigSchema } from '@catat/shared';
 import { db } from '../../db';
-import { logAudit } from '../../db/audit';
+import { diffChanges, logAudit } from '../../db/audit';
 import { appConfig } from '../../db/schema';
 import { authPlugin, requireAdmin } from '../../plugins/auth';
 import { logError } from '../../log';
@@ -14,13 +15,6 @@ export const adminAppConfigRoutes = new Elysia({ prefix: '/app-config' })
   .patch(
     '/',
     async ({ user, body, set }) => {
-      for (const value of [body.minNativeVersion, body.latestNativeVersion]) {
-        if (value !== undefined && (!Number.isInteger(value) || value < 0)) {
-          set.status = 422;
-          return { code: 'VALIDATION_ERROR' };
-        }
-      }
-
       try {
         const outcome = await db.transaction(async (tx) => {
           const [row] = await tx
@@ -30,30 +24,27 @@ export const adminAppConfigRoutes = new Elysia({ prefix: '/app-config' })
             .for('update');
           if (!row) return { http: 404, body: { code: 'NOT_FOUND' } };
 
-          const changes: Record<string, { before: unknown; after: unknown }> = {};
+          // Validasi hasil gabungan (bukan field satu per satu): min<=latest dan
+          // apkUrl kosong/URL http(s) <=255 char, supaya satu PATCH tidak dapat
+          // mengunci gate update semua driver.
+          const merged = {
+            minNativeVersion: body.minNativeVersion ?? row.minNativeVersion,
+            latestNativeVersion: body.latestNativeVersion ?? row.latestNativeVersion,
+            apkUrl: body.apkUrl ?? row.apkUrl,
+          };
+          if (!AppConfigSchema.safeParse(merged).success) {
+            return { http: 422, body: { code: 'VALIDATION_ERROR' } };
+          }
+
+          const changes = diffChanges(row, body);
           const updates: {
             minNativeVersion?: number;
             latestNativeVersion?: number;
             apkUrl?: string;
           } = {};
-          if (body.minNativeVersion !== undefined && body.minNativeVersion !== row.minNativeVersion) {
-            updates.minNativeVersion = body.minNativeVersion;
-            changes.minNativeVersion = { before: row.minNativeVersion, after: body.minNativeVersion };
-          }
-          if (
-            body.latestNativeVersion !== undefined &&
-            body.latestNativeVersion !== row.latestNativeVersion
-          ) {
-            updates.latestNativeVersion = body.latestNativeVersion;
-            changes.latestNativeVersion = {
-              before: row.latestNativeVersion,
-              after: body.latestNativeVersion,
-            };
-          }
-          if (body.apkUrl !== undefined && body.apkUrl !== row.apkUrl) {
-            updates.apkUrl = body.apkUrl;
-            changes.apkUrl = { before: row.apkUrl, after: body.apkUrl };
-          }
+          if (changes.minNativeVersion) updates.minNativeVersion = merged.minNativeVersion;
+          if (changes.latestNativeVersion) updates.latestNativeVersion = merged.latestNativeVersion;
+          if (changes.apkUrl) updates.apkUrl = merged.apkUrl;
           if (Object.keys(updates).length === 0) return { http: 200, body: row };
 
           await tx.update(appConfig).set(updates).where(eq(appConfig.id, '1'));

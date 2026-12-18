@@ -27,7 +27,11 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
     '/login',
     async ({ body, jwt, status, request, server }) => {
       const username = body.username.trim();
-      const ip = server?.requestIP(request)?.address ?? 'unknown';
+      // Di belakang reverse proxy IP socket selalu IP proxy; bila TRUST_PROXY=1
+      // (port server bind loopback di compose) pakai IP klien dari X-Forwarded-For.
+      const forwarded =
+        process.env.TRUST_PROXY === '1' ? request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() : undefined;
+      const ip = forwarded || server?.requestIP(request)?.address || 'unknown';
       const key = username.toLowerCase();
       if (!hitRateLimit(`login:${ip}:${key}`, LOGIN_LIMIT, LOGIN_WINDOW_MS)) {
         return status(429, { code: 'RATE_LIMITED' });

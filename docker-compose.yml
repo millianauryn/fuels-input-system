@@ -3,14 +3,14 @@
 # Salin .env.example ke .env lalu isi nilainya sebelum `docker compose up -d`.
 services:
   mariadb:
-    image: mariadb:11
+    image: mariadb:11.4
     restart: unless-stopped
     environment:
-      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-root}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD wajib diisi di .env}
       MARIADB_DATABASE: catatbbm
       # Aplikasi memakai user ini, bukan root.
       MARIADB_USER: ${MARIADB_USER:-catat}
-      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-catat}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?MARIADB_PASSWORD wajib diisi di .env}
     volumes:
       - mariadb_data:/var/lib/mysql
     healthcheck:
@@ -21,7 +21,7 @@ services:
 
   # Object storage foto (S3 API di 8333). Data di volume seaweedfs_data.
   seaweedfs:
-    image: chrislusf/seaweedfs:latest
+    image: chrislusf/seaweedfs:3.95
     restart: unless-stopped
     command: server -s3 -dir=/data
     volumes:
@@ -29,7 +29,7 @@ services:
 
   # Bucket dibuat sekali; SeaweedFS tidak membuat bucket otomatis saat PUT objek.
   seaweedfs-init:
-    image: curlimages/curl:latest
+    image: curlimages/curl:8.12.1
     depends_on:
       - seaweedfs
     restart: "no"
@@ -46,17 +46,20 @@ services:
       seaweedfs-init:
         condition: service_completed_successfully
     environment:
-      DATABASE_URL: mysql://${MARIADB_USER:-catat}:${MARIADB_PASSWORD:-catat}@mariadb:3306/catatbbm
+      DATABASE_URL: mysql://${MARIADB_USER:-catat}:${MARIADB_PASSWORD:?MARIADB_PASSWORD wajib diisi di .env}@mariadb:3306/catatbbm
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib diisi di .env}
       SUPERADMIN_USERNAME: ${SUPERADMIN_USERNAME:?SUPERADMIN_USERNAME wajib diisi di .env}
       SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:?SUPERADMIN_PASSWORD wajib diisi di .env}
       WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:5173}
+      # Port server bind loopback di host yang sama dengan reverse proxy,
+      # jadi X-Forwarded-For dari proxy dapat dipercaya untuk rate limit.
+      TRUST_PROXY: "1"
       S3_ENDPOINT: ${S3_ENDPOINT:-http://seaweedfs:8333}
       S3_BUCKET: ${S3_BUCKET:-catat-bbm}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?S3_ACCESS_KEY_ID wajib diisi di .env}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?S3_SECRET_ACCESS_KEY wajib diisi di .env}
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - ./uploads:/app/uploads
     healthcheck:
@@ -79,7 +82,7 @@ services:
     depends_on:
       - server
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
 
 volumes:
   mariadb_data:

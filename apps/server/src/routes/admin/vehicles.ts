@@ -7,7 +7,7 @@ import { and, eq, inArray, ne } from 'drizzle-orm';
 import { VehicleProfileSchema } from '@catat/shared';
 import { db, type Vehicle } from '../../db';
 import { isDuplicate } from '../../db/duplicates';
-import { logAudit } from '../../db/audit';
+import { diffChanges, logAudit } from '../../db/audit';
 import { users, vehicles } from '../../db/schema';
 import { authPlugin, requireAdmin, requireDashboard } from '../../plugins/auth';
 import { logError } from '../../log';
@@ -155,12 +155,7 @@ export const adminVehicleRoutes = new Elysia({ prefix: '/vehicles' })
           if (taken) return { http: 422, body: { code: 'PLATE_TAKEN' } };
         }
 
-        const changes: Record<string, { before: unknown; after: unknown }> = {};
-        for (const [field, value] of Object.entries(fields)) {
-          if (value === undefined) continue;
-          const before = vehicle[field as keyof Vehicle];
-          if (before !== value) changes[field] = { before, after: value };
-        }
+        const changes = diffChanges(vehicle, fields);
         if (Object.keys(changes).length === 0) return { http: 200, body: vehicle };
 
         await tx.update(vehicles).set(fields).where(eq(vehicles.id, vehicle.id));

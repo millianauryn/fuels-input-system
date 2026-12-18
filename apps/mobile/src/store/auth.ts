@@ -101,7 +101,9 @@ export function createAuthStore(backend: StorageBackend = secureStoreBackend) {
             // /me boleh tidak mengirim semua field kartu (mis. active): merge
             // mempertahankan nilai lama. user tidak ditimpa di sini.
             set({
-              vehicle: me.vehicle ? { ...(existing ?? {}), ...me.vehicle } : existing,
+              // /me mengirim vehicle null bila kendaraan nonaktif/tidak
+              // ter-assign: kartu lama wajib dibersihkan, bukan dipertahankan.
+              vehicle: me.vehicle ? { ...(existing ?? {}), ...me.vehicle } : null,
             });
           } catch {
             // Offline / sesi bermasalah: data lokal tetap dipakai; 401 sudah logout.

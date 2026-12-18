@@ -2,6 +2,7 @@ import {
   boolean,
   datetime,
   decimal,
+  index,
   int,
   json,
   mysqlTable,
@@ -98,7 +99,13 @@ export const refuels = mysqlTable('refuels', {
   // Arsip menggantikan hapus fisik: record disembunyikan, data + foto tetap.
   archivedAt: datetime('archived_at'),
   createdAt: datetime('created_at').notNull().$defaultFn(() => new Date()),
-});
+}, (table) => [
+  // Index FK otomatis hanya menolong filter driver/kendaraan; rentang refuel_at
+  // (overview, retensi, urutan list) butuh index komposit sendiri.
+  index('refuels_driver_refuel_created_idx').on(table.driverId, table.refuelAt, table.createdAt),
+  index('refuels_vehicle_refuel_created_idx').on(table.vehicleId, table.refuelAt, table.createdAt),
+  index('refuels_refuel_at_idx').on(table.refuelAt),
+]);
 
 export const profileEditCodes = mysqlTable('profile_edit_codes', {
   id: varchar('id', { length: 36 }).primaryKey(),
@@ -127,7 +134,7 @@ export const auditLogs = mysqlTable('audit_logs', {
     .$type<Record<string, { before: unknown; after: unknown }>>()
     .notNull(),
   createdAt: datetime('created_at').notNull().$defaultFn(() => new Date()),
-});
+}, (table) => [index('audit_logs_created_at_idx').on(table.createdAt)]);
 
 // Satu baris saja, id tetap '1' — di-seed, bukan auto-increment.
 export const appConfig = mysqlTable('app_config', {

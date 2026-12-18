@@ -240,4 +240,18 @@ describe('auth store', () => {
     await store.getState().refreshMe();
     expect(store.getState().vehicle?.initialKm).toBe(5000);
   });
+
+  it('refreshMe clears the vehicle when /me returns vehicle null (deactivated)', async () => {
+    const store = createAuthStore(memoryBackend);
+    store.setState({ token: 'tok-5', user, vehicle });
+    apiHandler = async (path) => {
+      if (path !== '/me') throw new Error(`unexpected path ${path}`);
+      return { user, vehicle: null };
+    };
+
+    await store.getState().refreshMe();
+
+    expect(store.getState().vehicle).toBeNull();
+    expect(store.getState().user).toEqual(user);
+  });
 });

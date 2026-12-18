@@ -12,8 +12,8 @@ import {
   getOutboxPhoto,
   getRefuelRow,
   initDb,
-  listOutboxPhotos,
-  listRefuelRows,
+  listSyncOutboxPhotos,
+  listSyncRefuelRows,
   setMeta,
   type OutboxPhotoRow,
   type RefuelRow,
@@ -24,8 +24,6 @@ import {
   classifySyncError,
   planSyncBatch,
   refuelInputError,
-  resolveExpectedKmStart,
-  type KmRow,
 } from './planner';
 
 const BATCH_LIMIT = 5;
@@ -112,16 +110,22 @@ export async function getExpectedKmStart(): Promise<number> {
   const vehicle = useAuthStore.getState().vehicle;
   // Tanpa kendaraan tidak ada rantai KM: 0 supaya form tetap tampil; submit akan ditolak server.
   if (!vehicle) return 0;
-  const rows = getDb().getAllSync<KmRow>(
-    `SELECT km_end AS kmEnd, refuel_at AS refuelAt, created_at AS createdAt,
-            sync_status AS syncStatus
-     FROM refuels WHERE vehicle_id = ?`,
+  // Semantik planner.resolveExpectedKmStart tanpa memuat seluruh riwayat:
+  // record lokal non-failed terakhir (LIMIT 1), selain itu cadangan server.
+  const last = getDb().getFirstSync<{ kmEnd: number }>(
+    `SELECT km_end AS kmEnd
+     FROM refuels WHERE vehicle_id = ? AND sync_status <> 'failed'
+     ORDER BY refuel_at DESC, created_at DESC LIMIT 1`,
     [vehicle.id],
   );
-  return resolveExpectedKmStart(rows, 0, async () => {
-    const last = await apiFetch<{ kmEnd: number | null }>(`/vehicles/${vehicle.id}/last-refuel`);
-    return last.kmEnd;
-  });
+  if (last) return last.kmEnd;
+  try {
+    const serverLast = await apiFetch<{ kmEnd: number | null }>(`/vehicles/${vehicle.id}/last-refuel`);
+    return serverLast.kmEnd ?? 0;
+  } catch {
+    // Offline: form tetap terisi 0, bukan angka tebakan.
+    return 0;
+  }
 }
 
 /**
@@ -252,8 +256,8 @@ export async function syncNow(): Promise<SyncResult> {
       // Hanya antrean kendaraan+driver aktif: sisa antrean kendaraan lama tetap
       // pending (tidak ditandai failed) sampai pengguna berpindah kembali.
       const batch = planSyncBatch(
-        listRefuelRows(vehicle.id, user.id),
-        listOutboxPhotos(vehicle.id, user.id),
+        listSyncRefuelRows(vehicle.id, user.id),
+        listSyncOutboxPhotos(vehicle.id, user.id),
         BATCH_LIMIT,
       );
       if (batch.refuels.length === 0 && batch.photos.length === 0) break;

@@ -140,6 +140,33 @@ describe('POST /auth/login', () => {
     expect(await res.json()).toEqual({ code: 'WRONG_CREDENTIALS' });
   });
 
+  test('(b2) TRUST_PROXY=1: rate limit login memakai X-Forwarded-For, bukan IP socket', async () => {
+    const prevTrust = process.env.TRUST_PROXY;
+    process.env.TRUST_PROXY = '1';
+    const loginWithIp = (forwardedFor: string) =>
+      app.handle(
+        new Request('http://localhost/auth/login', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-forwarded-for': forwardedFor },
+          body: JSON.stringify({ username: DRIVER_PHONE, password: 'password-salah' }),
+        }),
+      );
+    try {
+      // Habiskan kuota satu IP forward: 10 kegagalan.
+      for (let i = 0; i < 10; i++) {
+        const res = await loginWithIp('203.0.113.7');
+        expect(res.status).toBe(401);
+      }
+      // Percobaan ke-11 dari IP forward berbeda tidak ikut terkunci.
+      const otherIp = await loginWithIp('203.0.113.9');
+      expect(otherIp.status).toBe(401);
+      expect(await otherIp.json()).toEqual({ code: 'WRONG_CREDENTIALS' });
+    } finally {
+      if (prevTrust === undefined) delete process.env.TRUST_PROXY;
+      else process.env.TRUST_PROXY = prevTrust;
+    }
+  });
+
   test('(h) user nonaktif → 401 WRONG_CREDENTIALS', async () => {
     await setActive(INACTIVE_ID, false);
     const res = await login(INACTIVE_PHONE, DRIVER_PASSWORD);
@@ -285,6 +312,24 @@ describe('POST /me/password', () => {
       .update(users)
       .set({ passwordHash: await hash(DRIVER_PASSWORD, 10) })
       .where(eq(users.id, DRIVER_ID));
+  });
+
+  test('(r) tebakan password lama berulang → akhirnya 429 RATE_LIMITED', async () => {
+    const { token } = (await (await login(DRIVER_PHONE, DRIVER_PASSWORD)).json()) as LoginBody;
+    let sawRateLimited = false;
+    for (let i = 0; i < 6; i++) {
+      const res = await changePassword(token, {
+        currentPassword: 'masih-salah',
+        newPassword: 'password-baru',
+      });
+      if (res.status === 429) {
+        expect(await res.json()).toEqual({ code: 'RATE_LIMITED' });
+        sawRateLimited = true;
+        break;
+      }
+      expect(res.status).toBe(401);
+    }
+    expect(sawRateLimited).toBe(true);
   });
 });
 

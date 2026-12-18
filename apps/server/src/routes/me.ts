@@ -8,6 +8,7 @@ import { users, vehicles } from '../db/schema';
 import { authPlugin } from '../plugins/auth';
 import { logError } from '../log';
 import { getObserverScope } from '../scope';
+import { hitRateLimit } from '../rateLimit';
 
 export const meRoutes = new Elysia()
   .use(authPlugin)
@@ -63,6 +64,10 @@ export const meRoutes = new Elysia()
     async ({ body, user, status }) => {
       if (!body.newPassword || body.newPassword.length < 6) {
         return status(422, { code: 'VALIDATION_ERROR' });
+      }
+      // Token curian tidak boleh menebak password lama tanpa batas.
+      if (!hitRateLimit(`change-password:${user.id}`, 5, 15 * 60 * 1000)) {
+        return status(429, { code: 'RATE_LIMITED' });
       }
       try {
         const [row] = await db
