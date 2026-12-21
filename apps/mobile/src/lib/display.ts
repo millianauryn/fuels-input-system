@@ -32,6 +32,25 @@ export function syncBadgeLabel({ pending, failed }: SyncCounts): string {
   return parts.join(' • ');
 }
 
+// Status koneksi mobile ↔ server, hasil ping ringan GET /config.
+export type ServerHealthStatus = 'checking' | 'online' | 'offline' | 'unreachable';
+
+/** Teks indikator koneksi; latensi hanya ditampilkan saat server menjawab. */
+export function serverHealthLabel(status: ServerHealthStatus, latencyMs: number | null): string {
+  switch (status) {
+    case 'online':
+      return latencyMs === null
+        ? 'Server terhubung'
+        : `Server terhubung • ${Math.max(1, Math.round(latencyMs))} ms`;
+    case 'offline':
+      return 'Tidak ada koneksi internet';
+    case 'unreachable':
+      return 'Server tidak terjangkau';
+    default:
+      return 'Memeriksa server…';
+  }
+}
+
 export type PhotoSource = { uri: string; headers?: Record<string, string> } | null;
 
 /**

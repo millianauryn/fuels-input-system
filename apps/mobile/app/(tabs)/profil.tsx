@@ -18,6 +18,7 @@ import { apiFetch } from '../../src/api/client';
 import CodeUnlockModal from '../../src/components/CodeUnlockModal';
 import KeyboardSafeArea from '../../src/components/KeyboardSafeArea';
 import ServerSettings from '../../src/components/ServerSettings';
+import ServerStatus from '../../src/components/ServerStatus';
 import { fmtKm } from '../../src/form/refuelForm';
 import {
   changedFields,
@@ -325,6 +326,10 @@ export default function ProfilScreen() {
               {lockedBadge.label}
             </Text>
           </View>
+        </View>
+        {/* Koneksi ke server bisa dicek tanpa mengirim data pengisian. */}
+        <View className="mt-gutter-sm">
+          <ServerStatus />
         </View>
       </View>
 

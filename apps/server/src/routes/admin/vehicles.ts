@@ -8,10 +8,11 @@ import { VehicleProfileSchema } from '@catat/shared';
 import { db, type Vehicle } from '../../db';
 import { isDuplicate } from '../../db/duplicates';
 import { diffChanges, logAudit } from '../../db/audit';
-import { users, vehicles } from '../../db/schema';
+import { profileEditCodes, refuels, users, vehicles } from '../../db/schema';
 import { authPlugin, requireAdmin, requireDashboard } from '../../plugins/auth';
 import { logError } from '../../log';
 import { getObserverScope } from '../../scope';
+import { deleteUpload } from '../../upload';
 
 const duplicateResponse = (err: unknown) => {
   if (isDuplicate(err, 'driver_id')) return { code: 'DRIVER_TAKEN' };
@@ -171,6 +172,70 @@ export const adminVehicleRoutes = new Elysia({ prefix: '/vehicles' })
         set.status = 422;
         return dup;
       }
+      logError('admin/vehicles', err);
+      set.status = 500;
+      return { code: 'DB_ERROR' };
+    }
+  })
+  // Hapus permanen hanya untuk kendaraan tanpa riwayat BBM; selain itu
+  // nonaktifkan (PATCH {active:false}) agar transaksi tetap utuh.
+  .delete('/:id', async ({ user, params, set }) => {
+    try {
+      const outcome = await db.transaction(async (tx) => {
+        const [vehicle] = await tx
+          .select()
+          .from(vehicles)
+          .where(eq(vehicles.id, params.id))
+          .for('update');
+        if (!vehicle) return { http: 404, body: { code: 'NOT_FOUND' }, photos: [] as string[] };
+
+        // Keputusan produk: riwayat BBM kendaraan ini ikut dihapus permanen.
+        const refuelRows = await tx
+          .select({
+            id: refuels.id,
+            photoStart: refuels.photoStart,
+            photoEnd: refuels.photoEnd,
+            photoReceipt: refuels.photoReceipt,
+          })
+          .from(refuels)
+          .where(eq(refuels.vehicleId, vehicle.id));
+
+        await logAudit(
+          user.id,
+          user.role,
+          'vehicle',
+          vehicle.id,
+          'delete',
+          {
+            plateNumber: { before: vehicle.plateNumber, after: null },
+            driverId: { before: vehicle.driverId, after: null },
+            deletedRefuels: { before: refuelRows.length, after: 0 },
+          },
+          tx,
+        );
+        // Kode edit profil menunjuk kendaraan ini; ikut dihapus.
+        await tx.delete(profileEditCodes).where(eq(profileEditCodes.vehicleId, vehicle.id));
+        await tx.delete(refuels).where(eq(refuels.vehicleId, vehicle.id));
+        await tx.delete(vehicles).where(eq(vehicles.id, vehicle.id));
+        return {
+          http: 200,
+          body: { ok: true, deletedRefuels: refuelRows.length },
+          photos: refuelRows.flatMap((r) => [r.photoStart, r.photoEnd, r.photoReceipt]),
+        };
+      });
+
+      // File foto dihapus setelah commit; kegagalan file tidak membatalkan DB.
+      for (const path of outcome.photos ?? []) {
+        if (!path) continue;
+        try {
+          await deleteUpload(path);
+        } catch (err) {
+          logError('admin/vehicles', err);
+        }
+      }
+      set.status = outcome.http;
+      return outcome.body;
+    } catch (err) {
       logError('admin/vehicles', err);
       set.status = 500;
       return { code: 'DB_ERROR' };

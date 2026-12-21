@@ -127,10 +127,17 @@ function startTunnel() {
 startTunnel();
 
 // Supervisor luar: kalau dev:all mati karena crash, jalankan lagi.
+// Backoff eksponensial untuk crash cepat berulang (mis. port 3003/5173 masih
+// dipegang proses lama) supaya tidak jadi loop 3 detik tanpa akhir.
 let devChild = null;
+let fastCrashes = 0;
+const FAST_CRASH_MS = 15_000;
+const BASE_DELAY_MS = 3000;
+const MAX_DELAY_MS = 60_000;
 
 function startDev() {
   if (shuttingDown) return;
+  const startedAt = Date.now();
   devChild = spawn(process.execPath, [resolve(repoRoot, 'scripts/dev-all.mjs')], {
     stdio: 'inherit',
     cwd: repoRoot,
@@ -142,8 +149,15 @@ function startDev() {
       console.log('[autostart] dev:all berhenti normal, keluar');
       process.exit(0);
     }
-    console.log(`[autostart] dev:all crash (${code}), ulang 3 detik`);
-    setTimeout(startDev, 3000);
+    fastCrashes = Date.now() - startedAt < FAST_CRASH_MS ? fastCrashes + 1 : 0;
+    const delay = Math.min(BASE_DELAY_MS * 2 ** Math.max(0, fastCrashes - 1), MAX_DELAY_MS);
+    console.log(`[autostart] dev:all crash (${code}), ulang ${Math.round(delay / 1000)} detik`);
+    if (fastCrashes === 5) {
+      console.log(
+        '[autostart] crash berulang: cek port 3003/5173 (proses lama) dan .dev-all.lock',
+      );
+    }
+    setTimeout(startDev, delay);
   });
 }
 startDev();

@@ -10,6 +10,8 @@ const RUN = randomUUID().slice(0, 8);
 const PASSWORD = 'combined-driver-password';
 const USERNAME = `driver-${RUN}`;
 const PLATE = `B 9001 ${RUN}`;
+const BRANCH = `CABANG-${RUN}`;
+const AREA = `AREA-${RUN}`;
 const otherUsername = `driver2-${RUN}`;
 const otherPlate = `B 9002 ${RUN}`;
 let tokenAdmin = '';
@@ -35,6 +37,8 @@ function body(username: string, plateNumber: string) {
     name: `Driver ${RUN}`,
     username,
     password: PASSWORD,
+    branch: BRANCH,
+    area: AREA,
     vehicle: {
       plateNumber,
       brand: 'Toyota',
@@ -85,6 +89,8 @@ test('POST /admin/drivers membuat user + vehicle dalam satu transaksi', async ()
   const [user] = await db.select().from(users).where(eq(users.id, result.user.id));
   const [vehicle] = await db.select().from(vehicles).where(eq(vehicles.id, result.vehicle.id));
   expect(user.username).toBe(USERNAME);
+  expect(user.branch).toBe(BRANCH);
+  expect(user.area).toBe(AREA);
   expect(vehicle.plateNumber).toBe(PLATE);
 });
 

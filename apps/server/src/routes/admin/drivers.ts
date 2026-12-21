@@ -29,6 +29,8 @@ export const adminDriverRoutes = new Elysia({ prefix: '/drivers' })
     async ({ user, body, set }) => {
       const name = body.name.trim();
       const username = body.username.trim();
+      const branch = body.branch?.trim() ?? '';
+      const area = body.area?.trim() ?? '';
       if (!name || !username || !body.password || body.password.length < 6) {
         set.status = 422;
         return { code: 'VALIDATION_ERROR' };
@@ -67,6 +69,8 @@ export const adminDriverRoutes = new Elysia({ prefix: '/drivers' })
             name,
             username,
             passwordHash,
+            branch,
+            area,
             active: true,
           });
           await logAudit(
@@ -79,6 +83,8 @@ export const adminDriverRoutes = new Elysia({ prefix: '/drivers' })
               name: { before: null, after: name },
               username: { before: null, after: username },
               role: { before: null, after: 'driver' },
+              branch: { before: null, after: branch },
+              area: { before: null, after: area },
               active: { before: null, after: true },
               password_changed: { before: null, after: true },
             },
@@ -123,6 +129,8 @@ export const adminDriverRoutes = new Elysia({ prefix: '/drivers' })
         name: t.String(),
         username: t.String(),
         password: t.String(),
+        branch: t.Optional(t.String()),
+        area: t.Optional(t.String()),
         vehicle: t.Object({
           plateNumber: t.String(),
           brand: t.String(),

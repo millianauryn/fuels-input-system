@@ -4,14 +4,22 @@
 import { Elysia, t } from 'elysia';
 import { randomUUID } from 'node:crypto';
 import { hash } from 'bcryptjs';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, or } from 'drizzle-orm';
 import { db } from '../../db';
 import { isDuplicate } from '../../db/duplicates';
 import { diffChanges, logAudit } from '../../db/audit';
-import { users, userBranches } from '../../db/schema';
+import {
+  auditLogs,
+  profileEditCodes,
+  refuels,
+  users,
+  userBranches,
+  vehicles,
+} from '../../db/schema';
 import { authPlugin, requireAdmin, requireDashboard } from '../../plugins/auth';
 import { logError } from '../../log';
 import { getObserverScope } from '../../scope';
+import { deleteUpload } from '../../upload';
 
 const ROLES = ['superadmin', 'driver', 'observer'] as const;
 type Role = (typeof ROLES)[number];
@@ -332,4 +340,112 @@ export const adminUserRoutes = new Elysia({ prefix: '/users' })
         allBranches: t.Optional(t.Boolean()),
       }),
     },
-  );
+  )
+  // Hapus permanen akun + kendaraannya + seluruh riwayat BBM + foto server.
+  // Keputusan produk: riwayat milik akun ikut hilang. Akun sendiri dilarang.
+  .delete('/:id', async ({ user, params, set }) => {
+    if (params.id === user.id) {
+      set.status = 422;
+      return { code: 'SELF_DELETE' };
+    }
+    try {
+      const outcome = await db.transaction(async (tx) => {
+        const [row] = await tx
+          .select()
+          .from(users)
+          .where(eq(users.id, params.id))
+          .for('update');
+        if (!row) return { http: 404, body: { code: 'NOT_FOUND' }, photos: [] as string[] };
+
+        const assigned = await tx
+          .select({ id: vehicles.id, plateNumber: vehicles.plateNumber })
+          .from(vehicles)
+          .where(eq(vehicles.driverId, row.id));
+        const vehicleIds = assigned.map((item) => item.id);
+
+        const refuelWhere =
+          vehicleIds.length > 0
+            ? or(eq(refuels.driverId, row.id), inArray(refuels.vehicleId, vehicleIds))
+            : eq(refuels.driverId, row.id);
+        const refuelRows = await tx
+          .select({
+            id: refuels.id,
+            photoStart: refuels.photoStart,
+            photoEnd: refuels.photoEnd,
+            photoReceipt: refuels.photoReceipt,
+          })
+          .from(refuels)
+          .where(refuelWhere);
+
+        await logAudit(
+          user.id,
+          user.role,
+          'user',
+          row.id,
+          'delete',
+          {
+            name: { before: row.name, after: null },
+            username: { before: row.username, after: null },
+            role: { before: row.role, after: null },
+            branch: { before: row.branch, after: null },
+            area: { before: row.area, after: null },
+            deletedVehicles: { before: assigned.length, after: 0 },
+            deletedRefuels: { before: refuelRows.length, after: 0 },
+          },
+          tx,
+        );
+        for (const item of assigned) {
+          await logAudit(
+            user.id,
+            user.role,
+            'vehicle',
+            item.id,
+            'delete',
+            { plateNumber: { before: item.plateNumber, after: null } },
+            tx,
+          );
+        }
+
+        // audit_logs.actor_id ber-FK ke users: riwayat aksi akun ini ikut
+        // dihapus, sedangkan audit tentangnya (entityId) tetap.
+        await tx.delete(auditLogs).where(eq(auditLogs.actorId, row.id));
+        if (vehicleIds.length > 0) {
+          await tx.delete(profileEditCodes).where(
+            inArray(profileEditCodes.vehicleId, vehicleIds),
+          );
+        }
+        await tx.delete(profileEditCodes).where(eq(profileEditCodes.issuedBy, row.id));
+        await tx.delete(userBranches).where(eq(userBranches.userId, row.id));
+        await tx.delete(refuels).where(refuelWhere);
+        if (vehicleIds.length > 0) {
+          await tx.delete(vehicles).where(inArray(vehicles.id, vehicleIds));
+        }
+        await tx.delete(users).where(eq(users.id, row.id));
+        return {
+          http: 200,
+          body: {
+            ok: true,
+            deletedVehicles: assigned.length,
+            deletedRefuels: refuelRows.length,
+          },
+          photos: refuelRows.flatMap((r) => [r.photoStart, r.photoEnd, r.photoReceipt]),
+        };
+      });
+
+      // File foto dihapus setelah commit; kegagalan file tidak membatalkan DB.
+      for (const path of outcome.photos ?? []) {
+        if (!path) continue;
+        try {
+          await deleteUpload(path);
+        } catch (err) {
+          logError('admin/users', err);
+        }
+      }
+      set.status = outcome.http;
+      return outcome.body;
+    } catch (err) {
+      logError('admin/users', err);
+      set.status = 500;
+      return { code: 'DB_ERROR' };
+    }
+  });

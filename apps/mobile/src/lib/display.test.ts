@@ -1,7 +1,14 @@
 // Helper tampilan murni: tanpa React Native/native module, jadi bisa diuji di bun.
 /// <reference types="bun-types" />
 import { describe, expect, it } from 'bun:test';
-import { fmtDateTime, fmtKmPerLiter, fmtNumber, photoSource, syncBadgeLabel } from './display';
+import {
+  fmtDateTime,
+  fmtKmPerLiter,
+  fmtNumber,
+  photoSource,
+  serverHealthLabel,
+  syncBadgeLabel,
+} from './display';
 
 describe('fmtDateTime', () => {
   it('formats local time with Indonesian short month', () => {
@@ -45,6 +52,22 @@ describe('syncBadgeLabel', () => {
 
   it('is empty when the queue is clean', () => {
     expect(syncBadgeLabel({ pending: 0, failed: 0 })).toBe('');
+  });
+});
+
+describe('serverHealthLabel', () => {
+  it('shows latency only when the server answered', () => {
+    expect(serverHealthLabel('online', 123.4)).toBe('Server terhubung • 123 ms');
+    expect(serverHealthLabel('online', null)).toBe('Server terhubung');
+  });
+
+  it('distinguishes no internet from an unreachable server', () => {
+    expect(serverHealthLabel('offline', null)).toBe('Tidak ada koneksi internet');
+    expect(serverHealthLabel('unreachable', null)).toBe('Server tidak terjangkau');
+  });
+
+  it('is checking before the first answer', () => {
+    expect(serverHealthLabel('checking', null)).toBe('Memeriksa server…');
   });
 });
 

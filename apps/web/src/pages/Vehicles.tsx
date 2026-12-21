@@ -21,6 +21,35 @@ export default function Vehicles() {
   const [deactivateTarget, setDeactivateTarget] = useState<VehicleRow | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [toggleError, setToggleError] = useState<string | null>(null);
+  // Hapus permanen kendaraan + riwayat BBM-nya (keputusan produk).
+  const [deleteTarget, setDeleteTarget] = useState<VehicleRow | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteNotice, setDeleteNotice] = useState<string | null>(null);
+
+  const applyDelete = async (v: VehicleRow) => {
+    setDeletingId(v.id);
+    setDeleteError(null);
+    setDeleteNotice(null);
+    try {
+      const result = await apiFetch<{ deletedRefuels?: number }>(
+        `/admin/vehicles/${v.id}`,
+        { method: 'DELETE' },
+      );
+      setDeleteNotice(
+        result.deletedRefuels
+          ? `Kendaraan ${v.plateNumber} dan ${result.deletedRefuels} transaksi BBM-nya dihapus permanen.`
+          : `Kendaraan ${v.plateNumber} dihapus permanen.`,
+      );
+      refetch();
+    } catch (err) {
+      const code = err instanceof ApiError ? err.code : 'UNKNOWN';
+      setDeleteError(vehicleErrorMessage(code));
+    } finally {
+      setDeletingId(null);
+      setDeleteTarget(null);
+    }
+  };
 
   const applyActive = async (v: VehicleRow, active: boolean) => {
     setTogglingId(v.id);
@@ -41,6 +70,7 @@ export default function Vehicles() {
     if (v.active) setDeactivateTarget(v);
     else void applyActive(v, true);
   };
+
 
   const vehicles = data ?? [];
 
@@ -95,6 +125,30 @@ export default function Vehicles() {
                 error
               </span>
               <p className="font-body text-body-sm">{toggleError}</p>
+            </div>
+          )}
+
+          {deleteNotice && (
+            <div
+              role="status"
+              className="flex items-start gap-gutter-sm p-3.5 rounded bg-emerald-tint text-on-emerald-tint"
+            >
+              <span className="material-symbols-outlined text-headline-sm shrink-0" aria-hidden="true">
+                check_circle
+              </span>
+              <p className="font-body text-body-sm">{deleteNotice}</p>
+            </div>
+          )}
+
+          {deleteError && (
+            <div
+              role="alert"
+              className="flex items-start gap-gutter-sm p-3.5 rounded bg-light-error-container text-light-on-error-container"
+            >
+              <span className="material-symbols-outlined text-headline-sm shrink-0" aria-hidden="true">
+                error
+              </span>
+              <p className="font-body text-body-sm">{deleteError}</p>
             </div>
           )}
 
@@ -173,6 +227,17 @@ export default function Vehicles() {
                             </button>
                             <button
                               type="button"
+                              disabled={deletingId === v.id}
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(v);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-light-error bg-light-surface-container-lowest text-light-error hover:bg-light-error-container transition-colors duration-state-change disabled:opacity-60"
+                            >
+                              <span className="font-label text-label-md">Hapus</span>
+                            </button>
+                            <button
+                              type="button"
                               role="switch"
                               aria-checked={v.active}
                               aria-label={v.active ? `Nonaktifkan ${v.plateNumber}` : `Aktifkan ${v.plateNumber}`}
@@ -212,6 +277,54 @@ export default function Vehicles() {
       )}
 
       {issueGlobal && <IssueCodeModal vehicle={null} onClose={() => setIssueGlobal(false)} />}
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 bg-sidebar-navy/70 flex items-center justify-center p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-vehicle-title"
+            className="w-full max-w-sm bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-xl p-6 flex flex-col gap-gutter-lg"
+          >
+            <div className="flex items-start gap-gutter-sm">
+              <span className="material-symbols-outlined text-light-error text-headline-sm shrink-0" aria-hidden="true">
+                delete_forever
+              </span>
+              <div>
+                <h2 id="delete-vehicle-title" className="font-headline text-headline-sm text-light-on-surface">
+                  Hapus permanen kendaraan ini?
+                </h2>
+                <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
+                  {deleteTarget.plateNumber} akan dihapus bersama SELURUH riwayat BBM dan
+                  fotonya di server. Tindakan ini tidak bisa dibatalkan. Jika hanya ingin
+                  menghentikan pemakaian, nonaktifkan saja.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-gutter-sm">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change"
+              >
+                <span className="font-label text-label-lg">Batal</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = deleteTarget;
+                  setDeleteTarget(null);
+                  void applyDelete(target);
+                }}
+                disabled={deletingId !== null}
+                className="px-4 py-2 rounded bg-light-error text-light-on-error hover:opacity-90 transition-colors duration-state-change disabled:opacity-60"
+              >
+                <span className="font-label text-label-lg">Hapus Permanen</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {deactivateTarget && (
         <div className="fixed inset-0 z-50 bg-sidebar-navy/70 flex items-center justify-center p-4">

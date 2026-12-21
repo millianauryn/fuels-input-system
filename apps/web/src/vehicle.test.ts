@@ -80,6 +80,9 @@ describe('vehicleErrorMessage', () => {
     expect(vehicleErrorMessage('VALIDATION_ERROR')).toBe('Periksa kembali isian.');
     expect(vehicleErrorMessage('NETWORK_ERROR')).toBe('Tidak dapat terhubung ke server. Periksa koneksi Anda.');
     expect(vehicleErrorMessage('DB_ERROR')).toBe('Terjadi kesalahan pada server. Coba beberapa saat lagi.');
+    expect(vehicleErrorMessage('HAS_REFUELS')).toBe(
+      'Kendaraan punya riwayat BBM dan tidak bisa dihapus. Nonaktifkan saja.',
+    );
   });
 
   test('kode tak dikenal → pesan fallback', () => {

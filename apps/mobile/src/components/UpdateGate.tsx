@@ -182,79 +182,87 @@ export default function UpdateGate({ children }: { children: ReactNode }) {
     <View className="flex-1">
       {children}
       {nativeUpdateAvailable && !forced && !nativeDismissed && cfg ? (
-        <View className="absolute inset-x-0 bottom-0 border-t border-light-outline-variant bg-light-surface-container-lowest px-page-margin py-gutter-md">
-          <View className="flex-row items-center gap-gutter-sm">
-            <Ionicons name="cloud-download-outline" size={18} color="#047857" />
-            <Text className="flex-1 font-label text-label-md text-navy-header">
-              Pembaruan aplikasi tersedia
-            </Text>
-          </View>
-          <View className="mt-gutter-sm flex-row gap-gutter-sm">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Perbarui Sekarang"
-              disabled={nativeApplying || !cfg.apkUrl.trim()}
-              onPress={() => { void startNativeUpdate(); }}
-              className={`flex-1 flex-row items-center justify-center gap-2 rounded bg-light-primary px-gutter-md py-gutter-sm ${
-                nativeApplying ? 'opacity-50' : 'active:opacity-90'
-              }`}
-            >
-              {nativeApplying ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
-              ) : (
-                <Ionicons name="download-outline" size={16} color="#FFFFFF" />
-              )}
-              <Text className="font-label text-label-md text-light-on-primary">
-                {nativeApplying ? 'Mengunduh...' : 'Perbarui'}
+        <>
+          {/* Latar digelapkan supaya jelas ada jendela update di atas konten. */}
+          <View className="absolute inset-0 bg-black/45" />
+          <View className="absolute inset-x-0 bottom-0 border-t border-light-outline-variant bg-light-surface-container-lowest px-page-margin py-gutter-md">
+            <View className="flex-row items-center gap-gutter-sm">
+              <Ionicons name="cloud-download-outline" size={18} color="#047857" />
+              <Text className="flex-1 font-label text-label-md text-navy-header">
+                Pembaruan aplikasi tersedia
               </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Nanti"
-              disabled={nativeApplying}
-              onPress={() => setNativeDismissed(true)}
-              className="items-center justify-center rounded border border-light-outline-variant px-gutter-md py-gutter-sm active:opacity-90"
-            >
-              <Text className="font-label text-label-md text-light-on-surface-variant">Nanti</Text>
-            </Pressable>
+            </View>
+            <View className="mt-gutter-sm flex-row gap-gutter-sm">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Perbarui Sekarang"
+                disabled={nativeApplying || !cfg.apkUrl.trim()}
+                onPress={() => { void startNativeUpdate(); }}
+                className={`flex-1 flex-row items-center justify-center gap-2 rounded bg-light-primary px-gutter-md py-gutter-sm ${
+                  nativeApplying ? 'opacity-50' : 'active:opacity-90'
+                }`}
+              >
+                {nativeApplying ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Ionicons name="download-outline" size={16} color="#FFFFFF" />
+                )}
+                <Text className="font-label text-label-md text-light-on-primary">
+                  {nativeApplying ? 'Mengunduh...' : 'Perbarui'}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Nanti"
+                disabled={nativeApplying}
+                onPress={() => setNativeDismissed(true)}
+                className="items-center justify-center rounded border border-light-outline-variant px-gutter-md py-gutter-sm active:opacity-90"
+              >
+                <Text className="font-label text-label-md text-light-on-surface-variant">Nanti</Text>
+              </Pressable>
+            </View>
           </View>
-        </View>
+        </>
       ) : otaAvailable && !otaDismissed && !nativeUpdateAvailable ? (
-        <View className="absolute inset-x-0 bottom-0 border-t border-light-outline-variant bg-light-surface-container-lowest px-page-margin py-gutter-md">
-          <View className="flex-row items-center gap-gutter-sm">
-            <Ionicons name="cloud-download-outline" size={18} color="#047857" />
-            <Text className="flex-1 font-label text-label-md text-navy-header">
-              Update tersedia
-            </Text>
+        <>
+          {/* Latar digelapkan supaya jelas ada jendela update di atas konten. */}
+          <View className="absolute inset-0 bg-black/45" />
+          <View className="absolute inset-x-0 bottom-0 border-t border-light-outline-variant bg-light-surface-container-lowest px-page-margin py-gutter-md">
+            <View className="flex-row items-center gap-gutter-sm">
+              <Ionicons name="cloud-download-outline" size={18} color="#047857" />
+              <Text className="flex-1 font-label text-label-md text-navy-header">
+                Update tersedia
+              </Text>
+            </View>
+            <View className="mt-gutter-sm flex-row gap-gutter-sm">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Muat Ulang"
+                disabled={applying}
+                onPress={applyOta}
+                className={`flex-1 flex-row items-center justify-center gap-2 rounded bg-light-primary px-gutter-md py-gutter-sm ${
+                  applying ? 'opacity-50' : 'active:opacity-90'
+                }`}
+              >
+                {applying ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Ionicons name="refresh-outline" size={16} color="#FFFFFF" />
+                )}
+                <Text className="font-label text-label-md text-light-on-primary">Muat Ulang</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Nanti"
+                disabled={applying}
+                onPress={() => setOtaDismissed(true)}
+                className="items-center justify-center rounded border border-light-outline-variant px-gutter-md py-gutter-sm active:opacity-90"
+              >
+                <Text className="font-label text-label-md text-light-on-surface-variant">Nanti</Text>
+              </Pressable>
+            </View>
           </View>
-          <View className="mt-gutter-sm flex-row gap-gutter-sm">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Muat Ulang"
-              disabled={applying}
-              onPress={applyOta}
-              className={`flex-1 flex-row items-center justify-center gap-2 rounded bg-light-primary px-gutter-md py-gutter-sm ${
-                applying ? 'opacity-50' : 'active:opacity-90'
-              }`}
-            >
-              {applying ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
-              ) : (
-                <Ionicons name="refresh-outline" size={16} color="#FFFFFF" />
-              )}
-              <Text className="font-label text-label-md text-light-on-primary">Muat Ulang</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Nanti"
-              disabled={applying}
-              onPress={() => setOtaDismissed(true)}
-              className="items-center justify-center rounded border border-light-outline-variant px-gutter-md py-gutter-sm active:opacity-90"
-            >
-              <Text className="font-label text-label-md text-light-on-surface-variant">Nanti</Text>
-            </Pressable>
-          </View>
-        </View>
+        </>
       ) : null}
     </View>
   );

@@ -96,6 +96,16 @@ export default function DriverCreateModal({ onClose, onSaved }: { onClose: () =>
             <input id="driver-password" type="password" autoComplete="new-password" value={form.password} onChange={set('password')} placeholder="Minimal 6 karakter" className={INPUT_CLASS} />
             <FieldError message={errors.password} />
           </div>
+          <div className="flex flex-col gap-gutter-xs">
+            <label htmlFor="driver-branch" className="font-label text-label-md text-light-on-surface">Cabang</label>
+            <input id="driver-branch" value={form.branch} onChange={set('branch')} placeholder="PT PULAU BARU JAYA" className={INPUT_CLASS} />
+            <FieldError message={errors.branch} />
+          </div>
+          <div className="flex flex-col gap-gutter-xs">
+            <label htmlFor="driver-area" className="font-label text-label-md text-light-on-surface">Area / Region</label>
+            <input id="driver-area" value={form.area} onChange={set('area')} placeholder="KALIMANTAN SELATAN" className={INPUT_CLASS} />
+            <FieldError message={errors.area} />
+          </div>
 
           <div className="sm:col-span-2 pt-2 border-t border-light-outline-variant">
             <p className="font-title text-title-sm text-navy-header">Data Kendaraan</p>

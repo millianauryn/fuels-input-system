@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { driverErrorMessage, validateDriverForm, type DriverFormValues } from './driver';
+import {
+  driverCreateBody,
+  driverErrorMessage,
+  validateDriverForm,
+  type DriverFormValues,
+} from './driver';
 
 const VALID: DriverFormValues = {
   name: 'Driver Satu',
@@ -41,6 +46,20 @@ describe('validateDriverForm', () => {
   test('tahun dan KM awal harus angka bulat', () => {
     expect(validateDriverForm({ ...VALID, year: '20.5' }).year).toBe('Tahun harus angka bulat.');
     expect(validateDriverForm({ ...VALID, initialKm: '-1' }).initialKm).toBe('KM awal harus angka bulat >= 0.');
+  });
+});
+
+describe('driverCreateBody', () => {
+  test('mengirim cabang dan area akun (di-trim)', () => {
+    const body = driverCreateBody({
+      ...VALID,
+      branch: ' PT PULAU BARU JAYA ',
+      area: ' KALIMANTAN SELATAN ',
+    });
+    expect(body).toMatchObject({
+      branch: 'PT PULAU BARU JAYA',
+      area: 'KALIMANTAN SELATAN',
+    });
   });
 });
 

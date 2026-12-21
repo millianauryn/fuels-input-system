@@ -1,6 +1,8 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { ApiError, apiFetch } from '../api';
+import { driverCreateBody, driverErrorMessage } from '../driver';
 import { useApi } from '../hooks/useApi';
+import { validateUserForm } from '../user';
 import {
   validateVehicleForm,
   vehicleErrorMessage,
@@ -38,6 +40,22 @@ const fromVehicle = (v: VehicleRow): VehicleFormValues => ({
   driverId: v.driverId ?? '',
 });
 
+type NewAccountValues = {
+  name: string;
+  username: string;
+  password: string;
+  branch: string;
+  area: string;
+};
+
+const EMPTY_ACCOUNT: NewAccountValues = {
+  name: '',
+  username: '',
+  password: '',
+  branch: '',
+  area: '',
+};
+
 const INPUT_CLASS =
   'w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-light-secondary';
 const MONO_INPUT_CLASS = `${INPUT_CLASS} font-mono text-mono-sm`;
@@ -61,6 +79,10 @@ export default function VehicleFormModal({
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [serverCode, setServerCode] = useState<string | null>(null);
+  // Mode tambah saja: kendaraan dibuat duluan sambil membuat akun drivernya.
+  const [withAccount, setWithAccount] = useState(false);
+  const [account, setAccount] = useState<NewAccountValues>(EMPTY_ACCOUNT);
+  const [accountErrors, setAccountErrors] = useState<Partial<Record<keyof NewAccountValues, string>>>({});
 
   // Opsi dropdown: hanya driver aktif.
   const { data: drivers } = useApi<DriverOption[]>(
@@ -79,6 +101,12 @@ export default function VehicleFormModal({
     setForm((f) => ({ ...f, [field]: e.target.value }));
   };
 
+  const setAccountField = (field: keyof NewAccountValues) => (e: ChangeEvent<HTMLInputElement>) => {
+    setAccount((a) => ({ ...a, [field]: e.target.value }));
+  };
+
+  const creatingAccount = !vehicle && withAccount;
+
   const save = async () => {
     setSubmitting(true);
     setServerError(null);
@@ -95,13 +123,29 @@ export default function VehicleFormModal({
       driverId: form.driverId === '' ? null : form.driverId,
     };
     try {
-      if (vehicle) await apiFetch(`/admin/vehicles/${vehicle.id}`, { method: 'PATCH', body });
-      else await apiFetch('/admin/vehicles', { method: 'POST', body });
+      if (creatingAccount) {
+        // Akun + kendaraan dibuat satu transaksi di server; kalau salah satu
+        // gagal (username/plat duplikat), keduanya batal.
+        await apiFetch('/admin/drivers', {
+          method: 'POST',
+          body: driverCreateBody({
+            ...account,
+            role: 'driver',
+            branches: [],
+            allBranches: false,
+            ...form,
+          }),
+        });
+      } else if (vehicle) {
+        await apiFetch(`/admin/vehicles/${vehicle.id}`, { method: 'PATCH', body });
+      } else {
+        await apiFetch('/admin/vehicles', { method: 'POST', body });
+      }
       onSaved();
     } catch (err) {
       const code = err instanceof ApiError ? err.code : 'UNKNOWN';
       setServerCode(code);
-      setServerError(vehicleErrorMessage(code));
+      setServerError(creatingAccount ? driverErrorMessage(code) : vehicleErrorMessage(code));
     } finally {
       setSubmitting(false);
     }
@@ -112,7 +156,21 @@ export default function VehicleFormModal({
     if (submitting) return;
     const errs = validateVehicleForm(form);
     setErrors(errs);
-    if (Object.keys(errs).length > 0) return;
+    let accountHasError = false;
+    if (creatingAccount) {
+      const userErrs = validateUserForm(
+        { ...account, role: 'driver', branches: [], allBranches: false },
+        true,
+      );
+      const nextAccountErrors = {
+        name: userErrs.name,
+        username: userErrs.username,
+        password: userErrs.password,
+      };
+      setAccountErrors(nextAccountErrors);
+      accountHasError = Object.values(nextAccountErrors).some(Boolean);
+    }
+    if (Object.keys(errs).length > 0 || accountHasError) return;
     void save();
   };
 
@@ -264,27 +322,76 @@ export default function VehicleFormModal({
             <FieldError message={errors.chassisNumber} />
           </div>
 
-          <div className="sm:col-span-2 flex flex-col gap-gutter-xs">
-            <label htmlFor="vehicle-driver" className="font-label text-label-md text-light-on-surface">
-              Driver (opsional)
-            </label>
-            <select id="vehicle-driver" value={form.driverId} onChange={setField('driverId')} className={INPUT_CLASS}>
-              <option value="">— Tanpa driver —</option>
-              {currentDriver.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-              {activeDrivers.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-            <p className="font-body text-body-sm text-light-on-surface-variant">
-              Satu driver hanya bisa ditugaskan ke satu kendaraan.
-            </p>
-          </div>
+          {creatingAccount ? null : (
+            <div className="sm:col-span-2 flex flex-col gap-gutter-xs">
+              <label htmlFor="vehicle-driver" className="font-label text-label-md text-light-on-surface">
+                Driver (opsional)
+              </label>
+              <select id="vehicle-driver" value={form.driverId} onChange={setField('driverId')} className={INPUT_CLASS}>
+                <option value="">— Tanpa driver —</option>
+                {currentDriver.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+                {activeDrivers.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Satu driver hanya bisa ditugaskan ke satu kendaraan.
+              </p>
+            </div>
+          )}
+
+          {vehicle ? null : (
+            <div className="sm:col-span-2 flex flex-col gap-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low p-3">
+              <label htmlFor="vehicle-with-account" className="flex items-center gap-2 font-label text-label-md text-light-on-surface">
+                <input
+                  id="vehicle-with-account"
+                  type="checkbox"
+                  className="h-4 w-4"
+                  checked={withAccount}
+                  onChange={(e) => setWithAccount(e.target.checked)}
+                />
+                Buat akun driver baru sekaligus
+              </label>
+              {withAccount ? (
+                <>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">
+                    Akun dan kendaraan disimpan bersama: jika salah satu gagal, keduanya batal.
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                    <div className="flex flex-col gap-gutter-xs">
+                      <label htmlFor="account-name" className="font-label text-label-md text-light-on-surface">Nama Driver</label>
+                      <input id="account-name" value={account.name} onChange={setAccountField('name')} className={INPUT_CLASS} />
+                      <FieldError message={accountErrors.name} />
+                    </div>
+                    <div className="flex flex-col gap-gutter-xs">
+                      <label htmlFor="account-username" className="font-label text-label-md text-light-on-surface">Username</label>
+                      <input id="account-username" value={account.username} onChange={setAccountField('username')} className={MONO_INPUT_CLASS} />
+                      <FieldError message={accountErrors.username} />
+                    </div>
+                    <div className="flex flex-col gap-gutter-xs sm:col-span-2">
+                      <label htmlFor="account-password" className="font-label text-label-md text-light-on-surface">Kata Sandi</label>
+                      <input id="account-password" type="password" autoComplete="new-password" value={account.password} onChange={setAccountField('password')} placeholder="Minimal 6 karakter" className={INPUT_CLASS} />
+                      <FieldError message={accountErrors.password} />
+                    </div>
+                    <div className="flex flex-col gap-gutter-xs">
+                      <label htmlFor="account-branch" className="font-label text-label-md text-light-on-surface">Cabang</label>
+                      <input id="account-branch" value={account.branch} onChange={setAccountField('branch')} placeholder="PT PULAU BARU JAYA" className={INPUT_CLASS} />
+                    </div>
+                    <div className="flex flex-col gap-gutter-xs">
+                      <label htmlFor="account-area" className="font-label text-label-md text-light-on-surface">Area / Region</label>
+                      <input id="account-area" value={account.area} onChange={setAccountField('area')} placeholder="KALIMANTAN SELATAN" className={INPUT_CLASS} />
+                    </div>
+                  </div>
+                </>
+              ) : null}
+            </div>
+          )}
 
           <div className="sm:col-span-2 flex flex-col gap-gutter-xs">
             <label htmlFor="vehicle-notes" className="font-label text-label-md text-light-on-surface">

@@ -103,6 +103,8 @@ export function vehicleErrorMessage(code: string): string {
       return 'Tidak dapat terhubung ke server. Periksa koneksi Anda.';
     case 'DB_ERROR':
       return 'Terjadi kesalahan pada server. Coba beberapa saat lagi.';
+    case 'HAS_REFUELS':
+      return 'Kendaraan punya riwayat BBM dan tidak bisa dihapus. Nonaktifkan saja.';
     default:
       return 'Gagal menyimpan kendaraan. Coba lagi.';
   }

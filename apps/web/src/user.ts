@@ -100,6 +100,12 @@ export function userErrorMessage(code: string): string {
       return 'Terjadi kesalahan pada server. Coba beberapa saat lagi.';
     case 'SELF_LOCKOUT':
       return 'Tidak bisa menonaktifkan atau menurunkan akun sendiri.';
+    case 'SELF_DELETE':
+      return 'Tidak bisa menghapus akun sendiri.';
+    case 'HAS_REFUELS':
+      return 'Akun punya riwayat BBM dan tidak bisa dihapus. Nonaktifkan saja.';
+    case 'HAS_HISTORY':
+      return 'Akun punya riwayat audit dan tidak bisa dihapus. Nonaktifkan saja.';
     default:
       return 'Gagal menyimpan user. Coba lagi.';
   }

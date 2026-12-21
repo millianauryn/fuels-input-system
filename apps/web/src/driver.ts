@@ -54,6 +54,8 @@ export function driverCreateBody(form: DriverFormValues) {
     name: form.name.trim(),
     username: form.username.trim(),
     password: form.password,
+    branch: form.branch.trim(),
+    area: form.area.trim(),
     vehicle: {
       plateNumber: form.plateNumber.trim(),
       brand: form.brand.trim(),

@@ -62,6 +62,13 @@ describe('userErrorMessage', () => {
     expect(userErrorMessage('NETWORK_ERROR')).toBe('Tidak dapat terhubung ke server. Periksa koneksi Anda.');
     expect(userErrorMessage('DB_ERROR')).toBe('Terjadi kesalahan pada server. Coba beberapa saat lagi.');
     expect(userErrorMessage('SELF_LOCKOUT')).toBe('Tidak bisa menonaktifkan atau menurunkan akun sendiri.');
+    expect(userErrorMessage('SELF_DELETE')).toBe('Tidak bisa menghapus akun sendiri.');
+    expect(userErrorMessage('HAS_REFUELS')).toBe(
+      'Akun punya riwayat BBM dan tidak bisa dihapus. Nonaktifkan saja.',
+    );
+    expect(userErrorMessage('HAS_HISTORY')).toBe(
+      'Akun punya riwayat audit dan tidak bisa dihapus. Nonaktifkan saja.',
+    );
   });
 
   test('kode tak dikenal → pesan fallback', () => {

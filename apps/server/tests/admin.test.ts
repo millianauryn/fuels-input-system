@@ -770,8 +770,13 @@ describe('audit logs admin', () => {
     );
     expect(res.status).toBe(200);
     const rows = (await res.json()) as { id: string; actorName?: string; createdAt: string }[];
-    expect(rows.map((row) => row.id)).toEqual([NEW, OLD]);
-    expect(rows[0].actorName).toBeTruthy();
+    // Tes lain boleh menambah baris vehicle di jendela yang sama; yang diuji
+    // adalah urutan dua fixture ini, bukan isi global.
+    expect(rows.filter((row) => row.id === NEW || row.id === OLD).map((row) => row.id)).toEqual([
+      NEW,
+      OLD,
+    ]);
+    expect(rows.find((row) => row.id === NEW)?.actorName).toBeTruthy();
   });
 
   test('(w) filter action, limit default/cap, parameter invalid', async () => {

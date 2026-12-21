@@ -45,6 +45,43 @@ export default function Users() {
   const [deactivateTarget, setDeactivateTarget] = useState<UserRow | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [toggleError, setToggleError] = useState<string | null>(null);
+  // Hapus permanen akun + kendaraan + riwayat BBM-nya (keputusan produk).
+  // Popup konfirmasi menegaskan akibatnya sebelum request dikirim.
+  const [deleteTarget, setDeleteTarget] = useState<UserRow | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteNotice, setDeleteNotice] = useState<string | null>(null);
+  // Langkah konfirmasi kedua: nama akun harus diketik persis sebelum hapus.
+  const [typeTarget, setTypeTarget] = useState<UserRow | null>(null);
+  const [typeConfirm, setTypeConfirm] = useState('');
+
+  const applyDelete = async (u: UserRow) => {
+    setDeletingId(u.id);
+    setDeleteError(null);
+    setDeleteNotice(null);
+    try {
+      const result = await apiFetch<{
+        deletedVehicles?: number;
+        deletedRefuels?: number;
+      }>(`/admin/users/${u.id}`, { method: 'DELETE' });
+      const extra = [
+        result.deletedVehicles ? `${result.deletedVehicles} kendaraan` : '',
+        result.deletedRefuels ? `${result.deletedRefuels} transaksi BBM` : '',
+      ]
+        .filter(Boolean)
+        .join(' + ');
+      setDeleteNotice(
+        extra ? `${u.name} dihapus permanen (${extra}).` : `${u.name} dihapus permanen.`,
+      );
+      refetch();
+    } catch (err) {
+      const code = err instanceof ApiError ? err.code : 'UNKNOWN';
+      setDeleteError(userErrorMessage(code));
+    } finally {
+      setDeletingId(null);
+      setDeleteTarget(null);
+    }
+  };
 
   const applyActive = async (u: UserRow, active: boolean) => {
     setTogglingId(u.id);
@@ -151,6 +188,30 @@ export default function Users() {
             </div>
           )}
 
+          {deleteNotice && (
+            <div
+              role="status"
+              className="flex items-start gap-gutter-sm p-3.5 rounded bg-emerald-tint text-on-emerald-tint"
+            >
+              <span className="material-symbols-outlined text-headline-sm shrink-0" aria-hidden="true">
+                check_circle
+              </span>
+              <p className="font-body text-body-sm">{deleteNotice}</p>
+            </div>
+          )}
+
+          {deleteError && (
+            <div
+              role="alert"
+              className="flex items-start gap-gutter-sm p-3.5 rounded bg-light-error-container text-light-on-error-container"
+            >
+              <span className="material-symbols-outlined text-headline-sm shrink-0" aria-hidden="true">
+                error
+              </span>
+              <p className="font-body text-body-sm">{deleteError}</p>
+            </div>
+          )}
+
           <section
             aria-label="Daftar User"
             className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden shadow-sm"
@@ -222,6 +283,19 @@ export default function Users() {
                             >
                               <span className="font-label text-label-md">Edit</span>
                             </button>
+                            {u.id === authUser?.id ? null : (
+                              <button
+                                type="button"
+                                disabled={deletingId === u.id}
+                                onClick={() => {
+                                  setDeleteError(null);
+                                  setDeleteTarget(u);
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-light-error bg-light-surface-container-lowest text-light-error hover:bg-light-error-container transition-colors duration-state-change disabled:opacity-60"
+                              >
+                                <span className="font-label text-label-md">Hapus</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               role="switch"
@@ -272,6 +346,119 @@ export default function Users() {
             setFormUser(undefined);
           }}
         />
+      )}
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 bg-sidebar-navy/70 flex items-center justify-center p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-user-title"
+            className="w-full max-w-sm bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-xl p-6 flex flex-col gap-gutter-lg"
+          >
+            <div className="flex items-start gap-gutter-sm">
+              <span className="material-symbols-outlined text-light-error text-headline-sm shrink-0" aria-hidden="true">
+                delete_forever
+              </span>
+              <div>
+                <h2 id="delete-user-title" className="font-headline text-headline-sm text-light-on-surface">
+                  Hapus permanen user ini?
+                </h2>
+                <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
+                  {deleteTarget.name} akan dihapus bersama kendaraannya, SELURUH riwayat BBM,
+                  dan foto di server. Tindakan ini tidak bisa dibatalkan. Jika hanya ingin
+                  menutup akses, nonaktifkan saja.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-gutter-sm">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change"
+              >
+                <span className="font-label text-label-lg">Batal</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = deleteTarget;
+                  setDeleteTarget(null);
+                  setTypeConfirm('');
+                  setTypeTarget(target);
+                }}
+                className="px-4 py-2 rounded bg-light-error text-light-on-error hover:opacity-90 transition-colors duration-state-change"
+              >
+                <span className="font-label text-label-lg">Lanjut</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {typeTarget && (
+        <div className="fixed inset-0 z-50 bg-sidebar-navy/70 flex items-center justify-center p-4">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-confirm-title"
+            className="w-full max-w-sm bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-xl p-6 flex flex-col gap-gutter-lg"
+          >
+            <div className="flex items-start gap-gutter-sm">
+              <span className="material-symbols-outlined text-light-error text-headline-sm shrink-0" aria-hidden="true">
+                warning
+              </span>
+              <div>
+                <h2 id="delete-confirm-title" className="font-headline text-headline-sm text-light-on-surface">
+                  Konfirmasi terakhir
+                </h2>
+                <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
+                  Ketik nama akun <strong className="text-light-on-surface">{typeTarget.name}</strong>{' '}
+                  untuk mengaktifkan tombol hapus. Akun, kendaraan, riwayat BBM, dan foto akan hilang
+                  permanen.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col gap-gutter-xs">
+              <label htmlFor="delete-confirm-name" className="font-label text-label-md text-light-on-surface">
+                Nama akun
+              </label>
+              <input
+                id="delete-confirm-name"
+                type="text"
+                autoComplete="off"
+                value={typeConfirm}
+                onChange={(e) => setTypeConfirm(e.target.value)}
+                placeholder={typeTarget.name}
+                className="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-light-secondary"
+              />
+              {typeConfirm !== '' && typeConfirm.trim() !== typeTarget.name ? (
+                <p className="font-label text-label-sm text-light-error">Nama tidak sama persis.</p>
+              ) : null}
+            </div>
+            <div className="flex items-center justify-end gap-gutter-sm">
+              <button
+                type="button"
+                onClick={() => setTypeTarget(null)}
+                className="px-4 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change"
+              >
+                <span className="font-label text-label-lg">Batal</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = typeTarget;
+                  setTypeTarget(null);
+                  void applyDelete(target);
+                }}
+                disabled={deletingId !== null || typeConfirm.trim() !== typeTarget.name}
+                className="px-4 py-2 rounded bg-light-error text-light-on-error hover:opacity-90 transition-colors duration-state-change disabled:opacity-40 disabled:pointer-events-none"
+              >
+                <span className="font-label text-label-lg">Hapus Permanen</span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {deactivateTarget && (
