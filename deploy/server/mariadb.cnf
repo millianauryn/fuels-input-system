@@ -1,0 +1,19 @@
+# Tuning MariaDB untuk mesin RAM kecil (±1,6 GB tersisa).
+# Sertakan dari my.ini utama (Windows: biasanya
+# C:\Program Files\MariaDB 11.4\etc\my.ini) dengan:
+#   !include C:/path/ke/mariadb.cnf
+# atau salin bagian [mysqld] ke my.ini, lalu restart layanan MariaDB.
+[mysqld]
+# RAM utama InnoDB;128M cukup untuk ratusan ribu baris transaksi BBM.
+innodb_buffer_pool_size=128M
+innodb_log_buffer_size=8M
+# MyISAM/dictionary kecil.
+key_buffer_size=8M
+# Koneksi aplikasi sedikit (satu proses API + sesekali migrasi).
+max_connections=20
+skip_name_resolve=1
+# Tabel sementara dibatasi; menghindari pemakaian RAM tak terduga.
+tmp_table_size=16M
+max_heap_table_size=16M
+# Matikan performance_schema: hemat puluhan MB tanpa fitur yang dipakai.
+performance_schema=OFF

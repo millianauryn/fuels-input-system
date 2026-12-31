@@ -82,7 +82,7 @@ export default function SearchableSelect({
           >
             {filtered.length === 0 ? (
               <li className="px-3 py-2 font-body text-body-sm text-light-on-surface-variant">
-                Tidak ada kendaraan/driver yang cocok.
+                Tidak ada opsi yang cocok.
               </li>
             ) : (
               filtered.map((option) => (

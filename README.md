@@ -357,6 +357,10 @@ bun run photos:cleanup
 
 ## Deployment satu VPS (Docker Compose)
 
+> **Server Windows dengan RAM terbatas (tanpa Docker)?** Pakai panduan ringkas
+> `docs/deploy-server.md`: MariaDB native + API Bun + web statis + tunnel,
+> total ±500 MB RAM.
+
 Compose menjalankan MariaDB + server Bun + dashboard web (nginx di port 8080),
 menjalankan migrasi dan seed saat start, lalu menyajikan API di port 3000.
 Hanya server/web yang membuka port host, jadi tidak bentrok dengan MariaDB dev

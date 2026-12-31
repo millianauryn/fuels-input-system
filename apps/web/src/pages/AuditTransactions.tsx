@@ -11,6 +11,7 @@ import {
 } from '../audit';
 import ErrorState from '../components/ErrorState';
 import { PageShell } from '../components/Layout';
+import SearchableSelect from '../components/SearchableSelect';
 import { fmtDateTime } from '../format';
 import { useApi } from '../hooks/useApi';
 import type { RefuelRow } from '../refuelsTable';
@@ -75,18 +76,14 @@ export default function AuditTransactions() {
                 <label htmlFor="filter-action" className="font-label text-label-md text-light-on-surface-variant">
                   Aksi
                 </label>
-                <select
+                <SearchableSelect
                   id="filter-action"
                   value={action}
-                  onChange={(e) => setAction(e.target.value)}
-                  className={INPUT_CLASS}
-                >
-                  {ACTION_FILTERS.map(({ value, label }) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                  options={ACTION_FILTERS}
+                  onChange={setAction}
+                  placeholder="Cari aksi…"
+                  inputClassName={INPUT_CLASS}
+                />
               </div>
               <div className="flex flex-col gap-gutter-xs">
                 <label htmlFor="filter-from" className="font-label text-label-md text-light-on-surface-variant">

@@ -160,36 +160,36 @@ export default function Refuels() {
                 <label htmlFor="filter-area" className="font-label text-label-md text-light-on-surface-variant">
                   Area / Region
                 </label>
-                <select
+                <SearchableSelect
                   id="filter-area"
                   value={areaFilter}
-                  onChange={(e) => {
-                    setAreaFilter(e.target.value);
+                  options={[
+                    { value: '', label: 'Semua Area' },
+                    ...areas.map((area) => ({ value: area, label: area })),
+                  ]}
+                  onChange={(value) => {
+                    setAreaFilter(value);
                     setBranchFilter('');
                   }}
-                  className={INPUT_CLASS}
-                >
-                  <option value="">Semua Area</option>
-                  {areas.map((area) => (
-                    <option key={area} value={area}>{area}</option>
-                  ))}
-                </select>
+                  placeholder="Cari area…"
+                  inputClassName={INPUT_CLASS}
+                />
               </div>
               <div className="lg:col-span-5 flex flex-col gap-gutter-xs">
                 <label htmlFor="filter-branch" className="font-label text-label-md text-light-on-surface-variant">
                   Cabang
                 </label>
-                <select
+                <SearchableSelect
                   id="filter-branch"
                   value={branchFilter}
-                  onChange={(e) => setBranchFilter(e.target.value)}
-                  className={INPUT_CLASS}
-                >
-                  <option value="">Semua Cabang</option>
-                  {branches.map((branch) => (
-                    <option key={branch} value={branch}>{branch}</option>
-                  ))}
-                </select>
+                  options={[
+                    { value: '', label: 'Semua Cabang' },
+                    ...branches.map((branch) => ({ value: branch, label: branch })),
+                  ]}
+                  onChange={setBranchFilter}
+                  placeholder="Cari cabang…"
+                  inputClassName={INPUT_CLASS}
+                />
               </div>
               <div className="lg:col-span-2 flex flex-col gap-gutter-xs">
                 <button

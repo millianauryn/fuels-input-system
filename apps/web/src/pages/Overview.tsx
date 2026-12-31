@@ -5,6 +5,7 @@ import { useAuth } from '../auth';
 import ErrorState from '../components/ErrorState';
 import KpiCard from '../components/KpiCard';
 import { PageShell } from '../components/Layout';
+import SearchableSelect from '../components/SearchableSelect';
 import { fmtDateTime, fmtKm, fmtKmPerLiter, fmtLiter, fmtRp } from '../format';
 import { useApi } from '../hooks/useApi';
 
@@ -34,10 +35,98 @@ type OverviewBody = {
   perDriver: PerDriver[];
 };
 
+// Baris ringan dari GET /refuels?vehicleId= (maks. 50 terbaru).
+type HistoryRow = {
+  id: string;
+  kmStart: number;
+  kmEnd: number;
+  liters: string;
+  cost: string;
+  refuelAt: string;
+  status: 'normal' | 'perlu_cek';
+};
+
+const STATUS_CHIP: Record<HistoryRow['status'], { label: string; className: string }> = {
+  normal: { label: 'Normal', className: 'bg-emerald-container text-on-emerald-container' },
+  perlu_cek: { label: 'Perlu Cek', className: 'bg-amber-container text-on-amber-container' },
+};
+
+// Rincian riwayat satu kendaraan; dimount hanya saat baris dibuka (lazy fetch).
+function VehicleHistory({ vehicleId }: { vehicleId: string }) {
+  const { data, error, loading, refetch } = useApi<HistoryRow[]>(
+    () => apiFetch<HistoryRow[]>(`/refuels?vehicleId=${encodeURIComponent(vehicleId)}`),
+    [vehicleId],
+  );
+  const navigate = useNavigate();
+
+  return (
+    <div className="flex flex-col gap-gutter-sm px-4 py-4 bg-light-surface-container-low">
+      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <p className="font-label text-label-md uppercase tracking-wider text-light-on-surface-variant">
+          Riwayat Pengisian
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate(`/refuels?vehicleId=${encodeURIComponent(vehicleId)}`)}
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change"
+        >
+          Buka halaman riwayat lengkap
+          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+        </button>
+      </div>
+
+      {loading ? (
+        <p className="font-body text-body-sm text-light-on-surface-variant">Memuat riwayat…</p>
+      ) : error ? (
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          <p className="font-body text-body-sm text-light-error flex-1">Gagal memuat riwayat.</p>
+          <button
+            type="button"
+            onClick={refetch}
+            className="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change"
+          >
+            Coba Lagi
+          </button>
+        </div>
+      ) : (data ?? []).length === 0 ? (
+        <p className="font-body text-body-sm text-light-on-surface-variant">
+          Belum ada pengisian BBM tercatat.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-gutter-xs">
+          {(data ?? []).map((r) => {
+            const distance = r.kmEnd - r.kmStart;
+            const chip = STATUS_CHIP[r.status] ?? STATUS_CHIP.normal;
+            return (
+              <li
+                key={r.id}
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2"
+              >
+                <span className="font-body text-body-sm text-light-on-surface tabular-nums whitespace-nowrap">
+                  {fmtDateTime(r.refuelAt)}
+                </span>
+                <span className="font-mono text-body-sm text-navy-header tabular-nums whitespace-nowrap">
+                  KM {fmtKm(r.kmStart)} → {fmtKm(r.kmEnd)}
+                  <span className="ml-2 text-light-on-surface-variant">(+{fmtKm(distance)})</span>
+                </span>
+                <span className="font-body text-body-sm text-light-on-surface tabular-nums whitespace-nowrap">
+                  {fmtLiter(Number(r.liters))} • {fmtRp(Number(r.cost))}
+                </span>
+                <span className={`ml-auto rounded-full px-2.5 py-0.5 font-label text-label-sm ${chip.className}`}>
+                  {chip.label}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 const TITLE = 'Monitoring Konsumsi BBM Armada';
 
 export default function Overview() {
-  const navigate = useNavigate();
   const { user } = useAuth();
   const { data, error, loading, refetch } = useApi<OverviewBody>(
     () => apiFetch<OverviewBody>('/admin/overview'),
@@ -47,12 +136,14 @@ export default function Overview() {
   const [areaFilter, setAreaFilter] = useState('');
   const [branchFilter, setBranchFilter] = useState('');
   const [search, setSearch] = useState('');
+  // Baris terbuka (akordeon): rincian riwayat tampil di bawah baris itu.
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  // Cabang yang ditutup: dropdown ada di nama cabang, isi (baris driver) bisa
+  // dilipat; default terbuka supaya ringkasan tetap terlihat tanpa klik.
+  const [collapsedBranches, setCollapsedBranches] = useState<Set<string>>(new Set());
 
   // Subjudul: bulan berjalan, mis. "Desember 2026".
   const monthLabel = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(new Date());
-
-  // Baris tabel → riwayat pengisian kendaraan itu (param dibaca Task 19).
-  const goRefuels = (vehicleId: string) => navigate(`/refuels?vehicleId=${encodeURIComponent(vehicleId)}`);
 
   const unique = (values: (string | null)[]) =>
     [...new Set(values.filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b));
@@ -123,36 +214,36 @@ export default function Overview() {
               <label htmlFor="filter-area" className="font-label text-label-md text-light-on-surface">
                 Area / Region
               </label>
-              <select
+              <SearchableSelect
                 id="filter-area"
                 value={areaFilter}
-                onChange={(e) => {
-                  setAreaFilter(e.target.value);
+                options={[
+                  { value: '', label: 'Semua Area' },
+                  ...areas.map((area) => ({ value: area, label: area })),
+                ]}
+                onChange={(value) => {
+                  setAreaFilter(value);
                   setBranchFilter('');
                 }}
-                className="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-secondary"
-              >
-                <option value="">Semua Area</option>
-                {areas.map((area) => (
-                  <option key={area} value={area}>{area}</option>
-                ))}
-              </select>
+                placeholder="Cari area…"
+                inputClassName="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-secondary"
+              />
             </div>
             <div className="flex flex-col gap-1 min-w-52">
               <label htmlFor="filter-branch" className="font-label text-label-md text-light-on-surface">
                 Cabang
               </label>
-              <select
+              <SearchableSelect
                 id="filter-branch"
                 value={branchFilter}
-                onChange={(e) => setBranchFilter(e.target.value)}
-                className="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-secondary"
-              >
-                {showAllBranches ? <option value="">Semua Cabang</option> : null}
-                {branches.map((branch) => (
-                  <option key={branch} value={branch}>{branch}</option>
-                ))}
-              </select>
+                options={[
+                  ...(showAllBranches ? [{ value: '', label: 'Semua Cabang' }] : []),
+                  ...branches.map((branch) => ({ value: branch, label: branch })),
+                ]}
+                onChange={setBranchFilter}
+                placeholder="Cari cabang…"
+                inputClassName="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-secondary"
+              />
             </div>
             {(areaFilter || branchFilter || search) && (
               <button
@@ -186,7 +277,7 @@ export default function Overview() {
             <header className="px-5 py-4 border-b border-light-outline-variant">
               <h2 className="font-title text-title-md text-light-on-surface">Rincian Per Driver</h2>
               <p className="font-body text-body-sm text-light-on-surface-variant">
-                Klik baris untuk membuka riwayat pengisian kendaraan tersebut
+                Klik baris untuk membuka rincian riwayat pengisian kendaraan tersebut
               </p>
             </header>
 
@@ -217,11 +308,29 @@ export default function Overview() {
                       </td>
                     </tr>
                   ) : (
-                    groupedRows.map((group) => (
+                    groupedRows.map((group) => {
+                      const collapsed = collapsedBranches.has(group.branch);
+                      return (
                       <Fragment key={group.branch}>
-                        <tr className="bg-light-surface-container-low">
+                        <tr
+                          onClick={() =>
+                            setCollapsedBranches((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(group.branch)) next.delete(group.branch);
+                              else next.add(group.branch);
+                              return next;
+                            })
+                          }
+                          className="cursor-pointer bg-light-surface-container-low hover:bg-light-surface-container transition-colors duration-state-change"
+                        >
                           <td colSpan={9} className="px-4 py-2">
-                            <span className="font-label text-label-md uppercase tracking-wider text-light-on-surface-variant">
+                            <span
+                              className={`material-symbols-outlined align-middle text-[18px] text-light-on-surface-variant transition-transform duration-state-change ${collapsed ? '' : 'rotate-90'}`}
+                              aria-hidden="true"
+                            >
+                              chevron_right
+                            </span>
+                            <span className="ml-1 font-label text-label-md uppercase tracking-wider text-light-on-surface-variant">
                               {group.branch}
                             </span>
                             <span className="ml-2 font-body text-body-sm text-light-on-surface-variant">
@@ -229,26 +338,36 @@ export default function Overview() {
                             </span>
                           </td>
                         </tr>
-                        {group.drivers.map((row) => (
-                          <tr
-                            key={row.vehicleId}
-                            onClick={() => goRefuels(row.vehicleId)}
-                            className="cursor-pointer hover:bg-light-surface-container-low transition-colors duration-state-change"
-                          >
-                            <td className="px-4 py-3.5 whitespace-nowrap">
-                              <button
-                                type="button"
-                                onClick={() => goRefuels(row.vehicleId)}
-                                className="font-label text-label-lg text-light-on-surface hover:underline text-left"
+                        {collapsed ? null : group.drivers.map((row) => {
+                          const open = expandedId === row.vehicleId;
+                          return (
+                            <Fragment key={row.vehicleId}>
+                              <tr
+                                onClick={() => setExpandedId(open ? null : row.vehicleId)}
+                                className={`cursor-pointer transition-colors duration-state-change ${
+                                  open ? 'bg-light-surface-container-low' : 'hover:bg-light-surface-container-low'
+                                }`}
                               >
-                                {row.driverName ?? '—'}
-                              </button>
-                              {row.driverUsername ? (
-                                <p className="font-label text-label-sm text-light-on-surface-variant">
-                                  @{row.driverUsername}
-                                </p>
-                              ) : null}
-                            </td>
+                                <td className="px-4 py-3.5 whitespace-nowrap">
+                                  <div className="flex items-center gap-gutter-xs">
+                                    <span
+                                      className={`material-symbols-outlined text-[18px] text-light-on-surface-variant transition-transform duration-state-change ${open ? 'rotate-90' : ''}`}
+                                      aria-hidden="true"
+                                    >
+                                      chevron_right
+                                    </span>
+                                    <div className="min-w-0">
+                                      <p className="font-label text-label-lg text-light-on-surface">
+                                        {row.driverName ?? '—'}
+                                      </p>
+                                      {row.driverUsername ? (
+                                        <p className="font-label text-label-sm text-light-on-surface-variant">
+                                          @{row.driverUsername}
+                                        </p>
+                                      ) : null}
+                                    </div>
+                                  </div>
+                                </td>
                             <td className="px-4 py-3.5 whitespace-nowrap">
                               <span className="font-body text-body-sm text-light-on-surface">{row.driverArea || '—'}</span>
                             </td>
@@ -282,11 +401,21 @@ export default function Overview() {
                                 {fmtDateTime(row.lastRefuelAt)}
                               </span>
                             </td>
-                          </tr>
-                        ))}
+                              </tr>
+                              {open ? (
+                                <tr>
+                                  <td colSpan={9} className="p-0">
+                                    <VehicleHistory vehicleId={row.vehicleId} />
+                                  </td>
+                                </tr>
+                              ) : null}
+                            </Fragment>
+                          );
+                        })}
                       </Fragment>
-                    ))
-                  )}
+                    );
+                  }))
+                }
                 </tbody>
               </table>
             </div>

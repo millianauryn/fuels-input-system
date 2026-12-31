@@ -11,6 +11,7 @@ import { publicApkRoutes, uploadRoutes } from './routes/uploads';
 import { vehicleRoutes } from './routes/vehicles';
 import { logError } from './log';
 import { startPhotoRetentionScheduler } from './photoRetention';
+import { indexResponse, serveWebFile, webDistRoot, wantsSpaDocument } from './webStatic';
 
 const webOrigins = (process.env.WEB_ORIGINS ?? 'http://localhost:5173')
   .split(',')
@@ -58,6 +59,20 @@ export const app = new Elysia({ serve: { maxRequestBodySize: 10 * 1024 * 1024 } 
   .use(uploadRoutes)
   .use(publicApkRoutes)
   .use(adminRoutes);
+
+// Deploy ringan tanpa nginx: bila WEB_DIST di-set, navigasi dokumen browser
+// (Accept text/html) disajikan shell SPA, sementara fetch API dan berkas aset
+// tetap memakai rute di atas. Tanpa WEB_DIST, server murni API.
+const webDist = webDistRoot(process.env.WEB_DIST);
+if (webDist) {
+  app.onRequest(async ({ request }) => {
+    const pathname = new URL(request.url).pathname;
+    if (wantsSpaDocument(request.method, request.headers.get('accept') ?? '', pathname)) {
+      return (await indexResponse(webDist)) ?? undefined;
+    }
+  });
+  app.get('/*', async ({ path }) => serveWebFile(webDist, path));
+}
 
 if (import.meta.main) {
   const port = Number(process.env.PORT ?? 3000);
