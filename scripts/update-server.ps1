@@ -13,6 +13,9 @@ bun install
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host '[3/4] build web...'
+# Web dan API satu origin di server ini: VITE_API_URL kosong = panggilan API
+# relatif (mengikuti host yang membuka web, tunnel pun tidak perlu rebuild).
+$env:VITE_API_URL = ''
 Push-Location apps\web
 bun run build
 if ($LASTEXITCODE -ne 0) { Pop-Location; exit $LASTEXITCODE }

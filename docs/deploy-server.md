@@ -80,6 +80,9 @@ Isi `.env` (wajib semua kecuali yang ditandai opsional):
 ```powershell
 cd C:\catat-bbm
 bun install
+# WAJIB: VITE_API_URL kosong agar web memanggil API satu-origin (relatif).
+# Tanpa ini bundle menanam http://localhost:3000 dan hanya jalan di mesin server.
+$env:VITE_API_URL = ''
 cd apps\web; bun run build; cd ..\..
 cd apps\server
 bun run db:migrate
