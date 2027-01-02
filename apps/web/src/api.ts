@@ -52,7 +52,9 @@ export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> 
   const token = localStorage.getItem(TOKEN_KEY);
   if (token) headers.set('authorization', `Bearer ${token}`);
 
-  const base = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+  // Default kosong = satu-origin (web disajikan API). Origin terpisah (dev/Docker)
+  // wajib mengisi VITE_API_URL eksplisit saat build.
+  const base = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);

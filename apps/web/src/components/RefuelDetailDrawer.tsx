@@ -31,7 +31,7 @@ const SLOTS: { key: PhotoSlotKey; label: string }[] = [
 // fetch khusus biner: apiFetch selalu mem-parse JSON, jadi foto butuh jalur
 // sendiri dengan perlakuan 401 yang sama.
 async function fetchPhoto(path: string): Promise<Blob> {
-  const base = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+  const base = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
   const token = localStorage.getItem(TOKEN_KEY);
   const response = await fetch(`${base}/uploads/${path}`, {
     headers: token ? { authorization: `Bearer ${token}` } : undefined,
