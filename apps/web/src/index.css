@@ -15,6 +15,14 @@
   vertical-align: middle;
 }
 
+/* Panel dropdown terbuka diatur stacking-nya dari komponen sendiri
+   (section pembungkus dinaikkan z-index-nya saat terbuka). Aturan ini
+   hanya cadangan statis untuk konteks grid lain di luar section. */
+.grid > *:has([role="combobox"][aria-expanded="true"]) {
+  position: relative;
+  z-index: 30;
+}
+
 /* Pola grid halus pada panel navy halaman login (per Stitch). */
 .navy-grid-pattern {
   background-image:
