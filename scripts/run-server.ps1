@@ -1,7 +1,21 @@
 # Jalankan API CatatBBM: migrasi + seed (idempoten) lalu start.
 # Dipakai Task Scheduler di komputer server (task "CatatBBM-API").
+# .env dimuat eksplisit dari root repo supaya tidak tergantung working
+# directory pemanggil (task/manual bisa mulai dari folder mana pun).
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+$envFile = Join-Path $root '.env'
+if (-not (Test-Path $envFile)) {
+  Write-Error ".env tidak ditemukan di $envFile - salin .env.example lalu isi nilainya."
+  exit 1
+}
+Get-Content $envFile | ForEach-Object {
+  $line = $_.Trim()
+  if ($line -and -not $line.StartsWith('#') -and $line.Contains('=')) {
+    $name, $value = $line -split '=', 2
+    [Environment]::SetEnvironmentVariable($name.Trim(), $value.Trim())
+  }
+}
 Set-Location (Join-Path $root 'apps\server')
 
 bun run db:migrate
